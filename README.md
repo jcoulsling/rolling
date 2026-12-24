@@ -23,7 +23,9 @@ Press **Online**, then **Find a game**. You go into the next open lobby. Once tw
 | Two on one screen: player 1 | W A S D | Space |
 | Two on one screen: player 2 | Arrow keys | ? |
 
-In the Dust Bowl the keys push straight up, down, left and right on the screen.
+In Spin Battle the keys push straight up, down, left and right on the screen.
+
+Spin Battle has five arenas, shuffled each match: Dust Bowl, Hotpot, Pinball, Dawson City and Rooftop 22. Everyone picks a colour, and no two players in a game get the same one.
 
 ## What is here
 
@@ -34,4 +36,4 @@ In the Dust Bowl the keys push straight up, down, left and right on the screen.
 
 ## Credits
 
-Buildings, pagoda, gate, taxi, train, cable car and trees: models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License.
+Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, steamer, pines and mining gear in Dawson City: models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License.

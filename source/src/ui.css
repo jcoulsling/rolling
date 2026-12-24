@@ -150,3 +150,9 @@ body[data-one="1"][data-vs=race] .vw{left:0!important;top:0!important;width:100%
 #online:has(#owait:not([style*=none])) :is(#omode,#och,#onote){display:none}
 
 @media (orientation:landscape) and (max-height:480px){.stop{font-size:1.36rem}.stops{gap:.5rem}#res .fact{display:none}.sg b{font-size:1.8rem;line-height:1.12}#vpl .keys{display:none}.sign:has(small+b){padding-bottom:1.25rem}}
+
+.sws{display:flex;gap:.42rem;margin:.35rem 0 .55rem;flex-wrap:wrap}.sw{width:2.3rem;height:2.3rem;padding:0;background:var(--c);border:.2rem solid var(--ink);box-shadow:0 0 0 2px #46646a;transform:skewX(-10deg)}.sw.sel{box-shadow:0 0 0 .22rem var(--white)}.sw:disabled{opacity:.22}#ocol{margin-top:.2rem}.vp1 .sws{gap:.36rem}.vp1 .sw{width:2rem;height:2rem}#vcourse.six{display:grid;grid-template-columns:repeat(3,1fr)}#vcourse.six .vc{min-width:0}@media (pointer:coarse){.sw{width:2.6rem;height:2.6rem}.vp1 .sw{width:2.35rem;height:2.35rem}}
+@media (orientation:landscape){#versus.on{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);column-gap:2.2rem;align-content:start;justify-content:stretch!important;grid-auto-rows:max-content;padding-top:calc(4.6rem + var(--sat));padding-right:calc(1.6rem + var(--sal))}#versus>#vhow{min-height:0!important;height:auto}#versus>*:not(.bar){width:auto!important;grid-column:1;margin-left:0!important;margin-right:0!important;max-width:none!important}#versus>#vpl{grid-column:2;grid-row:1/span 6;align-self:start}#versus>#vgo{margin-top:.4rem}}
+@media (min-width:1000px) and (min-height:600px){#versus.on{padding-top:7rem;padding-left:max(3.4rem,calc(50vw - 36rem));padding-right:max(2.6rem,calc(50vw - 36rem))}}
+#online{justify-content:safe flex-end!important;overflow-y:auto}
+@media (orientation:landscape) and (max-height:480px){#online #onote{min-height:0;margin:.1rem 0 .5rem}#online .whos{margin-bottom:.2rem}}

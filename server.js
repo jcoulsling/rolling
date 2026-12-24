@@ -23,17 +23,115 @@ var cl = (v, a, b) => v < a ? a : v > b ? b : v;
 var PI2 = Math.PI * 2;
 var R = 30;
 var RAD = 1.75;
-var GAPS = [0.4, 0.4 + PI2 / 4, 0.4 + PI2 / 2, 0.4 + PI2 * 3 / 4];
-var GAPW = 0.36;
-var height = (r) => 6 * Math.pow(Math.min(r, R + 3) / R, 2.5);
-var slope = (r) => r >= R + 3 ? 0 : 15 / R * Math.pow(r / R, 1.5);
-var inGap = (a) => GAPS.some((g) => {
+var HP = Math.PI / 2;
+var ARENAS = [
+  {
+    id: "dust",
+    name: "Dust Bowl",
+    zh: "沙场",
+    theme: "dust",
+    dep: 6,
+    pow: 2.5,
+    fr: 0.24,
+    haz: "devil",
+    gaps: [0, 1, 2, 3].map((i) => [0.4 + i * HP, 0.36]),
+    tip: "Rocks, spikes and a dust devil. The rim is broken in four places.",
+    obs: (r) => {
+      const o0 = r() * PI2;
+      return [0, 1, 2, 3, 4].map((i) => {
+        const a = o0 + i / 5 * PI2 + (r() - 0.5) * 0.3, d = 10.5 + i % 2 * 5.5 + r() * 1.5;
+        return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.5 : 1.9, k: i % 2 };
+      });
+    }
+  },
+  {
+    id: "hotpot",
+    name: "Hotpot",
+    zh: "火锅",
+    theme: "gold",
+    dep: 7,
+    pow: 2.2,
+    fr: 0.15,
+    haz: "boil",
+    gaps: [[0, 0.3], [PI2 / 3, 0.3], [PI2 * 2 / 3, 0.3]],
+    tip: "Slippery broth. Where it starts to bubble, it is about to boil over.",
+    obs: (r) => {
+      const o0 = r() * PI2;
+      return [0, 1, 2, 3, 4, 5].map((i) => {
+        const a = o0 + i / 6 * PI2 + (r() - 0.5) * 0.35, d = 9.5 + i % 3 * 4 + r() * 1.5;
+        return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 3 === 2 ? 1.5 : 1.8, k: i % 3 === 2 ? 1 : i % 3 === 1 ? 2 : 0 };
+      });
+    }
+  },
+  {
+    id: "pinball",
+    name: "Pinball",
+    zh: "弹珠台",
+    theme: "neon",
+    dep: 4.6,
+    pow: 2.3,
+    fr: 0.16,
+    haz: "flip",
+    gaps: [[HP, 0.2], [HP + 2.2, 0.22], [HP - 2.2, 0.22]],
+    tip: "Bumpers throw you hard. The flippers swat anybody near the drain.",
+    obs: () => [[0, -13, 2.1], [-8, -4, 2.1], [8, -4, 2.1], [-16, 6, 1.6], [16, 6, 1.6], [0, 4, 1.7]].map(([x, z, r]) => ({ x, z, r, k: 2 }))
+  },
+  {
+    id: "dawson",
+    name: "Dawson City",
+    zh: "道森市",
+    theme: "yukon",
+    dep: 6.4,
+    pow: 2.1,
+    fr: 0.2,
+    haz: "swirl",
+    gaps: [[-0.5, 0.34], [-0.5 + PI2 / 3, 0.34], [-0.5 + PI2 * 2 / 3, 0.34]],
+    tip: "One big gold pan by the Yukon River, and somebody is panning with it.",
+    obs: (r) => {
+      const o0 = r() * PI2;
+      return [0, 1, 2, 3, 4].map((i) => {
+        const a = o0 + i / 5 * PI2 + (r() - 0.5) * 0.4, d = 10 + i * 2 % 5 * 1.9 + r();
+        return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.5 : 2, k: i === 4 ? 2 : i % 2 };
+      });
+    }
+  },
+  {
+    id: "roof",
+    name: "Rooftop 22",
+    zh: "天台",
+    theme: "mist",
+    dep: 3,
+    pow: 2.6,
+    fr: 0.3,
+    haz: "wind",
+    gaps: [0, 1, 2, 3, 4, 5].map((i) => [0.2 + i * PI2 / 6, 0.27]),
+    tip: "Nearly flat, with six ways off. Watch which way the wind blows.",
+    obs: (r) => {
+      const o0 = r() * PI2;
+      return [0, 1, 2, 3, 4].map((i) => {
+        const a = o0 + i / 5 * PI2 + (r() - 0.5) * 0.3, d = 8 + i % 2 * 7 + r() * 1.5;
+        return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.4 : 1.9, k: i % 2 };
+      });
+    }
+  }
+];
+var heightIn = (A, r) => A.dep * Math.pow(Math.min(r, R + 3) / R, A.pow);
+var slopeIn = (A, r) => r >= R + 3 ? 0 : A.dep * A.pow / R * Math.pow(r / R, A.pow - 1);
+var gapIn = (A, a) => A.gaps.some(([g, w]) => {
   const d = ((a - g) % PI2 + PI2 * 1.5) % PI2 - Math.PI;
-  return Math.abs(d) < GAPW;
+  return Math.abs(d) < w;
 });
+var FLIP = [[-10, 21, 1], [10, 21, -1]];
+var FLIPL = 7.6;
+var flipping = (t) => {
+  const u = t % 2.4;
+  return t < 3 ? 0 : u < 0.09 ? u / 0.09 : u < 0.3 ? 1 : u < 0.55 ? 1 - (u - 0.3) / 0.25 : 0;
+};
 var mass = (t) => (t.color === METAL ? 2.3 : 1) * (t.color === GIANT ? 1.9 : 1) * (t.puff > 0 ? 1.5 : 1);
 var Bowl = class {
-  constructor(kinds, seed = 1, echo = false) {
+  constructor(kinds, seed = 1, echo = false, arena = 0) {
+    this.A = ARENAS[arena] || ARENAS[0];
+    this.ar = arena;
     this.echo = echo;
     this.r = rng(seed);
     this.kinds = kinds;
@@ -41,6 +139,9 @@ var Bowl = class {
     this.wins = kinds.map(() => 0);
     this.round = 0;
     this.next();
+  }
+  h(r) {
+    return heightIn(this.A, r);
   }
   emit(t, d) {
     this.ev.push({ t, d });
@@ -55,24 +156,43 @@ var Bowl = class {
     this.dropT = 7;
     this.tops = this.kinds.map((k, i) => {
       const a = off + i / n * PI2, x = Math.cos(a) * 19, z = Math.sin(a) * 19;
-      return { i, k, x, z, y: height(19), vx: -Math.sin(a) * 13, vz: Math.cos(a) * 13, vy: 0, air: 0, spin: 100, rad: RAD, color: GREEN, colT: 0, cd: 0, puff: 0, hit: 0, by: -1, hitT: 0, out: 0, yaw: 0, fx: 0, fz: 1 };
+      return { i, k, x, z, y: this.h(19), vx: -Math.sin(a) * 13, vz: Math.cos(a) * 13, vy: 0, air: 0, spin: 100, rad: RAD, color: GREEN, colT: 0, cd: 0, puff: 0, hit: 0, by: -1, hitT: 0, out: 0, yaw: 0, fx: 0, fz: 1 };
     });
-    this.obs = [];
-    const o0 = r() * PI2;
-    for (let i = 0; i < 5; i++) {
-      const a = o0 + i / 5 * PI2 + (r() - 0.5) * 0.3, d = 10.5 + i % 2 * 5.5 + r() * 1.5;
-      this.obs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.5 : 1.9, spike: i % 2 === 1, s: r(), kick: 0 });
-    }
+    this.obs = this.A.obs(r).map((o) => ({ ...o, spike: o.k === 1, s: r(), kick: 0 }));
     this.devil = { x: 0, z: 0, a: r() * PI2, on: 0 };
   }
   step(dt, inps) {
     this.t += dt;
-    const D = this.devil;
-    D.on = cl((this.t - 9) / 2, 0, 1);
-    D.a += dt * 0.55;
-    const dr = 13 + Math.sin(this.t * 0.37) * 9;
-    D.x = Math.cos(D.a) * dr;
-    D.z = Math.sin(D.a * 1) * dr;
+    const D = this.devil, Z = this.A.haz, T = this.t;
+    let wx = 0, wz = 0;
+    if (Z === "devil") {
+      D.on = cl((T - 9) / 2, 0, 1);
+      D.a += dt * 0.55;
+      const dr = 13 + Math.sin(T * 0.37) * 9;
+      D.x = Math.cos(D.a) * dr;
+      D.z = Math.sin(D.a) * dr;
+    } else if (Z === "boil") {
+      const u = T < 3 ? 0 : (T - 3) % 3.4;
+      if (T >= 3 && !this.echo && u < dt) {
+        const a = this.r() * PI2, d = this.r() * 17;
+        D.x = Math.cos(a) * d;
+        D.z = Math.sin(a) * d;
+      }
+      D.on = T < 3 ? 0 : cl(u / 1.5, 0, 1) * (u < 1.9 ? 1 : 0);
+      D.go = T >= 3 && u >= 1.5 && u - dt < 1.5;
+      if (D.go && !this.echo) this.emit("erupt", D);
+    } else if (Z === "wind") {
+      const u = T % 7;
+      if (u < dt && !this.echo) D.a = this.r() * PI2;
+      D.on = T < 7 ? 0 : cl((u - 0.8) / 0.8, 0, 1) * cl((4.4 - u) / 0.8, 0, 1);
+      wx = Math.cos(D.a) * D.on * 11;
+      wz = Math.sin(D.a) * D.on * 11;
+    } else if (Z === "swirl") {
+      D.on = cl((T - 4) / 4, 0, 1) * (0.55 + 0.45 * Math.sin(T * 0.31));
+      D.a += dt * 1.15;
+      wx = Math.cos(D.a) * D.on * 9;
+      wz = Math.sin(D.a) * D.on * 9;
+    } else if (Z === "flip") D.on = flipping(T);
     if (!this.echo && (this.dropT -= dt) < 0 && !this.over) {
       this.dropT = 11;
       if (this.items.length < 2) {
@@ -110,12 +230,14 @@ var Bowl = class {
         }
         continue;
       }
-      const g = height(r), sp = Math.hypot(t.vx, t.vz), gnd = t.y <= g + 0.02;
+      const g = this.h(r), sp = Math.hypot(t.vx, t.vz), gnd = t.y <= g + 0.02;
       if (gnd) {
-        const a = 30 * slope(r) * 0.5;
+        const a = 30 * slopeIn(this.A, r) * 0.5;
+        t.vx += wx * dt;
+        t.vz += wz * dt;
         t.vx -= ux * a * dt;
         t.vz -= uz * a * dt;
-        const f = Math.exp(-(sp > 24 ? 1.1 : 0.24) * dt), w = 0.42 * t.spin / 100 * dt, c = Math.cos(w), s = Math.sin(w), vx = t.vx * f, vz = t.vz * f;
+        const f = Math.exp(-(sp > 24 ? 1.1 : this.A.fr) * dt), w = 0.42 * t.spin / 100 * dt, c = Math.cos(w), s = Math.sin(w), vx = t.vx * f, vz = t.vz * f;
         t.vx = vx * c - vz * s;
         t.vz = vx * s + vz * c;
       }
@@ -146,7 +268,7 @@ var Bowl = class {
       t.z += t.vz * dt;
       t.vy -= 30 * dt;
       t.y += t.vy * dt;
-      const r2 = Math.hypot(t.x, t.z), h = height(r2);
+      const r2 = Math.hypot(t.x, t.z), h = this.h(r2);
       if (t.y <= h) {
         if (t.vy < -7) this.emit("land", t);
         t.y = h;
@@ -158,7 +280,7 @@ var Bowl = class {
         t.fz = t.vz / sp;
       }
       if (r2 > R - t.rad * 0.6) {
-        if (inGap(Math.atan2(t.z, t.x))) {
+        if (this.t > 1.4 && gapIn(this.A, Math.atan2(t.z, t.x))) {
           if (r2 > R + 2.2) {
             this.lose(t, "fell");
             continue;
@@ -179,20 +301,50 @@ var Bowl = class {
       }
       for (const o of this.obs) {
         const dx = t.x - o.x, dz = t.z - o.z, d = Math.hypot(dx, dz) || 1e-4, m = o.r + t.rad * 0.85;
-        if (d > m || t.y - height(Math.hypot(o.x, o.z)) > 2.4) continue;
+        if (d > m || t.y - this.h(Math.hypot(o.x, o.z)) > 2.4) continue;
         const nx = dx / d, nz = dz / d, vn = -(t.vx * nx + t.vz * nz);
         t.x = o.x + nx * m;
         t.z = o.z + nz * m;
         if (vn > 0) {
-          const out = Math.max(9, vn * 0.95) + vn;
+          const out = (o.k === 2 ? Math.max(this.A.haz === "flip" ? 25 : 19, vn * 1.15) : Math.max(9, vn * 0.95)) + vn;
           t.vx += nx * out;
           t.vz += nz * out;
           o.kick = 1;
-          this.hurt(t, vn * (o.spike ? 0.42 : 0.2), 1);
+          this.hurt(t, vn * (o.k === 1 ? 0.42 : o.k === 2 ? 0.1 : 0.2), 1);
           this.emit("obst", { t, o, v: vn });
         }
       }
-      if (D.on > 0.9) {
+      if (D.go && gnd && Z === "boil" && !this.echo && Math.hypot(t.x - D.x, t.z - D.z) < 5.2) {
+        const d = Math.hypot(t.x - D.x, t.z - D.z) || 1;
+        t.vx += (t.x - D.x) / d * 15;
+        t.vz += (t.z - D.z) / d * 15;
+        t.vy = 14;
+        t.y += 0.05;
+        this.hurt(t, 6, 1);
+        this.emit("devil", t);
+      }
+      if (Z === "flip") for (const [px, pz, sd] of FLIP) {
+        const a = (0.42 - D.on * 0.95) * 1, ex = Math.cos(a) * sd, ez = Math.sin(a), dx = t.x - px, dz = t.z - pz, u = cl(dx * ex + dz * ez, 0, FLIPL), nx0 = dx - ex * u, nz0 = dz - ez * u, d = Math.hypot(nx0, nz0) || 1e-4, m = t.rad * 0.85 + 0.7;
+        if (d > m || t.y - g > 2) continue;
+        const nx = nx0 / d, nz = nz0 / d;
+        t.x = px + ex * u + nx * m;
+        t.z = pz + ez * u + nz * m;
+        const vn = t.vx * nx + t.vz * nz;
+        if (vn < 0) {
+          t.vx -= nx * vn * 1.5;
+          t.vz -= nz * vn * 1.5;
+        }
+        const uk = T % 2.4;
+        if (T > 3 && uk < 0.16 && nz < 0.2 && !(t.fl > T)) {
+          t.fl = T + 0.5;
+          const k = 16 + u * 2.1;
+          t.vx = t.vx * 0.3 - sd * k * 0.25;
+          t.vz = -k;
+          this.hurt(t, 2, 1);
+          this.emit("wall", { t, v: 22 });
+        }
+      }
+      if (Z === "devil" && D.on > 0.9) {
         const dx = t.x - D.x, dz = t.z - D.z, d = Math.hypot(dx, dz);
         if (d < 2.6 && gnd && !this.echo) {
           const a = this.r() * PI2;
@@ -284,9 +436,9 @@ var Bowl = class {
 };
 var f1 = (v) => Math.round(v * 100) / 100;
 function pack(B, full) {
-  const o = { T: B.tops.map((t) => [f1(t.x), f1(t.y), f1(t.z), f1(t.vx), f1(t.vy), f1(t.vz), f1(t.spin), t.color, f1(t.colT), f1(Math.max(0, t.puff)), t.out === "fell" ? 1 : t.out ? 2 : 0, f1(t.outT || 0)]), D: [f1(B.devil.a), f1(B.t), f1(B.devil.on)], I: B.items.map((i) => [f1(i.x), f1(i.z), i.color, f1(i.t)]), v: B.over ? f1(B.over) : 0, w: B.winner, W: B.wins, r: B.round };
-  if (full) o.O = B.obs.map((b) => [f1(b.x), f1(b.z), b.r, b.spike ? 1 : 0, f1(b.s)]);
-  o.e = B.ev.filter((e) => ["clash", "obst", "wall", "devil", "wear", "drop", "out", "round", "hop", "puff", "land"].includes(e.t)).map(({ t, d }) => t === "clash" ? [t, f1(d.x), f1(d.y), f1(d.z), f1(d.v)] : t === "obst" ? [t, d.t.i, B.obs.indexOf(d.o), f1(d.v)] : t === "wall" ? [t, d.t.i, f1(d.v)] : typeof d === "number" ? [t, d] : [t, d.i]);
+  const o = { T: B.tops.map((t) => [f1(t.x), f1(t.y), f1(t.z), f1(t.vx), f1(t.vy), f1(t.vz), f1(t.spin), t.color, f1(t.colT), f1(Math.max(0, t.puff)), t.out === "fell" ? 1 : t.out ? 2 : 0, f1(t.outT || 0)]), D: [f1(B.devil.a), f1(B.t), f1(B.devil.on), f1(B.devil.x), f1(B.devil.z)], I: B.items.map((i) => [f1(i.x), f1(i.z), i.color, f1(i.t)]), v: B.over ? f1(B.over) : 0, w: B.winner, W: B.wins, r: B.round };
+  if (full) o.O = B.obs.map((b) => [f1(b.x), f1(b.z), b.r, b.k, f1(b.s)]);
+  o.e = B.ev.filter((e) => ["clash", "obst", "wall", "devil", "erupt", "wear", "drop", "out", "round", "hop", "puff", "land"].includes(e.t)).map(({ t, d }) => t === "clash" ? [t, f1(d.x), f1(d.y), f1(d.z), f1(d.v)] : t === "obst" ? [t, d.t.i, B.obs.indexOf(d.o), f1(d.v)] : t === "wall" ? [t, d.t.i, f1(d.v)] : t === "erupt" ? [t, f1(d.x), f1(d.z)] : typeof d === "number" ? [t, d] : [t, d.i]);
   return o;
 }
 
@@ -336,9 +488,33 @@ var all = (R2, m, but) => {
 };
 var live = (R2) => R2.p.filter(Boolean);
 var num = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e5;
+var HUES = 8;
+var hue = (c) => Number.isInteger(c) && c >= 0 && c < HUES;
+var paint = (R2, w, c) => {
+  const used = live(R2).filter((p) => p !== w).map((p) => p.col);
+  if (used.includes(c)) {
+    if (hue(w.col) && !used.includes(w.col)) return;
+    c = 0;
+    while (used.includes(c)) c++;
+  }
+  w.col = c;
+};
+var bag = [];
+var ARENAS2 = 5;
+var deal = () => {
+  if (!bag.length) {
+    bag = Array.from({ length: ARENAS2 }, (_, i) => i);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(0, i + 1);
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return bag.pop();
+};
 function join(w, m) {
   leave(w);
   w.ch = m.ch === "p" ? "p" : "c";
+  w.want = hue(m.col) ? m.col : 0;
   const mode = m.mode === "bowl" ? "bowl" : "race", open = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
   let R2 = open.find((R3) => R3.mode === mode) || open[0];
   if (!R2) {
@@ -350,6 +526,8 @@ function join(w, m) {
   R2.p[i] = w;
   w.room = R2;
   w.vote = false;
+  w.col = -1;
+  paint(R2, w, w.want);
   if (live(R2).length === 2) R2.left = WAIT;
   if (live(R2).length === MAX) R2.left = Math.min(R2.left, 3);
   tell(R2);
@@ -368,7 +546,7 @@ function poll(R2) {
 }
 function tell(R2) {
   poll(R2);
-  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, v: R2.p.map((q) => q && q.vote ? 1 : 0), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
+  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), v: R2.p.map((q) => q && q.vote ? 1 : 0), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
 }
 function leave(w) {
   const R2 = w.room;
@@ -402,9 +580,10 @@ function start(R2) {
   R2.done = [];
   R2.seed = crypto.randomInt(1, 1e6);
   R2.course = crypto.randomInt(0, COURSES);
+  R2.arena = deal();
   R2.p.forEach((p, i) => {
     p.ready = false;
-    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), seed: R2.seed, course: R2.course });
+    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), seed: R2.seed, course: R2.course, arena: R2.arena });
   });
 }
 function ready(R2) {
@@ -413,7 +592,7 @@ function ready(R2) {
   R2.t = 0;
   R2.cd = 3.6;
   if (R2.mode === "bowl") {
-    R2.B = new Bowl(R2.p.map((p) => p ? p.ch : "c"), R2.seed);
+    R2.B = new Bowl(R2.p.map((p) => p ? p.ch : "c"), R2.seed, false, R2.arena);
     R2.in = R2.p.map(() => ({ x: 0, y: 0, tap: false }));
     R2.acc = 0;
     R2.n = 0;
@@ -464,6 +643,11 @@ wss.on("connection", (w) => {
     else if (m.t === "vote" && R2.state === "wait") {
       if (!R2.go) {
         w.vote = !!m.on;
+        tell(R2);
+      }
+    } else if (m.t === "col" && R2.state === "wait") {
+      if (hue(m.col)) {
+        paint(R2, w, m.col);
         tell(R2);
       }
     } else if (m.t === "ready") {

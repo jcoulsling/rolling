@@ -412,12 +412,12 @@ export class Sim {
   }
   // Fast into a bend: if he is about to run wide, his path is bent a little the way the road goes. It turns him and never pushes him, does nothing on a straight or when he is slow, and gives way when he is being swiped the other way.
   assist(dt, s, L, gnd, stuck) {
-    this.help = 0; const sp = this.v.length(); if (this.noAssist || !gnd || stuck || this.tet || this.tumT > 0 || sp < 15 || s.prof === 'pipe' || (this.puff && !this.big)) return;
+    this.help = 0; const sp = this.v.length(); if (this.noAssist || !gnd || stuck || this.tet || this.tumT > 0 || sp < 19 || s.prof === 'pipe' || (this.puff && !this.big)) return;
     const n = Math.round(sp * .62), q = L[Math.min(L.length - 1, this.idx + n)]; for (let k = 0; k <= n; k += 3) { const r = L[Math.min(L.length - 1, this.idx + k)]; if (r.air || r.stick) return; }
     const bend = Math.atan2(_a.crossVectors(s.T, q.T).y, s.T.x * q.T.x + s.T.z * q.T.z); if (Math.abs(bend) < .1) return; const sg = Math.sign(bend); /* + is a left-hand bend */
-    _a.copy(this.p).addScaledVector(this.v, n / sp).sub(q.p); const wide = _a.dot(q.R) * sg, over = wide - (q.w / 2 - 3.6); if (over <= 0) return; /* where he would be when he gets there, measured towards the outside */
-    if (this.t - (this.outT || -9) < .45 && this.outS === -sg) return;
-    const k = cl((sp - 14) / 7, 0, 1) * cl(over / 2.5, 0, 1), an = Math.min(1.7, Math.abs(bend) * sp / n * 1.15) * k * dt * sg; this.help = k; this.v.applyAxisAngle(this.up, an); if (this.hd) this.hd.applyAxisAngle(this.up, an);
+    _a.copy(this.p).addScaledVector(this.v, n / sp).sub(q.p); const wide = _a.dot(q.R) * sg, over = wide - (q.w / 2 - 1.4); if (over <= 0) return; /* where he would be when he gets there, measured towards the outside */
+    if (this.t - (this.outT || -9) < .9 && this.outS === -sg) return;
+    const k = cl((sp - 18) / 8, 0, 1) * cl(over / 3, 0, 1), an = Math.min(.55, Math.abs(bend) * sp / n * .36) * k * dt * sg; this.help = k; this.v.applyAxisAngle(this.up, an); if (this.hd) this.hd.applyAxisAngle(this.up, an);
   }
   // Where the camera should look: along the road, and further round the corner the faster he goes
   look(o) { const sp = this.v.length(); if (this.hd) return o.copy(this.hd); if (this.stuck || sp < 16) return o.copy(this.F); const L = this.tr.lanes[this.lane]; let n = 0; const m = Math.min(26, Math.round(6 + (sp - 16) * 1.1)); while (n < m && this.idx + n + 1 < L.length && !L[this.idx + n + 1].air && !L[this.idx + n + 1].stick) n++; if (n < 6) return o.copy(this.F); o.subVectors(L[this.idx + n].p, this.p).addScaledVector(this.up, -_a.subVectors(L[this.idx + n].p, this.p).dot(this.up)); if (o.lengthSq() < 9) return o.copy(this.F); return o.normalize().multiplyScalar(cl((sp - 16) / 12, 0, 1) * .6).add(this.F).normalize(); }
