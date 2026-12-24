@@ -13,7 +13,10 @@ export function dress(t, o = {}) {
     const s = L[i]; if (s.T.y > .42 || s.T.y < -.68 || !flat(i, 14, 7)) return false;
     const a = L[i - 20], b = L[i + 8], h = Math.hypot(a.T.x, a.T.z) * Math.hypot(b.T.x, b.T.z); if ((a.T.x * b.T.x + a.T.z * b.T.z) / h < .7) return false;
     if (L[i - 18].T.y - s.T.y > .5) return false; /* hidden behind a crest */
-    for (let k = 8; k < 34; k += 2) if (L[i + k] && L[i + k].air) return false; /* a clean run-up to every jump */
+    for (let k = 14; k < 56; k += 2) if (L[i - k] && L[i - k].air) return false; /* and room to land after one */
+    for (const l of lands) if (i > l - 6 && i < l + 48) return false;
+    { /* he has to be able to see it coming: nothing of the road may stand between his eyes and the thing itself */ for (const back of [30, 22]) { const e = L[i - back]; if (!e || e.air) continue; const ex = e.p.x + e.U.x * 3.2, ey = e.p.y + e.U.y * 3.2, ez = e.p.z + e.U.z * 3.2; for (let k = 2; k < back - 1; k += 2) { const q = L[i - k], t = 1 - k / back; if (q.p.y > ey + (s.p.y + .55 - ey) * t - .05) return false; } } }
+    for (let k = 8; k < 34; k += 2) if (L[i + k] && (L[i + k].air || L[i + k].stick || L[i + k].ride)) return false; /* a clean run-up to every jump */
     for (const c of t.cps) if (c.lane === 0 && i > c.i - 6 && i < c.i + 24) return false;
     for (const h of t.hints) if (h.lane === 0 && h.act && i > h.i - 34 && i < h.i + 8) return false;
     for (const b of t.busy || []) if (i > b[0] - 24 && i < b[1] + 6) return false;
@@ -24,6 +27,7 @@ export function dress(t, o = {}) {
     for (const q of t.lanes.slice(1)) for (let k = 0; k < q.length; k += 4) if (q[k].p.distanceToSquared(s.p) < 144) return false;
     return true;
   };
+  const lands = t.launchers.map(l => { let b = 0, bd = 1e9; for (let k = 0; k < L.length; k++) { const d = L[k].p.distanceToSquared(l.to); if (d < bd) { bd = d; b = k; } } return b; });
   let i = Math.max((o.from || 0) + 2, 34), n = 0; if (rows.length) i = Math.max(i, rows[rows.length - 1].i + gap);
   for (; i < end; i++) {
     if (!clear(i)) continue; let pat = o.intro && rows.length < INTRO.length ? INTRO[rows.length] : pick(r() < lvl ? HARD : EASY); if (t.puff && !pat.includes('.')) pat = pick(['jj.', '.tt', 'tt.', 'ddd', 'dd.', 't.t', 'tdt', 'd.t']); if (rows.length && rows[rows.length - 1].pat === pat && !o.intro) pat = pick(EASY.slice(0, t.puff ? 4 : 13)); if (L[i].w > 14) pat = r() < .5 ? pat + pick(['t', '.', 'j']) : pick(['t', '.', 'j']) + pat;
