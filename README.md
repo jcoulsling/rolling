@@ -1,0 +1,37 @@
+# Chongqing Roll
+
+A chameleon and a pufferfish roll through Chongqing. Play alone, two on one screen, or up to four online on phones and computers together.
+
+## Put it on Render
+
+1. On render.com choose **New**, then **Blueprint**, and pick this repository.
+2. Press **Apply**. Render reads `render.yaml` and starts the game on the free plan.
+3. Open the address it gives you. Send the same address to whoever you want to play with.
+
+A free Render server goes to sleep when nobody has used it for 15 minutes. The next visitor waits about a minute while it wakes up.
+
+## Online
+
+Press **Online**, then **Find a game**. You go into the next open lobby. The game starts 12 seconds after a second player joins, or sooner with four. If the only open lobby is for the other game, you join that one, so nobody waits alone.
+
+## Controls
+
+| | Move | Jump or inflate |
+|---|---|---|
+| Phone | Swipe | Tap |
+| Alone or online, on a computer | Mouse steers, W A S D push | Space or click |
+| Two on one screen: player 1 | W A S D | Space |
+| Two on one screen: player 2 | Arrow keys | ? |
+
+In the Dust Bowl the keys push straight up, down, left and right on the screen.
+
+## What is here
+
+- `index.html`: the whole game in one file
+- `server.js`: hands out the page, makes the lobbies, and referees
+- `render.yaml`, `package.json`: how Render runs it
+- `source/`: the readable code. In that folder, `npm install`, then `node build.mjs` and `node serverbuild.mjs`
+
+## Credits
+
+Buildings, pagoda, gate, taxi, train, cable car and trees: models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License.

@@ -1,0 +1,63 @@
+// Chongqing Roll: one small server. It hands out the game page, puts players into lobbies, and referees.
+//   Race: every phone or computer rolls its own player and says where it is; the server passes that on and keeps the finishing order.
+//   Dust Bowl: the fight itself runs here, so nobody can disagree about who was knocked out.
+import http from 'node:http';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { Bowl, pack } from '../src/bowl.js';
+
+const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 12), COURSES = 3;
+const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
+const server = http.createServer((q, r) => {
+  const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size })); return; }
+  if (url === '/favicon.ico') { r.writeHead(204); r.end(); return; } if (url !== '/' && url !== '/index.html') { r.writeHead(404); r.end('Not found'); return; } if (q.headers['if-none-match'] === tag) { r.writeHead(304, { etag: tag }); r.end(); return; }
+  const zip = /\bgzip\b/.test(q.headers['accept-encoding'] || ''), body = zip ? gz : html; r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': body.length, 'cache-control': 'no-cache', etag: tag, vary: 'accept-encoding', ...(zip ? { 'content-encoding': 'gzip' } : {}) }); r.end(q.method === 'HEAD' ? undefined : body);
+});
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 }), rooms = new Set();
+const send = (w, m) => { if (w.readyState === 1 && w.bufferedAmount < 200000) w.send(typeof m === 'string' ? m : JSON.stringify(m)); }, all = (R, m, but) => { const s = JSON.stringify(m); for (const p of R.p) if (p && p !== but) send(p, s); };
+const live = R => R.p.filter(Boolean), num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
+
+// ---------- lobbies: no codes. You go into one that is waiting for your game, or for the other game, or you open a new one.
+function join(w, m) {
+  leave(w); w.ch = m.ch === 'p' ? 'p' : 'c'; const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
+  let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
+}
+function tell(R) { for (const [i, p] of R.p.entries()) if (p) send(p, { t: 'lobby', mode: R.mode, you: i, p: R.p.map(q => q ? q.ch : 0), left: live(R).length > 1 ? Math.ceil(R.left) : 0, max: MAX }); }
+function leave(w) {
+  const R = w.room; if (!R) return; w.room = null; const i = R.p.indexOf(w); if (i >= 0) R.p[i] = null; if (!live(R).length) { rooms.delete(R); return; }
+  if (R.state === 'wait') { if (live(R).length < 2) R.left = 0; tell(R); return; } all(R, { t: 'gone', i }); if (R.state === 'end') return; if (R.B) { const t = R.B.tops[i]; if (t && !t.out) R.B.lose(t, 'spent'); } if (R.state === 'load') ready(R); else if (R.mode === 'race') raceOver(R); if (live(R).length < 2 && R.state !== 'end' && R.mode === 'bowl') end(R, [live(R)[0] ? R.p.indexOf(live(R)[0]) : 0]);
+}
+function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); R.course = crypto.randomInt(0, COURSES); R.p.forEach((p, i) => { p.ready = false; send(p, { t: 'start', mode: R.mode, you: i, p: R.p.map(q => q.ch), seed: R.seed, course: R.course }); }); }
+function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.wait > 0) return; R.state = 'play'; R.t = 0; R.cd = 3.6; if (R.mode === 'bowl') { R.B = new Bowl(R.p.map(p => p ? p.ch : 'c'), R.seed); R.in = R.p.map(() => ({ x: 0, y: 0, tap: false })); R.acc = 0; R.n = 0; R.p.forEach((p, i) => { if (!p) R.B.lose(R.B.tops[i], 'spent'); }); } all(R, { t: 'go', cd: R.cd }); }
+function end(R, order, times) { if (R.state === 'end') return; R.state = 'end'; all(R, { t: 'end', order, times: times || null, wins: R.B ? R.B.wins : null }); for (const p of live(R)) p.room = null; rooms.delete(R); }
+function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + 20) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
+
+wss.on('connection', w => {
+  w.alive = true; w.tok = 80; w.on('pong', () => { w.alive = true; }); w.on('error', () => { }); w.on('close', () => leave(w));
+  w.on('message', (data, bin) => {
+    if (bin || (w.tok -= 1) < 0) return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return; const R = w.room, i = R ? R.p.indexOf(w) : -1;
+    if (m.t === 'join') join(w, m); else if (m.t === 'leave') leave(w); else if (m.t === 'ping') send(w, { t: 'pong', k: num(m.k) ? m.k : 0 }); else if (!R || i < 0) return;
+    else if (m.t === 'ready') { w.ready = true; ready(R); }
+    else if (m.t === 's' && R.mode === 'race' && R.state === 'play') { if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return; w.at = m.s[18]; all(R, { t: 's', i, s: m.s }, w); }
+    else if (m.t === 'x' && R.mode === 'race' && R.state === 'play') { if (num(m.m)) all(R, { t: 'x', i, m: m.m | 0 }, w); else if (num(m.o)) all(R, { t: 'x', i, o: m.o | 0 }, w); }
+    else if (m.t === 'fin' && R.mode === 'race' && R.state === 'play') { if (R.done.some(d => d.i === i) || R.t < 15) return; R.done.push({ i, t: Math.round(Math.max(0, R.t - 3) * 100) / 100 }); all(R, { t: 'fin', i, time: R.done.at(-1).t, place: R.done.length }); raceOver(R); }
+    else if (m.t === 'i' && R.B) { const q = R.in[i]; if (num(m.x) && num(m.y)) { q.x = Math.max(-3, Math.min(3, q.x + m.x)); q.y = Math.max(-3, Math.min(3, q.y + m.y)); } if (m.tap) q.tap = true; }
+  });
+});
+// ---------- the clock
+let last = performance.now(); setInterval(() => {
+  const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; for (const w of wss.clients) w.tok = Math.min(80, w.tok + dt * 60);
+  for (const R of rooms) {
+    if (R.state === 'wait') { if (live(R).length > 1) { const a = Math.ceil(R.left); R.left -= dt; if (R.left <= 0) start(R); else if (Math.ceil(R.left) !== a) tell(R); } } else if (R.state === 'load') { R.wait -= dt; if (R.wait <= 0) ready(R); }
+    else if (R.state === 'play') { R.t += dt; if (R.mode === 'race') { if (R.done.length || R.t > 420) R.t > 420 ? end(R, live(R).map(p => R.p.indexOf(p)), []) : raceOver(R); continue; }
+      const B = R.B; if (R.cd > 0) R.cd -= dt; R.acc = Math.min(.1, R.acc + dt); while (R.acc >= 1 / 120) { R.acc -= 1 / 120; if (R.cd > .6) continue; B.step(1 / 120, R.in.map(q => { const o = B.over ? {} : { slash: q.x || q.y ? { x: q.x, y: q.y } : null, tap: q.tap }; q.x = q.y = 0; q.tap = false; return o; })); }
+      if (B.over > 2.6) { if (B.wins.some(w => w >= 2)) { const o = B.wins.map((w, i) => i).sort((a, b) => B.wins[b] - B.wins[a]); all(R, { t: 'b', ...pack(B), cd: 0 }); end(R, o); continue; } B.next(); R.p.forEach((p, i) => { if (!p) B.lose(B.tops[i], 'spent'); }); B.ev.length = 0; R.cd = 3; R.n = 0; }
+      if (R.n++ % 2 === 0) { all(R, { t: 'b', ...pack(B, R.n < 4 || R.n % 60 === 1), cd: Math.max(0, Math.round(R.cd * 100) / 100) }); B.ev.length = 0; } }
+  }
+}, 1000 / 60);
+setInterval(() => { for (const w of wss.clients) { if (!w.alive) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25000);
+server.listen(PORT, '0.0.0.0', () => console.log('Chongqing Roll is up on port ' + PORT));

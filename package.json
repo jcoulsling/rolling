@@ -1,0 +1,11 @@
+{
+  "name": "chongqing-roll",
+  "version": "1.0.0",
+  "description": "A chameleon and a pufferfish roll through Chongqing. Alone, two on one screen, or up to four online.",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}

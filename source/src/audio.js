@@ -1,0 +1,40 @@
+// All sound is made on the spot. No files.
+let ac, master, mus, roll, rg, rf, on = true, timer, step = 0, next = 0, song = null, nb;
+const PENT = [0, 2, 4, 7, 9]; const N = (root, d) => root * 2 ** ((Math.floor(d / 5) * 12 + PENT[((d % 5) + 5) % 5]) / 12);
+export function initAudio() {
+  if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; }
+  master = ac.createGain(); master.gain.value = on ? .8 : 0; const cp = ac.createDynamicsCompressor(); master.connect(cp).connect(ac.destination); mus = ac.createGain(); mus.gain.value = .34; mus.connect(master);
+  nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { d[i] = Math.random() * 2 - 1; }
+  roll = ac.createBufferSource(); roll.buffer = nb; roll.loop = true; rf = ac.createBiquadFilter(); rf.type = 'bandpass'; rf.Q.value = .8; rg = ac.createGain(); rg.gain.value = 0; roll.connect(rf).connect(rg).connect(master); roll.start();
+}
+export function setSound(v) { on = v; if (master) master.gain.setTargetAtTime(v ? .8 : 0, ac.currentTime, .03); }
+function tone(f, t, len, type = 'triangle', vol = .2, to, dest = master) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(dest); o.start(t); o.stop(t + len + .02); }
+function noise(t, len, freq, vol, dest = master, type = 'highpass') { const s = ac.createBufferSource(); s.buffer = nb; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(g).connect(dest); s.start(t, Math.random() * .5, len + .05); }
+let chain = 0, chT = 0;
+export function sfx(k, v = 1) {
+  if (!ac || !on) return; const t = ac.currentTime;
+  if (k === 'chil') { chain = t - chT < .6 ? chain + 1 : 0; chT = t; tone(N(523, chain % 11), t, .22, 'triangle', .13); tone(N(1046, chain % 11), t, .1, 'sine', .06); }
+  else if (k === 'lantern') [0, 2, 4, 5, 7].forEach((d, i) => tone(N(523, d), t + i * .07, .5, 'triangle', .16));
+  else if (k === 'color') { tone(N(392, v), t, .28, 'sine', .2, N(392, v) * 1.5); tone(N(784, v), t + .05, .3, 'triangle', .1); }
+  else if (k === 'jump') tone(260, t, .2, 'square', .06, 560); else if (k === 'mega') { tone(180, t, .5, 'sawtooth', .09, 900); tone(360, t, .45, 'sine', .16, 1500); }
+  else if (k === 'dash') { noise(t, .4, 900, .22, master, 'bandpass'); tone(500, t, .3, 'sawtooth', .07, 120); } else if (k === 'float') tone(700, t, .7, 'sine', .14, 1100); else if (k === 'bub') { tone(300, t, .16, 'sine', .22, 900); tone(500, t + .08, .16, 'sine', .14, 1300); }
+  else if (k === 'blink') { tone(1500, t, .2, 'sine', .14, 260); tone(260, t + .12, .2, 'triangle', .14, 1300); } else if (k === 'tongue') tone(240, t, .16, 'square', .07, 1200);
+  else if (k === 'pop') { tone(130, t, .22, 'sine', .4, 420); noise(t, .09, 1200, .22); tone(620, t + .04, .12, 'triangle', .14, 900); } else if (k === 'deflate') { noise(t, .26, 2400, .14, master, 'bandpass'); tone(520, t, .26, 'sawtooth', .05, 150); }
+  else if (k === 'flick') { noise(t, .12, 700, .13 * v, master, 'bandpass'); tone(190 + v * 60, t, .1, 'sine', .14, 330); } else if (k === 'flop') { noise(t, .05, 500, .2, master, 'lowpass'); tone(150, t, .07, 'sine', .22, 90); }
+  else if (k === 'thud') { tone(90, t, .16, 'sine', Math.min(.45, v * .025), 45); noise(t, .05, 300, Math.min(.2, v * .01), master, 'lowpass'); } else if (k === 'tile') { noise(t, .03, 2600, .2); tone(1300, t, .05, 'square', .05); }
+  else if (k === 'clang') { for (const [f, g, d] of [[523, .12, .9], [1409, .08, .6], [2283, .05, .4], [3127, .03, .25]]) tone(f, t, d, 'sine', g, f * .995); noise(t, .06, 3000, .2); }
+  else if (k === 'smash') { noise(t, .25, 600, .3, master, 'bandpass'); tone(140, t, .2, 'square', .1, 60); } else if (k === 'boost') { tone(200, t, .5, 'sawtooth', .09, 800); noise(t, .4, 1500, .1); } else if (k === 'launch') { tone(120, t, .7, 'sawtooth', .12, 760); noise(t, .7, 500, .22, master, 'bandpass'); }
+  else if (k === 'bad') { tone(220, t, .18, 'square', .07, 160); tone(165, t + .12, .25, 'square', .07, 110); } else if (k === 'fall') tone(700, t, .8, 'sine', .16, 90); else if (k === 'cp') [0, 3, 5].forEach((d, i) => tone(N(587, d), t + i * .08, .35, 'triangle', .13)); else if (k === 'ui') tone(660, t, .08, 'triangle', .1);
+  else if (k === 'rainbow') for (let i = 0; i < 12; i++) tone(N(392, i), t + i * .045, .5, 'triangle', .11); else if (k === 'goal') [0, 2, 3, 5, 7, 8, 10].forEach((d, i) => { tone(N(392, d), t + i * .1, .7, 'triangle', .17); tone(N(196, d), t + i * .1, .5, 'sine', .12); });
+}
+export function rolling(sp, gnd, surf) { if (!ac) return; const t = ac.currentTime; rg.gain.setTargetAtTime(gnd ? Math.min(.11, sp * .0032) : 0, t, .05); rf.frequency.setTargetAtTime((surf === 5 ? 380 : 170) + sp * 14, t, .06); }
+export function music(s) { song = s; step = 0; if (!ac) return; next = ac.currentTime + .1; if (!timer) timer = setInterval(tick, 60); }
+function tick() {
+  if (!song || !ac || ac.state !== 'running' || document.hidden) { if (ac) next = Math.max(next, ac.currentTime + .05); return; } const { bpm, root, seed, drive } = song, sx = 60 / bpm / 4;
+  while (next < ac.currentTime + .22) {
+    const s = step % 64, bar = Math.floor(step / 16) % 8, t = next + (s % 2 ? sx * .12 : 0), R = [0, 0, -2, -1, 0, 1, -2, -1][bar]; const h = i => { const x = Math.sin(i * 127.1 + seed * 31.7) * 43758.5; return x - Math.floor(x); };
+    if (s % 8 === 0 || s % 16 === 11) tone(N(root / 4, R), t, .28, 'triangle', .5, null, mus); if (drive && s % 8 === 0) tone(130, t, .14, 'sine', .7, 44, mus); if (s % 8 === 4) noise(t, .11, 1500, .22 * (drive || .5), mus, 'bandpass'); if (s % 2 === 0) noise(t, .03, 7500, s % 4 === 2 ? .16 : .07, mus);
+    const phr = (step >> 6) % 4 === 3 ? 7 : (step >> 6) % 2; if (h(s + phr * 64) > (s % 4 === 0 ? .35 : .72)) { const d = Math.floor(h(s * 3 + phr * 64 + 9) * 7) + R; tone(N(root, d), t, .5, 'triangle', .3, null, mus); tone(N(root * 2, d), t, .16, 'square', .035, null, mus); } if (s % 16 === 0) for (const d of [0, 2, 3]) tone(N(root / 2, R + d), t, 1.5, 'sine', .11, null, mus);
+    step++; next += sx;
+  }
+}
