@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Bowl, pack } from '../src/bowl.js';
 
-const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 12), COURSES = 3;
+const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 3;
 const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
 const server = http.createServer((q, r) => {
   const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size })); return; }
@@ -24,9 +24,12 @@ const live = R => R.p.filter(Boolean), num = v => typeof v === 'number' && Numbe
 // ---------- lobbies: no codes. You go into one that is waiting for your game, or for the other game, or you open a new one.
 function join(w, m) {
   leave(w); w.ch = m.ch === 'p' ? 'p' : 'c'; const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
-  let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
+  let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; w.vote = false; if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
 }
-function tell(R) { for (const [i, p] of R.p.entries()) if (p) send(p, { t: 'lobby', mode: R.mode, you: i, p: R.p.map(q => q ? q.ch : 0), left: live(R).length > 1 ? Math.ceil(R.left) : 0, max: MAX }); }
+// Everybody waiting can vote to start. More than half of the lobby is enough; the clock is only there in case nobody presses it.
+const need = R => Math.floor(live(R).length / 2) + 1;
+function poll(R) { if (R.state !== 'wait') return; const n = live(R).length; if (n < 2) { R.go = false; for (const p of live(R)) p.vote = false; } else if (!R.go && live(R).filter(p => p.vote).length >= need(R)) { R.go = true; R.left = Math.min(R.left, 3); } }
+function tell(R) { poll(R); for (const [i, p] of R.p.entries()) if (p) send(p, { t: 'lobby', mode: R.mode, you: i, p: R.p.map(q => q ? q.ch : 0), left: live(R).length > 1 ? Math.ceil(R.left) : 0, max: MAX, v: R.p.map(q => q && q.vote ? 1 : 0), need: need(R), go: R.go || R.left <= 3 ? 1 : 0 }); }
 function leave(w) {
   const R = w.room; if (!R) return; w.room = null; const i = R.p.indexOf(w); if (i >= 0) R.p[i] = null; if (!live(R).length) { rooms.delete(R); return; }
   if (R.state === 'wait') { if (live(R).length < 2) R.left = 0; tell(R); return; } all(R, { t: 'gone', i }); if (R.state === 'end') return; if (R.B) { const t = R.B.tops[i]; if (t && !t.out) R.B.lose(t, 'spent'); } if (R.state === 'load') ready(R); else if (R.mode === 'race') raceOver(R); if (live(R).length < 2 && R.state !== 'end' && R.mode === 'bowl') end(R, [live(R)[0] ? R.p.indexOf(live(R)[0]) : 0]);
@@ -41,6 +44,7 @@ wss.on('connection', w => {
   w.on('message', (data, bin) => {
     if (bin || (w.tok -= 1) < 0) return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return; const R = w.room, i = R ? R.p.indexOf(w) : -1;
     if (m.t === 'join') join(w, m); else if (m.t === 'leave') leave(w); else if (m.t === 'ping') send(w, { t: 'pong', k: num(m.k) ? m.k : 0 }); else if (!R || i < 0) return;
+    else if (m.t === 'vote' && R.state === 'wait') { if (!R.go) { w.vote = !!m.on; tell(R); } }
     else if (m.t === 'ready') { w.ready = true; ready(R); }
     else if (m.t === 's' && R.mode === 'race' && R.state === 'play') { if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return; w.at = m.s[18]; all(R, { t: 's', i, s: m.s }, w); }
     else if (m.t === 'x' && R.mode === 'race' && R.state === 'play') { if (num(m.m)) all(R, { t: 'x', i, m: m.m | 0 }, w); else if (num(m.o)) all(R, { t: 'x', i, o: m.o | 0 }, w); }

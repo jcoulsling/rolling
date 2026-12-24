@@ -293,7 +293,7 @@ function pack(B, full) {
 // server/server.src.js
 var PORT = process.env.PORT || 3e3;
 var MAX = 4;
-var WAIT = +(process.env.LOBBY_SECONDS || 12);
+var WAIT = +(process.env.LOBBY_SECONDS || 45);
 var COURSES = 3;
 var dir = path.dirname(fileURLToPath(import.meta.url));
 var html = fs.readFileSync(path.join(dir, "index.html"));
@@ -349,12 +349,26 @@ function join(w, m) {
   if (i < 0) i = R2.p.length;
   R2.p[i] = w;
   w.room = R2;
+  w.vote = false;
   if (live(R2).length === 2) R2.left = WAIT;
   if (live(R2).length === MAX) R2.left = Math.min(R2.left, 3);
   tell(R2);
 }
+var need = (R2) => Math.floor(live(R2).length / 2) + 1;
+function poll(R2) {
+  if (R2.state !== "wait") return;
+  const n = live(R2).length;
+  if (n < 2) {
+    R2.go = false;
+    for (const p of live(R2)) p.vote = false;
+  } else if (!R2.go && live(R2).filter((p) => p.vote).length >= need(R2)) {
+    R2.go = true;
+    R2.left = Math.min(R2.left, 3);
+  }
+}
 function tell(R2) {
-  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX });
+  poll(R2);
+  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, v: R2.p.map((q) => q && q.vote ? 1 : 0), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
 }
 function leave(w) {
   const R2 = w.room;
@@ -447,7 +461,12 @@ wss.on("connection", (w) => {
     else if (m.t === "leave") leave(w);
     else if (m.t === "ping") send(w, { t: "pong", k: num(m.k) ? m.k : 0 });
     else if (!R2 || i < 0) return;
-    else if (m.t === "ready") {
+    else if (m.t === "vote" && R2.state === "wait") {
+      if (!R2.go) {
+        w.vote = !!m.on;
+        tell(R2);
+      }
+    } else if (m.t === "ready") {
       w.ready = true;
       ready(R2);
     } else if (m.t === "s" && R2.mode === "race" && R2.state === "play") {
