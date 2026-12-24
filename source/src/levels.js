@@ -1,11 +1,12 @@
 import { Track, METAL, GIANT, RED, ORANGE, YELLOW, GREEN, BLUE, INDIGO, VIOLET, BOOST, CONVEY, RAINBOW, rng } from './core.js';
 import { Vector3 as V3 } from 'three';
+import { dress } from './street.js';
 
 const lantern = (t, back, lat, up) => t.item('lantern', back, lat, up);
 
 export const STAGES = [
   {
-    id: 'kuixing', name: 'Rooftop 22', zh: '魁星楼', place: 'Kuixing Tower plaza', orbs: [3], par: 85, theme: 'mist',
+    id: 'kuixing', name: 'Rooftop 22', zh: '魁星楼', place: 'Kuixing Tower plaza', orbs: [3], par: 130, theme: 'mist',
     fact: 'At Kuixing Tower you walk in at street level and find out you are on the 22nd floor.',
     tip: 'Slash to go, tap to jump. Powers wait in the little pavilions',
     make(t) {
@@ -28,7 +29,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'hongya', name: 'Golden Stilts', zh: '洪崖洞', place: 'Hongyadong and the Qiansimen Bridge', orbs: [1, 5, 9], par: 110, theme: 'gold',
+    id: 'hongya', name: 'Golden Stilts', zh: '洪崖洞', place: 'Hongyadong and the Qiansimen Bridge', orbs: [1, 5, 9], par: 155, theme: 'gold',
     fact: 'Hongyadong is eleven storeys of stilt houses stacked up a cliff. The front door on the top floor and the one at the bottom both open onto a street.',
     tip: 'Speed crosses hotpot. Bubble floats on the river',
     make(t) {
@@ -52,7 +53,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'liziba', name: 'Train Through the Building', zh: '李子坝', place: 'Liziba Station, Line 2', orbs: [2, 3], par: 108, theme: 'green',
+    id: 'liziba', name: 'Train Through the Building', zh: '李子坝', place: 'Liziba Station, Line 2', orbs: [2, 3], par: 175, theme: 'green',
     fact: 'Line 2 runs straight through a 19-storey apartment block. The station takes up floors 6 to 8.',
     tip: 'Tap in mid-air near a ring to swing from your tongue',
     make(t) {
@@ -70,7 +71,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'crown', name: 'The Mountain City', zh: '山城', place: 'Crown Escalator and the old hillside steps', orbs: [2, 3], par: 108, theme: 'dusk',
+    id: 'crown', name: 'The Mountain City', zh: '山城', place: 'Crown Escalator and the old hillside steps', orbs: [2, 3], par: 165, theme: 'dusk',
     fact: 'The Crown Escalator is 112 metres long and tilts at 30 degrees. It is part of how people get to the train.',
     tip: 'Grip clings to tiled roofs, walls and ceilings',
     make(t) {
@@ -90,7 +91,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'cable', name: 'Above the Fog', zh: '长江索道', place: 'Yangtze River Cableway', orbs: [6, 3], par: 110, theme: 'dawn',
+    id: 'cable', name: 'Above the Fog', zh: '长江索道', place: 'Yangtze River Cableway', orbs: [6, 3], par: 165, theme: 'dawn',
     fact: 'The cableway is 1,166 metres long. Locals call it the air bus, and it used to be an ordinary commute.',
     tip: 'Feather makes you light, and fog turns into floor',
     make(t) {
@@ -106,7 +107,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'huangjue', name: 'Eight Directions', zh: '黄桷湾立交', place: 'Huangjuewan Interchange to Raffles City', orbs: [7, 9, 3, 2, 8], par: 125, theme: 'neon',
+    id: 'huangjue', name: 'Eight Directions', zh: '黄桷湾立交', place: 'Huangjuewan Interchange to Raffles City', orbs: [7, 9, 3, 2, 8], par: 175, theme: 'neon',
     fact: 'Huangjuewan has five levels and roads leaving in eight directions. Miss your exit here and you get a tour of the city.',
     tip: 'Ghost makes glass solid. Metal goes through brick',
     make(t) {
@@ -126,7 +127,8 @@ export const STAGES = [
   },
 ];
 
-export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); STAGES[i].make(t);  t.build(); return t; }
+export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: -1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }]; // checkpoint number: how long a street follows it, and which way it leans
+export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); t.streets = STREETS[i]; STAGES[i].make(t); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34][i], lvl: [0, .2, .3, .35, .4, .5][i], intro: i === 0 }); t.build(); return t; }
 // Only four powers fit at once. Work out which four the road wants first, and leave an orb wherever a swap is needed.
 export function needsOf(t) { return t.hints.filter(h => h.color && h.lane === 0).map(h => [h.i, h.color, h.i1]).sort((a, b) => a[0] - b[0]); }
 export function swapFor(set, needs, i, c) { if (set.includes(c)) return set; const s = [...set]; if (s.length < 4) { s.push(c); return s; } let w = 0, far = -1; s.forEach((q, k) => { const n = needs.find(h => h[2] >= i && h[1] === q); const d = n ? n[0] : 1e9 + (q === GREEN ? 0 : 1); if (d > far) { far = d; w = k; } }); s[w] = c; return s; }
@@ -140,7 +142,7 @@ export class Endless {
   }
   pick(a) { return a[Math.floor(this.r() * a.length)]; }
   next() {
-    const t = this.t, r = this.r, n = ++this.n; t.chunk = n; const hd = t.h / (Math.PI / 180), side = hd > 25 ? 1 : hd < -25 ? -1 : r() < .5 ? 1 : -1, lvl = Math.min(1, n / 40), alt = t.P.y; const sl = alt > 120 ? -8 : alt < 60 ? 7 : (r() * 12 - 7);
+    const t = this.t, r = this.r, n = ++this.n; t.chunk = n; const from = t.L.length; const hd = t.h / (Math.PI / 180), side = hd > 25 ? 1 : hd < -25 ? -1 : r() < .5 ? 1 : -1, lvl = Math.min(1, n / 40), alt = t.P.y; const sl = alt > 120 ? -8 : alt < 60 ? 7 : (r() * 12 - 7);
     const turn = () => side * (40 + r() * 50);
     const P = {
       hills: () => { t.camel([8 + r() * 6, 6 + r() * 3], 26 + r() * 6).chil(10, { step: 5 }); if (r() < lvl) this.junk(10); },
@@ -171,7 +173,7 @@ export class Endless {
     this.last = k; t.go(8 + (1 - lvl) * 8); if (alt < 62) t.rise(18, 28, { turn: turn() });
     if (this.act && this.left % 2 === 0 && this.left > 0) { t.go(24).shrine(this.act, side, 9); } if (this.act) this.left--;
     if (n % 9 === 0) t.item('rainbow', 4, 0, 2); if (n % 5 === 0) lantern(t, 5, r() * 5 - 2.5, 1.4); P[k](); if (n % 6 === 0) t.deco('sign', { text: this.pick(['火锅', '小面', '茶馆', '重庆', '麻将', '串串', '夜市']), side: r() < .5 ? 1 : -1, col: this.pick(['#ff5a3c', '#ffd23e', '#63ffb1', '#57c8ff', '#c78bff']) });
-    if (n % 7 === 0) t.deco('arch'); t.build(); return k;
+    if (n % 7 === 0) t.deco('arch'); if (n > 1) dress(t, { seed: n + Math.floor(r() * 1e4), from, tail: 9, gap: 42 - 10 * lvl, lvl: lvl * .9 }); t.build(); return k;
   }
   hill(c) { const t = this.t, o = { surf: this.puff && c !== BLUE ? 0 : c, rail: false, w: c === BLUE ? 15 : 12 }, a = t.L.length; t.rise(6, 24, o); t.drop(9, 28, o); t.rise(4, 20, o); t.chil(9, { wave: 2.4, step: 5 }); t.need(c, a - 40, t.L.length, a); t.go(14); }
   junk(back) { const r = this.r, l = this.pick([-3, 0, 3]); this.t.crate(back, l); if (r() < .5) this.t.crate(back, l > 0 ? l - 2.2 : l + 2.2); }

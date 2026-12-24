@@ -1,4 +1,6 @@
-// All sound is made on the spot. No files.
+// Effects are made on the spot. The four tunes are short loops, decoded once; until a tune is ready the built-in band plays.
+import road from './music/road.mp3'; import night from './music/night.mp3'; import bowl from './music/bowl.mp3'; import tea from './music/tea.mp3';
+const TUNE = { road: [road, 56.4706], night: [night, 56.9492], bowl: [bowl, 38.4], tea: [tea, 45.7143] }, buf = {}; let cur = null, curK = null;
 let ac, master, mus, roll, rg, rf, on = true, timer, step = 0, next = 0, song = null, nb;
 const PENT = [0, 2, 4, 7, 9]; const N = (root, d) => root * 2 ** ((Math.floor(d / 5) * 12 + PENT[((d % 5) + 5) % 5]) / 12);
 export function initAudio() {
@@ -6,6 +8,7 @@ export function initAudio() {
   master = ac.createGain(); master.gain.value = on ? .8 : 0; const cp = ac.createDynamicsCompressor(); master.connect(cp).connect(ac.destination); mus = ac.createGain(); mus.gain.value = .34; mus.connect(master);
   nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { d[i] = Math.random() * 2 - 1; }
   roll = ac.createBufferSource(); roll.buffer = nb; roll.loop = true; rf = ac.createBiquadFilter(); rf.type = 'bandpass'; rf.Q.value = .8; rg = ac.createGain(); rg.gain.value = 0; roll.connect(rf).connect(rg).connect(master); roll.start();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend(); else ac.resume(); }); if (song) music(song);
 }
 export function setSound(v) { on = v; if (master) master.gain.setTargetAtTime(v ? .8 : 0, ac.currentTime, .03); }
 function tone(f, t, len, type = 'triangle', vol = .2, to, dest = master) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(dest); o.start(t); o.stop(t + len + .02); }
@@ -28,7 +31,11 @@ export function sfx(k, v = 1) {
   else if (k === 'rainbow') for (let i = 0; i < 12; i++) tone(N(392, i), t + i * .045, .5, 'triangle', .11); else if (k === 'goal') [0, 2, 3, 5, 7, 8, 10].forEach((d, i) => { tone(N(392, d), t + i * .1, .7, 'triangle', .17); tone(N(196, d), t + i * .1, .5, 'sine', .12); });
 }
 export function rolling(sp, gnd, surf) { if (!ac) return; const t = ac.currentTime; rg.gain.setTargetAtTime(gnd ? Math.min(.11, sp * .0032) : 0, t, .05); rf.frequency.setTargetAtTime((surf === 5 ? 380 : 170) + sp * 14, t, .06); }
-export function music(s) { song = s; step = 0; if (!ac) return; next = ac.currentTime + .1; if (!timer) timer = setInterval(tick, 60); }
+function decode(k) { return buf[k] ||= (async () => { const s = atob(TUNE[k][0]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Promise((ok, no) => ac.decodeAudioData(u.buffer, ok, no)); })(); }
+function hush(t = .5) { if (!cur) return; const { s, g } = cur, n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, t / 3); s.stop(n + t * 1.6); cur = null; curK = null; }
+function tune(k) { if (k === curK && cur) return; hush(); curK = k; decode(k).then(b => { if (curK !== k || cur) return; song = null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + TUNE[k][1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .12); s.connect(g).connect(mus); s.start(0, .3); cur = { s, g }; }).catch(() => { curK = null; }); }
+export const playing = () => cur ? curK : null;
+export function music(s) { song = s; step = 0; if (!ac) return; if (s && s.k) { if (s.k === curK && cur) { song = null; return; } tune(s.k); } else hush(); next = ac.currentTime + .1; if (!timer) timer = setInterval(tick, 60); }
 function tick() {
   if (!song || !ac || ac.state !== 'running' || document.hidden) { if (ac) next = Math.max(next, ac.currentTime + .05); return; } const { bpm, root, seed, drive } = song, sx = 60 / bpm / 4;
   while (next < ac.currentTime + .22) {
