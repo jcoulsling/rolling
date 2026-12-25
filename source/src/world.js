@@ -100,13 +100,13 @@ export function roadMeshes(tr, mats, th, chunk) {
 
 // ---- the city
 export class City {
-  constructor(tr, th, mats, seed = 5) { this.tr = tr; this.th = th; this.mats = mats; this.r = rng(seed); this.blds = []; this.B = new Batch(); this.extra = []; this.kits = {}; this.B.L = 0; this.nTree = 0; this.trains = []; this.sol = tr.solids ||= []; this.roads = tr.lanes; this.recs = [];
+  constructor(tr, th, mats, seed = 5) { this.tr = tr; this.th = th; this.mats = mats; this.r = rng(seed); this.blds = []; this.B = new Batch(); this.extra = []; this.kits = {}; this.B.L = 0; this.nTree = 0; this.trains = []; this.sol = tr.solids ||= []; this.roads = tr.clear ? [...tr.lanes, tr.clear] : tr.lanes; this.recs = [];
     const box = this.B.box; this.B.box = (x, y, z, w, h, d, col, glow) => { box.call(this.B, x, y, z, w, h, d, col, glow); if (glow || w < 1.2 || d < 1.2 || h < 4) return; const e = this.B.m.elements, p = _v.set(x, y, z).applyMatrix4(this.B.m); this.solid({ x: p.x, z: p.z, c: e[0], s: e[8], hx: w / 2, hz: d / 2, y0: p.y, y1: p.y + h }); }; }
   // Everything big enough to run into is also an upright box for the physics. A box that would stand in the road is left out (and the audit counts it).
   solid(o, rec) { if (this.under(o) < 1e8) { this.bad = (this.bad || 0) + 1; return null; } o.chunk = this.chunk || 0; this.sol.push(o); if (rec) { o.rec = rec; } return o; }
   // the lowest bit of road inside a box's footprint; with all = false only road that really passes through the box counts
   under(o, all = false) {
-    let m = 1e9; const R = Math.hypot(o.hx, o.hz) + 9; for (const L of this.roads) for (let i = 0; i < L.length; i++) { const q = L[i], dx = q.p.x - o.x, dz = q.p.z - o.z; if (dx * dx + dz * dz > R * R) continue; const w = q.air ? 4 : q.w / 2 + 1; for (const a of [-1, -.5, 0, .5, 1]) for (const u of q.air ? [-3, 0, 4] : [.3, 2.2, 4.4, 6.5]) { const X = dx + q.R.x * w * a + q.U.x * u, Z = dz + q.R.z * w * a + q.U.z * u, y = q.p.y + q.R.y * w * a + q.U.y * u; if (Math.abs(X * o.c - Z * o.s) < o.hx + .5 && Math.abs(X * o.s + Z * o.c) < o.hz + .5 && (all || (y > o.y0 - .3 && y < o.y1 + .3))) m = Math.min(m, y); } }
+    let m = 1e9; const R = Math.hypot(o.hx, o.hz) + 9; for (const L of this.roads) for (let i = 0; i < L.length; i++) { const q = L[i], dx = q.p.x - o.x, dz = q.p.z - o.z; if (dx * dx + dz * dz > (R + (q.fw || 0)) ** 2) continue; const w = q.air ? q.fw || 4 : q.w / 2 + 1; for (const a of [-1, -.5, 0, .5, 1]) for (const u of q.air ? [-3, 0, 4] : [.3, 2.2, 4.4, 6.5]) { const X = dx + q.R.x * w * a + q.U.x * u, Z = dz + q.R.z * w * a + q.U.z * u, y = q.p.y + q.R.y * w * a + q.U.y * u; if (Math.abs(X * o.c - Z * o.s) < o.hx + .5 && Math.abs(X * o.s + Z * o.c) < o.hz + .5 && (all || (y > o.y0 - .3 && y < o.y1 + .3))) m = Math.min(m, y); } }
     return m;
   }
   // how high something with this footprint may be here, so that it stays below every deck that crosses it

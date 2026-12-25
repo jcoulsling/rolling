@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sculpt, roadTex, FOGU } from './gfx.js';
+import { Hat } from './hats.js';
 const V = THREE.Vector3;
 // Reptile skin: pebbled scale relief from a photo scan, panther-chameleon bars and spots, and a wave of colour that runs nose to tail.
 function skinMat(u, curl, gk) {
@@ -32,7 +33,7 @@ export class Chameleon {
     const eye = (s, r = .118) => { const e = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(r, 26, 18), this.eyeM ||= new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .08, clearcoat: 1, map: eyeTex(gk) })); b.rotation.y = -Math.PI / 2; e.add(b); return e; };
     this.eyes = [1, -1].map(s => { const e = eye(s, gk ? .158 : .118); if (gk) e.position.set(s * .245, .285 - .08, .735 - .42); else e.position.set(s * .222, .23 - .12, .722 - .42); bn[1].add(e); e.userData = { s, x: 0, y: 0, tx: 0, ty: 0, n: 0 }; return e; });
     // spin form: curled up, rolls on its own back
-    const c = this.curl = new THREE.Group(), cm = this.cm = new THREE.Mesh(sculpt(gk ? 'gcurl' : 'curl'), skinMat(u, true, gk)); cm.castShadow = true; c.add(cm); c.scale.setScalar(1.1); this.root.add(c); this.ph = 0; this.roll = 0; this.f = 0; this.qq = new THREE.Quaternion(); this.fq = new THREE.Quaternion();
+    const c = this.curl = new THREE.Group(), cm = this.cm = new THREE.Mesh(sculpt(gk ? 'gcurl' : 'curl'), skinMat(u, true, gk)); cm.castShadow = true; c.add(cm); c.scale.setScalar(1.1); this.root.add(c); this.ph = 0; this.roll = 0; this.f = 0; this.qq = new THREE.Quaternion(); this.fq = new THREE.Quaternion(); this.hat = new Hat(this, kind);
   }
   setColor(c) { if (this.u.uK.value > .5) this.u.uA.value.copy(this.u.uB.value); this.u.uB.value.set(c); this.u.uK.value = 0; }
   update(dt, sim, face, t) {
@@ -48,6 +49,7 @@ export class Chameleon {
     B[0].position.y = Math.abs(S(0)) * .03 * Math.min(1, rel * .2) + (rel < .6 ? idle * .008 : 0); B[0].rotation.set((air ? -.12 : 0) + (air ? 0 : Math.sin(this.ph + 1.2) * .16 * gk), S(0) * .07 * Math.min(1, rel * .15), S(0) * .05 * Math.min(1, rel * .15)); const puff = sim.floatT > 0 ? 1.28 : 1; B[0].scale.x += (puff - B[0].scale.x) * Math.min(1, dt * 9); B[0].scale.y = 1 + (B[0].scale.x - 1) * .6;
     B[1].rotation.set((sim.tet ? .12 : air ? -.2 : 0) + idle * .03, Math.sin(t * .7) * .18 * (rel < 2 ? 1 : .2), 0); const un = sim.stuck === 3 ? 1 : 0; B[2].rotation.set((sim.tet ? .5 : 0) + un * .55 + Math.sin(t * 2.6) * .06, Math.sin(t * 1.7) * .12 + S(1) * .1 * Math.min(1, rel * .1), 0); B[3].rotation.set((sim.tet ? .7 : 0) + un * .9 + Math.sin(t * 2.6 - 1) * .1, Math.sin(t * 1.7 - .8) * .18, 0);
     if (this.gk) { const [q, r] = this.eyes.map(e => e.userData); if ((q.n -= dt) < 0) { q.n = .8 + Math.random() * 2; q.tx = (Math.random() - .5) * .5; q.ty = (Math.random() - .5) * .5; } q.x += (q.tx - q.x) * dt * 8; q.y += (q.ty - q.y) * dt * 8; for (const e of this.eyes) e.rotation.set(q.x * .5, e.userData.s * .6 + q.y * .5, 0); } else for (const e of this.eyes) { const d = e.userData; if ((d.n -= dt) < 0) { d.n = .3 + Math.random() * 1.5; d.tx = (Math.random() - .5) * .9; d.ty = (Math.random() - .35) * 1.2; } d.x += (d.tx - d.x) * dt * 10; d.y += (d.ty - d.y) * dt * 10; e.rotation.set(d.x * .6, d.s * (Math.PI / 2 - Math.max(-.25, d.y) * .75), 0); }
+    this.hat.sit(this.fq, big);
   }
   // up on his back legs. z says how far along each move is, k how far he has stood up
   party(z, k, fq, big, bt) {
@@ -58,6 +60,7 @@ export class Chameleon {
     for (let i = 0; i < 4; i++) { const u = B[4 + i], lo = B[8 + i], s = i < 2 ? 1 : -1; if (i % 2 === 0) { const A = s > 0 ? z.L : z.R; u.rotation.set(L(u.rotation.x, A[0]), 0, L(u.rotation.z, s * A[1])); lo.rotation.set(L(lo.rotation.x, -.25 - .3 * Math.max(0, Math.sin(bt * Math.PI + i))), 0, 0); } else { u.rotation.set(L(u.rotation.x, th + z.sq * 1.6), 0, L(u.rotation.z, s * z.legs + z.hip * .5)); lo.rotation.set(L(lo.rotation.x, z.sq * -2.4), 0, 0); } }
     B[0].rotation.set(0, z.hip * .5 * k, 0); B[0].position.y *= 1 - k; B[1].rotation.set(L(B[1].rotation.x, th * .92 + z.nod), L(B[1].rotation.y, -z.hip * .7), -z.roll * .5 * k); B[2].rotation.set(L(B[2].rotation.x, th * 1.12), L(B[2].rotation.y, Math.sin(bt * Math.PI) * .55), 0); B[3].rotation.set(L(B[3].rotation.x, .25), L(B[3].rotation.y, Math.sin(bt * Math.PI - .9) * .5), 0);
     if (cu > .06) { e.set(0, z.spin, 0); this.curl.scale.setScalar(1.2 * big * (.55 + .45 * cu)); this.curl.quaternion.copy(fq).multiply(q.setFromEuler(e)).multiply(q.setFromAxisAngle(new V(0, 0, 1), Math.PI / 2 * .8)); this.curl.position.copy(up).multiplyScalar(.12 * big + z.y * big).addScaledVector(side, z.lat * big); }
+    this.hat.sit(fq, big, { z, k });
   }
   mouth(o) { return this.f > .5 ? o.copy(this.root.position) : this.bn[1].localToWorld(o.set(0, -.02, .5)); }
 }
@@ -75,7 +78,7 @@ export class Puffer {
     const sh = (pts) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (let i = 1; i < pts.length; i += 2) s.quadraticCurveTo(...pts[i], ...pts[(i + 1) % pts.length]); return new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }); };
     this.tail = new THREE.Group(); this.tail.position.set(0, .05, -.95); b.add(this.tail); const t1 = new THREE.Mesh(sh([[0, 0], [-.25, .45], [-.62, .42], [-.42, 0], [-.62, -.42], [-.25, -.45]]), fin); t1.rotation.y = -Math.PI / 2; t1.rotation.order = 'YXZ'; t1.rotation.y = Math.PI / 2; t1.scale.x = 1; this.tail.add(t1); this.t1 = t1; t1.rotation.y = -Math.PI / 2; 
     this.fins = [1, -1].map(s => { const f = new THREE.Group(); f.position.set(s * .93, -.02, .15); const q = new THREE.Mesh(sh([[0, .16], [.45, .42], [.55, .05], [.45, -.32], [0, -.16], [0, 0]]), fin); q.scale.x = s; f.add(q); b.add(f); f.userData = s; return f; });
-    const df = new THREE.Mesh(sh([[-.3, 0], [-.25, .45], [.2, .38], [.32, .2], [.28, 0], [0, 0]]), fin); df.position.set(.025, .92, -.1); df.rotation.y = Math.PI / 2; b.add(df); this.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.k = 1; this.sq = 0; this.q = new THREE.Quaternion(); this.M = new THREE.Matrix4(); this.fq = new THREE.Quaternion();
+    const df = new THREE.Mesh(sh([[-.3, 0], [-.25, .45], [.2, .38], [.32, .2], [.28, 0], [0, 0]]), fin); df.position.set(.025, .92, -.1); df.rotation.y = Math.PI / 2; b.add(df); this.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.k = 1; this.hat = new Hat(this, 'p'); this.sq = 0; this.q = new THREE.Quaternion(); this.M = new THREE.Matrix4(); this.fq = new THREE.Quaternion();
   }
   setColor() { }
   pop() { this.sq = 1; }
@@ -87,11 +90,13 @@ export class Puffer {
     const s = sim.rad; this.b.scale.set(s * (1 - (1 - k) * .28 + w + .35 * fl), s * (1 - w - .66 * fl), s * (1 + (1 - k) * .55 + w + .3 * fl)); this.b.position.set(0, -.64 * fl * s, 0);
     const tw = Math.sin(t * (sim.big ? 10 : 22)) * (.35 + (1 - k) * .45); this.tail.rotation.y = tw; for (const f of this.fins) f.rotation.z = 0; for (const f of this.fins) f.rotation.y = f.userData * (-.35 + Math.sin(t * 16) * .45);
     const Y = new V(0, 1, 0), q = new THREE.Quaternion(), p = new V(), c = new V(); this.dirs.forEach((d, i) => { const e = Math.max(.001, k * d.k * (1 + w)); q.setFromUnitVectors(Y, d); this.im.setMatrixAt(i, this.M.compose(p.copy(d).multiplyScalar(.98 + .1 * e), q, c.set(1, e, 1))); }); this.im.instanceMatrix.needsUpdate = true; this.lip.scale.setScalar(1.2 - k * .25);
+    this.hat.sit(this.fq, sim.rad);
   }
   // he has no legs, so it is all bounce: big on the beat, small in between, flips, and a spin like a top
   party(z, k, fq, rad, bt) {
     const e = new THREE.Euler(), q = this.q, u = bt % 1, cu = z.curl, puff = z.star ? 1.18 : 1 + .16 * Math.pow(1 - u, 2) - .34 * cu, s = rad + (puff - rad) * k, sq = z.sq * 1.4, up = new V(0, 1, 0).applyQuaternion(fq), side = new V(1, 0, 0).applyQuaternion(fq), jump = z.m >= 8 && z.m < 12 ? z.spin : 0; e.set(-Math.abs(jump) - .08, z.yaw * 1.2 + (jump ? 0 : z.spin * 1.4), z.roll * 1.5 + (jump ? 0 : Math.sin(bt * Math.PI) * .12), 'YXZ'); this.roll.quaternion.slerp(q.setFromEuler(e).premultiply(fq), k > .9 ? 1 : k * .3);
     this.b.scale.set(s * (1 + sq), s * (1 - sq), s * (1 + sq)); this.b.position.set(0, 0, 0); this.roll.position.copy(up).multiplyScalar((-rad + s * (1 - sq) + z.y * 1.15) * k).addScaledVector(side, z.lat * 1.15 * k); for (const f of this.fins) { const A = f.userData > 0 ? z.L : z.R; f.rotation.z = f.userData * (-A[0] * .55 - .1) * k; f.rotation.y = f.userData * (-.2 + Math.sin(bt * Math.PI * 2) * .5); } this.tail.rotation.y = Math.sin(bt * Math.PI * 2) * .8;
     const Y = new V(0, 1, 0), Q = new THREE.Quaternion(), p = new V(), c = new V(), sp = Math.max(.001, .55 + .75 * Math.pow(1 - u, 2) - .8 * cu); this.dirs.forEach((d, i) => { const g = Math.max(.001, sp * d.k); Q.setFromUnitVectors(Y, d); this.im.setMatrixAt(i, this.M.compose(p.copy(d).multiplyScalar(.98 + .1 * g), Q, c.set(1, g, 1))); }); this.im.instanceMatrix.needsUpdate = true;
+    this.hat.sit(fq, rad, { z, k });
   }
 }

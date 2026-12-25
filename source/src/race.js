@@ -5,10 +5,10 @@ import { Track, METAL, GIANT, RED, INDIGO, rng } from './core.js';
 Track.prototype.half = function (back, side) { // a brick wall across most of the road: smash it if you are metal, or go round
   const s = this.tail(back), w = s.w * .56; this.mover({ kind: 'brick', brick: true, half: s.p.clone().set(w / 2, 2.7, .55), pos: s.p.clone().addScaledVector(s.U, 2.7).addScaledVector(s.R, side * (s.w - w) / 2), quat: this.quatOf(s) }); (this.dodge ||= []).push({ i: this.L.length - 1 - back, lat: -side * (s.w / 2 - 3) }); return this;
 };
-const mk = f => () => { const t = new Track(3); t.w = 16; f(t); t.items = t.items.filter(i => i.kind === 'orb'); t.nochil = 1; dress(t, { seed: 5, gap: 46, lvl: .15 }); t.build(); return t; };
+const mk = f => (n, pl = 2) => { const t = new Track(3); t.w = 16; f(t); t.items = t.items.filter(i => i.kind === 'orb'); t.nochil = 1; t.smooth(); t.toll(pl); dress(t, { seed: 5, gap: 46, lvl: .15 }); t.build(); return t; };
 export const COURSES = [
   // the seven levels, then three roads built for racing
-  ...STAGES.map((s, i) => ({ id: s.id, name: s.name, zh: s.zh, theme: s.theme, seed: 5 + i, stage: i, make: n => raceStage(i, n) })),
+  ...STAGES.map((s, i) => ({ id: s.id, name: s.name, zh: s.zh, theme: s.theme, seed: 5 + i, stage: i, make: (n, pl) => raceStage(i, n, pl) })),
   { id: 'rooftops', name: 'Rooftop Dash', zh: '屋顶', theme: 'mist', make: mk(t => {
     t.sg = '++++++-+--+--+++'; t.P.set(0, 104, 0); t.start(); t.go(12).cp(); t.go(24); t.drop(16, 32); t.rise(8, 26); t.go(8).cp(); t.bowl(b => { b.drop(12, 28, { turn: 80, q: 1.7 }); b.rise(6, 22, { q: 1.7 }); }, 16); t.go(26).shrine(METAL, 1, 9).shrine(RED, -1, 9).cp();
     t.rise(7, 24); t.go(20).half(4, 1); t.go(6); t.drop(22, 40); t.loop(8.5, { side: 1 }); t.rise(9, 26); t.go(10).cp(); t.bowl(b => b.turn(-150, 30, { slope: -9, bank: 6 }), 16); t.go(10).cp();

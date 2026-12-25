@@ -526,6 +526,7 @@ var all = (R2, m, but) => {
 };
 var live = (R2) => R2.p.filter(Boolean);
 var num = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e5;
+var hat = (h) => Number.isInteger(h) && h >= 0 && h < 32 ? h : 0;
 var HUES = 9;
 var hue = (c) => Number.isInteger(c) && c >= 0 && c < HUES;
 var paint = (R2, w, c) => {
@@ -553,6 +554,7 @@ function join(w, m) {
   leave(w);
   w.ch = m.ch === "p" || m.ch === "g" ? m.ch : "c";
   w.want = hue(m.col) ? m.col : 0;
+  w.hat = hat(m.hat);
   const mode = m.mode === "bowl" ? "bowl" : "race", open = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
   let R2 = open.find((R3) => R3.mode === mode) || open[0];
   if (!R2) {
@@ -585,7 +587,7 @@ function poll(R2) {
 }
 function tell(R2) {
   poll(R2);
-  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), v: R2.p.map((q) => q && q.vote ? 1 : 0), k: R2.p.map((q) => q ? q.map : -1), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
+  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), h: R2.p.map((q) => q ? q.hat : 0), v: R2.p.map((q) => q && q.vote ? 1 : 0), k: R2.p.map((q) => q ? q.map : -1), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
 }
 function leave(w) {
   const R2 = w.room;
@@ -623,7 +625,7 @@ function start(R2) {
   R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
   R2.p.forEach((p, i) => {
     p.ready = false;
-    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), seed: R2.seed, course: R2.course, arena: R2.arena, tie: tied.length > 1 ? tied : 0 });
+    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), seed: R2.seed, course: R2.course, arena: R2.arena, tie: tied.length > 1 ? tied : 0 });
   });
 }
 function ready(R2) {
@@ -696,6 +698,9 @@ wss.on("connection", (w) => {
         paint(R2, w, m.col);
         tell(R2);
       }
+    } else if (m.t === "hat" && R2.state === "wait") {
+      w.hat = hat(m.h);
+      tell(R2);
     } else if (m.t === "ready") {
       w.ready = true;
       ready(R2);

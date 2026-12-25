@@ -9,7 +9,7 @@ export const STAGES = [
   {
     id: 'kuixing', name: 'Rooftop 22', zh: '魁星楼', place: 'Kuixing Tower plaza', orbs: [3], par: 130, theme: 'mist',
     fact: 'At Kuixing Tower you walk in at street level and find out you are on the 22nd floor.',
-    tip: 'Slash to go, tap to jump. Powers wait in the little pavilions',
+    tip: 'Slash to go, tap to jump. Run into a power to wear it',
     make(t) {
       t.sg = '+++++---++++++---+---+-++++-++++++++++++'; t.P.set(0, 112, 0); t.w = 13; t.rail = true; t.start(); t.go(6).cp(); t.go(20).chil(5).deco('jiefangbei', { side: 1, off: 26 }); t.rail = false; t.w = 11;
       // off the plaza: three rooftop hills, each lower than the last
@@ -102,7 +102,7 @@ export const STAGES = [
       t.w = 11; { const a = t.L.length, F = { surf: INDIGO, rail: false }; t.drop(9, 24, F); t.rise(8, 24, F); t.drop(12, 30, F); t.rise(6, 22, { ...F, turn: 90 }); t.drop(6, 22, F); t.chil(20, { wave: 2.5, step: 5 }); t.need(INDIGO, a - 40, t.L.length, a); } t.go(14).cp();
       t.go(8); t.drop(9, 30); t.rise(4, 20); t.go(16); t.float(27, 1); t.go(18).chil(4); t.drop(8, 28); t.rise(4, 20); t.go(16); t.float(30, -5); lantern(t, 18, 0, 6); t.go(24).cp();
       t.rise(14, 28, { turn: -110 }).chil(6, { step: 5 }); t.go(4); t.drop(27, 46).chil(6); t.loop(8.5, { side: 1 }); t.immel(6, -1); t.go(8).spinner(2, 1.5); t.go(10).cp();
-      t.ride({ x: -10, y: 18, z: 70 }, { kind: 'gondola', sp: 16 }); t.go(14); t.bowl(b => { b.drop(14, 32, { turn: 70, q: 1.8 }).chil(8, { step: 4, wave: 3 }); b.rise(9, 26, { q: 1.8 }).chil(5, { step: 4, wave: 3 }); }); t.go(8).cp();
+      t.funnel(18); t.go(8); t.bowl(b => { b.drop(14, 32, { turn: 70, q: 1.8 }).chil(8, { step: 4, wave: 3 }); b.rise(9, 26, { q: 1.8 }).chil(5, { step: 4, wave: 3 }); }); t.go(8).cp();
       { const a = t.L.length, F = { surf: INDIGO, rail: false, w: 6 }; t.rise(6, 22, F); t.drop(9, 28, F); t.chil(9); t.need(INDIGO, a - 40, t.L.length, a); } t.go(10); t.round(120, 15, 4); t.go(8); lantern(t, 42, 0, 3); t.drop(10, 36); t.cork(48, { dir: -1 }); t.rise(6, 24); t.go(10).cp();
       t.go(6); t.float(27, 1); t.go(12); t.drop(12, 34); t.bowl(b => { b.turn(-300, 20, { slope: -11, hold: 1, bank: 8 }).chil(15, { step: 6, wave: 3 }); lantern(b, 40, 3, 2); }); t.rise(6, 24); t.go(24); t.mahjong(6, { trig: 30 }); t.go(26).shrine(METAL, -1, 8); t.go(20).brick(4); t.drop(12, 36); t.rise(6, 24); t.go(10); t.finish();
     },
@@ -170,7 +170,7 @@ export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, { 1: 1, 2: 1, 3: 1, 4:
 // The same road for a race: nothing on it needs one certain colour, so nobody can be stuck. n = how many play on this one device; each gets a lift of their own.
 // The gecko's version: the race road, with the chillies and lanterns still on it and no powers to worry about
 export function babyStage(i) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); routes(t, ALTS[i]); t.items = t.items.filter(q => q.kind !== 'orb'); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
-export function raceStage(i, n = 1) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); routes(t, ALTS[i]); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; for (const m of [...t.movers]) if (m.home !== undefined && !m.far && n > 1) { m.own = 0; for (let k = 1; k < n; k++) t.mover({ ...m, own: k, pos: m.p0.clone(), quat: m.q0.clone(), vel: m.vel.clone() }); } dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
+export function raceStage(i, n = 1, pl = 2) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); t.smooth(); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; t.toll(pl); routes(t, ALTS[i]); t.items = t.items.filter(q => q.kind === 'orb'); for (const m of [...t.movers]) if (m.home !== undefined && !m.far && n > 1) { m.own = 0; for (let k = 1; k < n; k++) t.mover({ ...m, own: k, pos: m.p0.clone(), quat: m.q0.clone(), vel: m.vel.clone() }); } dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
 export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); t.streets = STREETS[i]; STAGES[i].make(t); routes(t, ALTS[i]); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i], intro: i === 0 }); t.build(); return t; }
 // Only four powers fit at once. Work out which four the road wants first, and leave an orb wherever a swap is needed.
 export function needsOf(t) { return t.hints.filter(h => h.color && h.lane === 0).map(h => [h.i, h.color, h.i1]).sort((a, b) => a[0] - b[0]); }
