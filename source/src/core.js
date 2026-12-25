@@ -266,7 +266,7 @@ function closest(p, a, b, c, o) {
   const dn = 1 / (va + vb + vc); return o.copy(a).addScaledVector(ab, vb * dn).addScaledVector(ac, vc * dn);
 }
 
-export const G = 30, RAD = 1, CURL = 26;
+export const G = 30, RAD = 1, CURL = 26, GECKO = 62;
 // Turn f round the axis up towards to, by the share k of what is left. Unlike a straight blend this also works when they point opposite ways.
 const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.addScaledVector(up, -f.dot(up)); _t1.copy(to).addScaledVector(up, -to.dot(up)); if (_t1.lengthSq() < 1e-4) return f.lengthSq() > 1e-6 ? f.normalize() : f; _t1.normalize(); if (f.lengthSq() < 1e-4) return f.copy(_t1); f.normalize(); const an = Math.atan2(_t2.crossVectors(f, _t1).dot(up), f.dot(_t1)); return f.applyAxisAngle(up, an * Math.min(1, k)); }
 export class Sim {
@@ -304,8 +304,17 @@ export class Sim {
     const L = this.tr.lanes[this.lane], s = L[this.idx], sw = inp.slash || inp.flick || Math.hypot(inp.x || 0, inp.y || 0) > .3; if (sw && !this.done) this.go = 2.2; else this.go = Math.max(0, this.go - dt);
     let busy = s.stick || s.air || this.airT > .2 || this.launchT > 0 || this.tet || this.stuck > 1 || s.prof === 'pipe'; if (s.ride && this.carry && this.carry.lengthSq() > .5) busy = true; if (!busy && this.v.length() > 9) for (let k = 1; k < 16; k++) { const q = L[Math.min(L.length - 1, this.idx + k)]; if (q.air || q.stick) { busy = true; break; } }
     this.on = this.go > 0 || !!busy; const none = { x: 0, y: 0 }; if (this.done) return none; if (!this.on) { const vu = this.v.dot(this.up); this.v.addScaledVector(this.up, -vu); const k = Math.exp(-dt * 3.4); this.v.multiplyScalar(this.v.length() < .7 ? 0 : k).addScaledVector(this.up, vu); return none; } /* he rolls to a stop, also on a slope */
-    const o = chamBot(this, this.bm); if (inp.tap && this.airT < .16 && !s.ride && !this.stuck) o.tap = true; let fast = 0; for (let k = 0; k < 14; k++) { const q = L[Math.min(L.length - 1, this.idx + k)]; if (q.stick || q.surf === BOOST) fast = 27; if (q.air) fast = Math.max(fast, 22); if (q.ride) { fast = 0; break; } }
-    if (fast && this.ground > 0) { const vt = this.v.dot(s.T); if (vt < fast) this.v.addScaledVector(s.T, Math.min(fast - vt, 55 * dt)); } return o;
+    const o = chamBot(this, this.bm); if (inp.tap && this.airT < .16 && !s.ride && !this.stuck) o.tap = true; let fast = 0; for (let k = 0; k < 14; k++) { const q = L[Math.min(L.length - 1, this.idx + k)]; if (q.stick || q.surf === BOOST) fast = 38; if (q.air) fast = Math.max(fast, 22); if (q.ride) { fast = 0; break; } }
+    if (fast && this.ground > 0) { const vt = this.v.dot(s.T); if (vt < fast) this.v.addScaledVector(s.T, Math.min(fast - vt, 55 * dt)); }
+    if (s.prof !== 'pipe' && this.ground > 0) for (let k = 2; k < 27; k += 4) if (L[Math.min(L.length - 1, this.idx + k)].prof === 'pipe') { const l = _a.subVectors(this.p, s.p).dot(s.R); if (Math.abs(l) > 1.5) this.p.addScaledVector(s.R, -Math.sign(l) * Math.min(Math.abs(l) - 1.5, 7 * dt)); break; } /* into a half-pipe through the middle, never off its lip */
+    if (s.prof === 'pipe' && this.ground > 0 && this.v.length() > 28) this.v.multiplyScalar(Math.exp(-1.6 * dt));
+    if (this.ground > 0 && !this.stuck && s.prof !== 'pipe' && !this.carry) this.zoom(dt, L, s, o); return o;
+  }
+  // The gecko is quick: flat out on anything open, easing off only for bends, crests, lifts and jumps. He turns by himself, so speed costs the player nothing
+  zoom(dt, L, s, o) {
+    const at = k => L[Math.min(L.length - 1, this.idx + k)], sp = this.v.length(); let want = this.shared ? 38 : GECKO; for (let k = 3; k < 54; k += 3) { const q = at(k), p = at(k - 3); if (q.ride) { want = Math.min(want, 5 + k * .45); break; } if (q.air || q.stick || q.prof === 'pipe') { want = Math.min(want, (q.prof === 'pipe' ? 23 : 32) + k * .55); break; } const h = Math.hypot(p.T.x, p.T.z) * Math.hypot(q.T.x, q.T.z) || 1, b = Math.acos(cl((p.T.x * q.T.x + p.T.z * q.T.z) / h, -1, 1)) / 3; if (b > .004) want = Math.min(want, Math.sqrt(95 / b) + k * .34); const c = (p.T.y - q.T.y) / 3; if (c > .006) want = Math.min(want, Math.sqrt(48 / c) + k * .3); }
+    for (const m of this.tr.movers) if (m.home !== undefined && this.idx > m.home - 40 && this.idx < m.home + 3) return; const vt = this.v.dot(s.T); if (vt < 3) return; if (want > 26) { if (o.slash && o.slash.y < 0) o.slash = null; if (vt < want) this.v.addScaledVector(s.T, Math.min(want - vt, 70 * dt)); }
+    if (sp > want + 4) this.v.addScaledVector(s.T, -Math.min(sp - want, 80 * dt)); const t = at(Math.round(4 + sp * .16)), n = _a.copy(t.p).addScaledVector(t.R, cl(_b.subVectors(this.p, s.p).dot(s.R), -2.5, 2.5) * .6).sub(this.p); n.addScaledVector(this.up, -n.dot(this.up)); if (n.lengthSq() < 4) return; n.normalize(); const vu = this.v.dot(this.up); _d.copy(this.v).addScaledVector(this.up, -vu); const q = _d.length(); _d.lerp(n.multiplyScalar(q), Math.min(1, dt * 7)); if (_d.lengthSq() > 1) _d.setLength(q); this.v.copy(_d).addScaledVector(this.up, vu);
   }
   // an edge he cannot go over
   fence() { const s = this.sample(); if (s.air || s.ride || s.prof === 'pipe' || this.tet || this.launchT > 0 || this.stuck) return; _a.subVectors(this.p, s.p); const h = _a.dot(s.U), l = _a.dot(s.R), m = s.w / 2 - .95; if (h < -1.5 || h > 12 || Math.abs(l) <= m || Math.abs(l) > m + 6) return; const sg = Math.sign(l); this.p.addScaledVector(s.R, sg * m - l); const vn = this.v.dot(s.R) * sg; if (vn > 0) this.v.addScaledVector(s.R, -sg * vn); }
