@@ -39,7 +39,7 @@ export class Track {
   flip(v) { const c = this.sg && this.sg[this.sk = (this.sk || 0) + 1]; return c === '-' ? -v : v; } // which way each bend goes, chosen so no two decks of a stage run into each other
   // generic run: per-step callback mutates heading/pitch/roll
   run(len, o, fn) {
-    if (this.puff && o && [RED, YELLOW, INDIGO, VIOLET].includes(o.surf)) o = { ...o, surf: 0 };
+    if ((this.puff || this.race) && o && [RED, YELLOW, INDIGO, VIOLET].includes(o.surf)) o = { ...o, surf: 0 };
     const keep = {}; for (const k of ['w', 'rail', 'surf', 'prof', 'stick', 'gv']) if (o && o[k] !== undefined) { keep[k] = this[k]; this[k] = o[k]; }
     if (Object.keys(keep).length && this.L.length) this.push({ brk: true });
     const n = Math.max(1, Math.round(len)), ds = len / n;
@@ -82,7 +82,7 @@ export class Track {
   }
   // A power sits in its own little pavilion on a balcony off the side of the road. You see it, you go and get it.
   shrine(color, side = 1, back = 6) {
-    if (this.puff) return this; const i = this.L.length - 1 - back, s = this.L[i], hz = 3.4, hx = 2.7, c = s.p.clone().addScaledVector(s.R, side * (s.w / 2 + hx - .15)); c.addScaledVector(s.U, -.35);
+    if (this.puff) return this; if (this.race) { const k = this.nsh = (this.nsh || 0) + 1; color = [RED, METAL, GIANT].includes(color) ? color : [RED, GIANT, METAL][k % 3]; } /* in a race only the powers that are worth a detour */ const i = this.L.length - 1 - back, s = this.L[i], hz = 3.4, hx = 2.7, c = s.p.clone().addScaledVector(s.R, side * (s.w / 2 + hx - .15)); c.addScaledVector(s.U, -.35);
     this.mover({ kind: 'shrine', color, side, half: new V3(hx, .35, hz), pos: c, quat: this.quatOf(s) }); this.items.push({ kind: 'orb', color, p: c.clone().addScaledVector(s.U, 2.15), i, chunk: this.chunk, got: false });
     for (let k = 1; k <= 4; k++) { const q = this.L[Math.max(0, i - 15 + k * 3)]; this.items.push({ kind: 'chil', p: q.p.clone().addScaledVector(q.R, side * (s.w / 2 - .6) * (k / 4) ** 1.4).addScaledVector(q.U, 1.3), chunk: this.chunk, got: false }); } return this;
   }
@@ -101,7 +101,7 @@ export class Track {
   }
   // wall / ceiling ride. deg 90 = wall, 180 = ceiling. Sticks only for ORANGE.
   wall(len = 40, deg = 90, dir = 1, o = {}) {
-    if (this.puff) o = { ...o, surf: BOOST };
+    if (this.race) o = { ...o, stick: 1, surf: BOOST, rail: true }; else if (this.puff) o = { ...o, surf: BOOST };
     const i0 = this.L.length, tr = Math.max(18, deg / 5); this.p = 0;
     this.run(len + tr * 2, { stick: 2, surf: ORANGE, rail: false, w: 9, ...o }, (u) => {
       const x = u * (len + tr * 2), k = x < tr ? x / tr : x > len + tr ? (len + tr * 2 - x) / tr : 1;
@@ -120,11 +120,11 @@ export class Track {
   }
   jump(len = 9, dy = 0) { this.runup(); const i0 = this.L.length; this.gap(len, dy); return this; }
   mega(len = 26, dy = 3) { return this.float(len, Math.min(dy, 3)); }
-  float(len = 38, dy = 0) { this.runup(); if (this.puff) return this.needle(len, dy); const i0 = this.L.length; this.gap(Math.min(len, 34), Math.min(dy, 2), { act: 'float', arc: 3 }); this.need(INDIGO, i0 - 26, this.L.length, i0); return this; }
+  float(len = 38, dy = 0) { this.runup(); if (this.race) return this.launch(len + 6, dy, 1.9); if (this.puff) return this.needle(len, dy); const i0 = this.L.length; this.gap(Math.min(len, 34), Math.min(dy, 2), { act: 'float', arc: 3 }); this.need(INDIGO, i0 - 26, this.L.length, i0); return this; }
   blink(len = 7) { return this; }
-  hook(len = 34, dy = 4) { return this.puff ? this.needle(len, dy) : this.swings(1, dy, len); }
+  hook(len = 34, dy = 4) { return this.race ? (this.runup(), this.launch(len + 6, dy, 1.9)) : this.puff ? this.needle(len, dy) : this.swings(1, dy, len); }
   swings(n = 3, dy = 4, each = 32) { this.runup(); // one or more tongue swings in a row
-    if (this.puff) { for (let k = 0; k < n; k++) { this.needle(34, dy / n); if (k < n - 1) this.go(10); } return this; }
+    if (this.puff || this.race) { for (let k = 0; k < n; k++) { if (this.race) { this.runup(); this.launch(40, dy / n, 1.9); } else this.needle(34, dy / n); if (k < n - 1) this.go(10); } return this; }
     const i0 = this.L.length, a = this.P.clone(), f = this.frame(), T = new V3(f.T.x, 0, f.T.z).normalize(); this.gap(each * n, dy, { act: null, arc: 3 });
     for (let k = 0; k < n; k++) { const pos = a.clone().addScaledVector(T, each * (k + .5)); pos.y += dy * (k + .5) / n + 12; const last = k === n - 1, land = a.clone().addScaledVector(T, each * (k + 1) + (last ? 6 : -1)); land.y += dy * (k + 1) / n + (last ? 1.2 : 5); this.hooks.push({ pos, land, last, chunk: this.chunk }); }
     this.hints.push({ lane: this.lane, i: i0, act: 'swing', n }); return this;
@@ -137,7 +137,7 @@ export class Track {
     if (o.color) this.need(o.color, i0 - 32, i0 + 5);
     this.go(6, { w: Math.max(this.w, 14) }); return this;
   }
-  need(color, i0, i1, at) { if (this.puff) return this; this.hints.push({ lane: this.lane, i: Math.max(0, i0), i1, at: at === undefined ? i0 + 26 : at, color, act: null }); return this; }
+  need(color, i0, i1, at) { if (this.puff || this.race) return this; this.hints.push({ lane: this.lane, i: Math.max(0, i0), i1, at: at === undefined ? i0 + 26 : at, color, act: null }); return this; }
   // --- pufferfish-only pieces (they do nothing in the chameleon's version of a stage)
   slot(back = 2, o = {}) { // shutter with a low gap, or two posts with a thin gap
     if (!this.puff) return this; const s = this.tail(back), i = this.L.length - 1 - back, th = o.th || 1.2, hw = s.w / 2; let boxes;
@@ -150,7 +150,7 @@ export class Track {
     this.mover({ kind: 'needle', boxes, half: boxes[0].h, pos, quat: this.quatOf({ R: Rr, U: Y, T }), slot: .5 }); const i0 = l.i + 5, sp = this.L.length - 6 - i0; this.tight.push({ lane: this.lane, i: i0, i1: i0 + Math.round(sp * .75), air: 1 }); return this;
   }
   paint(surf, len, o = {}) { if (this.puff && surf !== BLUE) { this.go(len, { ...o, w: Math.max(this.w, 9), surf: 0 }); if (surf !== RED) this.slot(Math.round(len / 2), { posts: surf === VIOLET }); else this.slot(Math.round(len * .35), { th: 2 }); return this; } const i0 = this.L.length; this.go(len, { surf, rail: false, ...o }); this.need(surf, i0 - 26, this.L.length); return this; }
-  railway(len, fn) { if (this.puff) { const k = { w: this.w, rail: this.rail }; this.w = 9; this.push({ brk: true }); if (fn) fn(this); else this.go(len); Object.assign(this, k); this.push({ brk: true }); if (!fn) this.slot(Math.round(len * .4), { posts: 1 }); return this; } const i0 = this.L.length; const k = { w: this.w, rail: this.rail, surf: this.surf, stick: this.stick }; this.w = 1.7; this.rail = false; this.surf = YELLOW; this.stick = 3; this.push({ brk: true }); if (fn) fn(this); else this.go(len); Object.assign(this, k); this.push({ brk: true }); this.need(ORANGE, i0 - 26, this.L.length); return this; }
+  railway(len, fn) { if (this.puff || this.race) { const k = { w: this.w, rail: this.rail }; this.w = 9; this.push({ brk: true }); if (fn) fn(this); else this.go(len); Object.assign(this, k); this.push({ brk: true }); if (!fn && this.puff) this.slot(Math.round(len * .4), { posts: 1 }); return this; } const i0 = this.L.length; const k = { w: this.w, rail: this.rail, surf: this.surf, stick: this.stick }; this.w = 1.7; this.rail = false; this.surf = YELLOW; this.stick = 3; this.push({ brk: true }); if (fn) fn(this); else this.go(len); Object.assign(this, k); this.push({ brk: true }); this.need(ORANGE, i0 - 26, this.L.length); return this; }
   cp() { this.cps.push({ lane: this.lane, i: this.L.length - 1, s: this.dist }); this.deco('cp'); const n = this.streets && this.streets[this.cps.length - 1]; if (n) this.street(n); return this; }
   street(n = 1) { // a stretch of busy street: long swells with a gentle bend, room for things to dodge
     const k = { sg: this.sg, sk: this.sk, w: this.w, rail: this.rail }, a = this.L.length, m = Math.abs(n), d = Math.sign(n); this.sg = ''; this.w = Math.max(11.5, this.w); this.rail = false; this.go(14);
@@ -168,7 +168,7 @@ export class Track {
   crate(back, lat = 0, o = {}) { const s = this.tail(back); this.mover({ kind: o.kind || 'crate', half: o.half || new V3(1, 1, 1), pos: s.p.clone().addScaledVector(s.R, lat).addScaledVector(s.U, o.y || 1), quat: this.quatOf(s), smash: o.smash !== false }); return this; }
   gate(color, back = 2) { return this.brick(back); }
   brick(back = 3) { // a wall across the whole road. Only metal goes through it
-    if (this.puff) return this.slot(back, { posts: this.L.length & 1 }); const s = this.tail(back), i = this.L.length - 1 - back; this.mover({ kind: 'brick', brick: true, half: new V3(s.w / 2, 2.7, .55), pos: s.p.clone().addScaledVector(s.U, 2.7), quat: this.quatOf(s) }); this.need(METAL, i - 26, i + 2, i - 9); return this;
+    if (this.race) return this.half(back, this.L.length & 1 ? 1 : -1); if (this.puff) return this.slot(back, { posts: this.L.length & 1 }); const s = this.tail(back), i = this.L.length - 1 - back; this.mover({ kind: 'brick', brick: true, half: new V3(s.w / 2, 2.7, .55), pos: s.p.clone().addScaledVector(s.U, 2.7), quat: this.quatOf(s) }); this.need(METAL, i - 26, i + 2, i - 9); return this;
   }
   power(color, back = 2, lat = 0) { if (this.puff) return this; const i = Math.max(0, this.L.length - 1 - back), s = this.L[i]; this.items.push({ kind: 'orb', color, p: s.p.clone().addScaledVector(s.R, lat).addScaledVector(s.U, 1.9), i, chunk: this.chunk, got: false, boon: 1 }); return this; }
   spinner(back = 8, speed = 1.4, o = {}) { const s = this.tail(back); this.mover({ kind: 'spin', half: new V3(o.len || s.w / 2 - .4, .45, .45), pos: s.p.clone().addScaledVector(s.U, .85), quat: this.quatOf(s), upd(m, dt) { m.t += dt; m.quat.copy(m.q0).multiply(_q.setFromAxisAngle(Y, m.t * speed)); }, push: 13 }); return this; }
@@ -190,13 +190,13 @@ export class Track {
     this.dist += D0 + hz * 2; this.push({ brk: true });
     const boxes = [{ o: new V3(), h: new V3(hw, .3, hz) }, { o: new V3(hw, .8, 0), h: new V3(.2, .8, hz) }, { o: new V3(-hw, .8, 0), h: new V3(.2, .8, hz) }];
     const tt = D0 / sp;
-    this.mover({ kind: o.kind || 'lift', boxes, half: boxes[0].h, pos: c0.addScaledVector(Y, -.3), quat: this.quatOf(f), st: o.far ? 4 : 0, u: o.far ? 1 : 0, d, wait: 0, home: ii,
+    this.mover({ kind: o.kind || 'lift', boxes, half: boxes[0].h, pos: c0.addScaledVector(Y, -.3), quat: this.quatOf(f), st: o.far ? 4 : 0, u: o.far ? 1 : 0, d, wait: 0, home: ii, far: !!o.far,
       reset(m) { m.st = o.far ? 4 : 0; m.u = o.far ? 1 : 0; m.wait = 0; },
       upd(m, dt, st) { if (m.st === 4) { /* over on the far side until somebody comes down to the landing */ if (st.idx > m.home - 52 && st.idx < m.home + 20) { m.st = 3; st.emit('hail', m); } else { m.pos.copy(m.p0).add(d); return; } }
         const near = _a.copy(st.p).sub(m.pos).length() < hz + 3;
         if (m.st === 0) { if (m.touch && Math.abs(_a.dot(T)) < hz - 1.2) { m.wait += dt; if (m.wait > .3) { m.st = 1; m.wait = 0; } } else m.wait = 0; }
         else if (m.st === 5) { /* somebody went for the salmon: back out of the way */ m.u = Math.min(1, m.u + dt / tt * 1.25); if (m.u >= 1) m.st = 6; } else if (m.st === 6) { /* wait there */ }
-        else if (m.st === 3 && o.far && st.hops > 0 && st.idx >= m.home - 2) m.st = 5;
+        else if (m.st === 3 && o.far && !st.shared && st.hops > 0 && st.idx >= m.home - 2) m.st = 5;
         else if (m.st === 1) { m.u = Math.min(1, m.u + dt / tt); if (m.u >= 1) m.st = 2; }
         else if (m.st === 2) { if (!near) { m.wait += dt; if (m.wait > 2) { m.st = 3; m.wait = 0; } } else m.wait = 0; }
         else { m.u = Math.max(0, m.u - dt / tt * (o.far ? .72 : 1)); if (m.u <= 0) m.st = 0; }
@@ -272,17 +272,18 @@ const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.a
 export class Sim {
   constructor(track, o = {}) {
     this.tr = track; this.p = new V3(); this.v = new V3(); this.up = new V3(0, 1, 0); this.F = new V3(0, 0, 1); this.Rt = new V3(-1, 0, 0);
-    this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
+    this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.own = o.own || 0; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
     this.spin = new Q(); this.maxProg = 0; this.reset(true);
   }
   L(c) { return this.lv[c] || 0; }
-  has(c) { if (this.puff) return (this.shared && this.color === c) || c === BLUE || (c === ORANGE && this.big) || (c === RED && this.big && this.v.length() > 12); return this.rainbow > 0 || this.color === c; }
+  has(c) { if (c === BLUE && this.tr.race) return true; /* in a race everybody can ride the river */ if (this.puff) return (this.shared && this.color === c) || c === BLUE || (c === ORANGE && this.big) || (c === RED && this.big && this.v.length() > 12); return this.rainbow > 0 || this.color === c; }
   emit(t, d) { this.ev.push({ t, d }); }
   reset(first) {
     const c = this.tr.cps[this.cpi]; if (first && !c) return; const L = this.tr.lanes[c.lane], s = L[c.i];
     this.p.copy(s.p).addScaledVector(s.U, 1.05); this.v.set(0, 0, 0); this.lane = c.lane; this.idx = c.i; this.up.set(0, 1, 0); this.F.copy(s.T); this.F.y = 0; this.F.normalize();
     this.ground = 0; this.airT = 0; this.launchT = 0; this.tet = null; this.jb = 0; this.cool = 0; this.flatT = 0; this.hitT = 0; this.tumT = 0; this.roofT = 0; this.hops = 0; this.offT = this.back = this.way = 0; this.line = null; this.over = null; if (this.cpCol !== undefined && !first) this.color = this.cpCol; if (!first && !this.puff && !this.shared) { let h = null; for (const q of this.tr.hints) if (q.color && q.lane === c.lane && (q.at || q.i1) > c.i && (!h || q.i < h.i)) h = q; if (h && this.color !== h.color && this.color !== RAINBOW && !this.tr.items.some(o => o.kind === 'orb' && (o.color === h.color || o.color === RAINBOW) && o.i > c.i - 2 && o.i < (h.at || h.i1))) this.color = this.cpCol = h.color; } /* never left at a checkpoint without what the road ahead needs */ this.floatT = 0; this.blinkT = 0; this.noStick = 0; this.jb = 0; this.dead = 0; this.bubble = 1; this.surf = 0;
     if (!this.shared) for (const m of this.tr.movers) { if (m.reset) m.reset(m); if (m.chain && !first && m.chain.i > c.i) m.chain.t = -1; if (m.dead && !first) { m.dead = false; m.kt = 0; } }
+    if (this.shared && !first) for (const m of this.tr.movers) if (m.home !== undefined && !m.far && (m.own === undefined || m.own === this.own)) m.reset(m); /* his own lift is waiting for him again */
     this.safe = .6; this.ball = false; this.ballT = 0; this.ls = 0; this.push = 0; this.big = true; this.rad = RAD; this.puffAir = 1; this.slowT = 0;
   }
   wear(c) { if ((this.puff && !this.shared) || this.color === c) return; const old = this.color; this.color = c; if (c === RAINBOW) this.rainbow = .4; this.emit('color', c); if (c === GIANT) { this.p.addScaledVector(this.up, .5); this.emit('grow'); } else if (old === GIANT) this.emit('shrink'); }
@@ -512,7 +513,7 @@ export class Sim {
     if (tr.solids) this.walls(tr, dt);
     if (this.blinkT > 0) return;
     for (const m of tr.movers) {
-      if (m.sal) continue; if (m === this.over) { if (_a.subVectors(this.p, m.pos).dot(this.up) > m.half.y + this.rad * .9) this.over = null; else continue; } /* on his way over it */
+      if (m.sal || (m.own !== undefined && m.own !== this.own)) continue; if (m === this.over) { if (_a.subVectors(this.p, m.pos).dot(this.up) > m.half.y + this.rad * .9) this.over = null; else continue; } /* on his way over it */
       if (m.dead || (m.ob && ((m.ob === 'd' && (this.flatT > 0 || !this.big)) || (this.color === VIOLET && !this.puff)))) continue; const rr = m.r + this.rad + .2; if (m.pos.distanceToSquared(this.p) > rr * rr) continue; if (m.pass && this.has(m.pass)) { if (!m.opened) { m.opened = true; this.emit('gate', m); } continue; }
       _q2.copy(m.quat).invert();
       for (const b of m.boxes) {
@@ -539,11 +540,12 @@ export class Sim {
 
 // ---- several players on one road: moving things tick once, for everybody
 export function stepWorld(tr, dt, sims) {
-  for (const m of tr.movers) { if (m.dead || !m.upd) continue; let st = sims[0], b = 1e18; for (const s of sims) { const d = m.pos.distanceToSquared(s.p); if (d < b) { b = d; st = s; } } if (b > 60000 && !m.chain) continue; _d.copy(m.pos); m.upd(m, dt, st); m.pv = m.pv || new V3(); m.pv.copy(m.vel); m.vel.copy(m.pos).sub(_d).divideScalar(dt); m.touch0 = m.touch; m.touch = false; }
+  for (const m of tr.movers) { if (m.dead || !m.upd) continue; let st = sims[0], b = 1e18; for (const s of sims) { const d = m.pos.distanceToSquared(s.p); if (d < b) { b = d; st = s; } } if (m.home !== undefined) { const c = m.own !== undefined ? sims[m.own] : null; if (c) st = c; else { let e = 1e18; for (const s of sims) { if (s.far || s.dead) continue; const q = m.pos.distanceToSquared(s.p); if (q < e) { e = q; st = s; } } if (m.far && m.st === 4) for (const s of sims) if (!s.far && s.idx > m.home - 52 && s.idx < m.home + 20) st = s; } } if (b > 60000 && !m.chain) continue; _d.copy(m.pos); m.upd(m, dt, st); m.pv = m.pv || new V3(); m.pv.copy(m.vel); m.vel.copy(m.pos).sub(_d).divideScalar(dt); m.touch0 = m.touch; m.touch = false; }
   if (tr.chains) for (const c of tr.chains) { if (c.t >= 0) c.t += dt; else for (const s of sims) if (s.idx >= c.i && s.idx < c.i + 60) { c.t = 0; s.emit('chain'); break; } }
 }
 export const massOf = s => (s.color === METAL ? 2.6 : s.color === GIANT ? 2.3 : 1) * (s.puff ? (s.big ? 1 : .35) : 1);
 export function clash(a, b) { // two rollers meet: whoever is heavier and faster wins the ground
+  if (a.tr && a.tr.race && (a.sample().ride || b.sample().ride)) return 0; /* nobody gets shoved off a lift */
   if (a.dead || b.dead || a.safe > 0 || b.safe > 0 || a.has(VIOLET) !== b.has(VIOLET) && (a.color === VIOLET || b.color === VIOLET)) return 0; const n = _a.subVectors(b.p, a.p), d = n.length(), r = a.rad + b.rad, pa = _c1.copy(a.p), pb = _c2.copy(b.p); if (d > r || d < 1e-4) return 0; n.divideScalar(d); const ma = massOf(a), mb = massOf(b), t = ma + mb; a.p.addScaledVector(n, -(r - d) * mb / t); b.p.addScaledVector(n, (r - d) * ma / t); if (a.floor) a.floor(pa); if (b.floor) b.floor(pb);
   const vn = _b.subVectors(b.v, a.v).dot(n); if (vn >= 0) return 0; const j = -1.75 * vn + 2.5; a.v.addScaledVector(n, -j * mb / t); b.v.addScaledVector(n, j * ma / t); a.emit('clash', -vn); return -vn;
 }
@@ -568,7 +570,7 @@ function rowAhead(sim, mem) { // which way through the next row, chosen once
 }
 function rowAct(sim, mem) { const r = rowAhead(sim, mem); if (!r) return 0; const s = sim.tr.lanes[0][r.i + r.off[r.go]], d = _a.subVectors(s.p, sim.p).dot(sim.F), sp = Math.max(4, sim.v.length()), c = r.pat[r.go]; if (d < 0) return 0; if (c === 'j' && d < sp * .34 + 1 && mem.rj !== r) { mem.rj = r; return 'j'; } if (c === 'd' && d < sp * .5 + 2 && sim.flatT <= 0) return 'd'; return 0; }
 // the ferry is still on its way over: stand still at the landing
-const waits = sim => { for (const m of sim.tr.movers) if (m.home !== undefined && (m.st === 3 || m.st === 4) && sim.idx < m.home + 2 && sim.idx > m.home - 14) return m; return null; };
+const waits = sim => { for (const m of sim.tr.movers) if (m.home !== undefined && (m.own === undefined || m.own === sim.own) && (m.st === 3 || m.st === 4 || (m.far && (m.st === 1 || m.st === 2) && m.pos.distanceTo(sim.p) > 7.5)) && sim.idx < m.home + 2 && sim.idx > m.home - 14) return m; return null; };
 export function chamBot(sim, mem) {
   const o = baseBot(sim, mem); o.slash = null; const L = sim.tr.lanes[sim.lane], s = sim.sample(); { const w = waits(sim); if (w) { if (sim.v.length() > 1.6 && !(mem.wf > sim.t)) { o.slash = { x: 0, y: -.7 }; mem.wf = sim.t + .12; } mem.sl = 0; return o; } } mem.f = (mem.f || 0) - 1 / 120; const a = aim(sim, mem), cut = (x, y, e = .2) => { o.slash = { x, y }; mem.f = e; };
   { const q = rowAct(sim, mem); if (q === 'j') { o.tap = true; return o; } if (q === 'd') { cut(0, -1); return o; } } if (mem.f > 0) return o; mem.sl = sim.v.length() < 3 && s.ride !== 1 && sim.stuck < 2 ? (mem.sl || 0) + 1 : 0; if (mem.sl > 5) { cut(mem.sl & 8 ? .8 : -.8, -.05, .25); return o; } if (sim.stuck > 1) { if (sim.v.dot(s.T) < 22) cut(0, .8, .25); return o; }
@@ -590,7 +592,7 @@ function baseBot(sim, mem) {
   const L = sim.tr.lanes[sim.lane], i = sim.idx, s = L[i], sp = sim.v.length(), out = { x: 0, y: 1, jump: false, power: false, powerHeld: false };
   const look = Math.min(L.length - 1, i + Math.round(6 + sp * .28)); let tgt = L[look];
   for (let k = i; k <= look; k++) if (L[k].stick) tgt = L[Math.min(look, k + 2)];
-  if (s.ride === 1) { for (const m of sim.tr.movers) if (m.home !== undefined && Math.abs(m.home - i) < 400 && m.st !== undefined && m.pos.distanceTo(sim.p) < 14) { const d = m.pos.clone().sub(sim.p), rv = sim.v.clone().sub(m.vel); if (m.st < 2) { out.x = cl(d.dot(sim.Rt) * .25 - rv.dot(sim.Rt) * .12, -1, 1); out.y = cl(d.dot(sim.F) * .25 - rv.dot(sim.F) * .12, -1, 1); return pick(); } } }
+  if (s.ride === 1) { for (const m of sim.tr.movers) if (m.home !== undefined && (m.own === undefined || m.own === sim.own) && Math.abs(m.home - i) < 400 && m.st !== undefined && m.pos.distanceTo(sim.p) < 14) { const d = m.pos.clone().sub(sim.p), rv = sim.v.clone().sub(m.vel); if (m.st < 2) { out.x = cl(d.dot(sim.Rt) * .25 - rv.dot(sim.Rt) * .12, -1, 1); out.y = cl(d.dot(sim.F) * .25 - rv.dot(sim.F) * .12, -1, 1); return pick(); } } }
   const d = tgt.p.clone().sub(sim.p); d.addScaledVector(sim.up, -d.dot(sim.up)); const lat = sim.p.clone().sub(s.p).dot(s.R), vr = sim.v.dot(sim.Rt);
   out.x = cl(d.normalize().dot(sim.Rt) * 3 - vr * .06 - (sim.runner ? lat * .12 : lat * .05), -1, 1);
   let bend = 0; const f = L[Math.min(L.length - 1, i + 22)]; if (!f.stick && !s.stick) bend = 1 - s.T.dot(f.T); let lim = bend > .25 ? 19 : 40; for (let k = i; k < Math.min(L.length, i + 14); k++) if (L[k].ride === 1) lim = 7; if (sp > lim) out.y = -.6;

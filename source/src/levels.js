@@ -154,6 +154,8 @@ export const STAGES = [
 ];
 
 export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: -1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1 }]; // checkpoint number: how long a street follows it, and which way it leans
+// The same road for a race: nothing on it needs one certain colour, so nobody can be stuck. n = how many play on this one device; each gets a lift of their own.
+export function raceStage(i, n = 1) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; for (const m of [...t.movers]) if (m.home !== undefined && !m.far && n > 1) { m.own = 0; for (let k = 1; k < n; k++) t.mover({ ...m, own: k, pos: m.p0.clone(), quat: m.q0.clone(), vel: m.vel.clone() }); } dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
 export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); t.streets = STREETS[i]; STAGES[i].make(t); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i], intro: i === 0 }); t.build(); return t; }
 // Only four powers fit at once. Work out which four the road wants first, and leave an orb wherever a swap is needed.
 export function needsOf(t) { return t.hints.filter(h => h.color && h.lane === 0).map(h => [h.i, h.color, h.i1]).sort((a, b) => a[0] - b[0]); }

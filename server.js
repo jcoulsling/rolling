@@ -452,7 +452,8 @@ function pack(B, full) {
 var PORT = process.env.PORT || 3e3;
 var MAX = 4;
 var WAIT = +(process.env.LOBBY_SECONDS || 45);
-var COURSES = 3;
+var COURSES = 10;
+var ROADS = 7;
 var dir = path.dirname(fileURLToPath(import.meta.url));
 var html = fs.readFileSync(path.join(dir, "index.html"));
 var gz = zlib.gzipSync(html, { level: 6 });
@@ -620,7 +621,7 @@ function end(R2, order, times) {
 function raceOver(R2) {
   const a = live(R2).map((p) => R2.p.indexOf(p));
   if (!a.length) return;
-  if (a.every((i) => R2.done.some((d) => d.i === i)) || R2.done.length && R2.t > R2.done[0].t + 20 || a.length < 2 && !R2.done.length) {
+  if (a.every((i) => R2.done.some((d) => d.i === i)) || R2.done.length && R2.t > R2.done[0].t + (R2.course < ROADS ? 40 : 20) || a.length < 2 && !R2.done.length) {
     const rest = a.filter((i) => !R2.done.some((d) => d.i === i)).sort((x, y) => (R2.p[y].at || 0) - (R2.p[x].at || 0));
     end(R2, [...R2.done.map((d) => d.i), ...rest], R2.p.map((_, i) => (R2.done.find((d) => d.i === i) || {}).t || 0));
   }
@@ -708,7 +709,7 @@ setInterval(() => {
     } else if (R2.state === "play") {
       R2.t += dt;
       if (R2.mode === "race") {
-        if (R2.done.length || R2.t > 420) R2.t > 420 ? end(R2, live(R2).map((p) => R2.p.indexOf(p)), []) : raceOver(R2);
+        if (R2.done.length || R2.t > 900) R2.t > 900 ? end(R2, live(R2).map((p) => R2.p.indexOf(p)), []) : raceOver(R2);
         continue;
       }
       const B = R2.B;

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Bowl, pack, ballot } from '../src/bowl.js';
 
-const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 3;
+const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 10, ROADS = 7; /* courses 0 to 6 are the seven levels, then the short race roads */
 const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
 const server = http.createServer((q, r) => {
   const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size })); return; }
@@ -39,7 +39,7 @@ function leave(w) {
 function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); const { pick, tied } = ballot(R.p.map(p => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R.mode === 'bowl'; R.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick; R.arena = !bowl ? 0 : pick < 0 ? deal() : pick; R.p.forEach((p, i) => { p.ready = false; send(p, { t: 'start', mode: R.mode, you: i, p: R.p.map(q => q.ch), c: R.p.map(q => q.col), seed: R.seed, course: R.course, arena: R.arena, tie: tied.length > 1 ? tied : 0 }); }); }
 function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.wait > 0) return; R.state = 'play'; R.t = 0; R.cd = 3.6; if (R.mode === 'bowl') { R.B = new Bowl(R.p.map(p => p ? p.ch : 'c'), R.seed, false, R.arena); R.in = R.p.map(() => ({ x: 0, y: 0, tap: false })); R.acc = 0; R.n = 0; R.p.forEach((p, i) => { if (!p) R.B.lose(R.B.tops[i], 'spent'); }); } all(R, { t: 'go', cd: R.cd }); }
 function end(R, order, times) { if (R.state === 'end') return; R.state = 'end'; all(R, { t: 'end', order, times: times || null, wins: R.B ? R.B.wins : null }); for (const p of live(R)) p.room = null; rooms.delete(R); }
-function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + 20) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
+function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + (R.course < ROADS ? 40 : 20)) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
 
 wss.on('connection', w => {
   w.alive = true; w.tok = 80; w.on('pong', () => { w.alive = true; }); w.on('error', () => { }); w.on('close', () => leave(w));
@@ -61,7 +61,7 @@ let last = performance.now(); setInterval(() => {
   const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; for (const w of wss.clients) w.tok = Math.min(80, w.tok + dt * 60);
   for (const R of rooms) {
     if (R.state === 'wait') { if (live(R).length > 1) { const a = Math.ceil(R.left); R.left -= dt; if (R.left <= 0) start(R); else if (Math.ceil(R.left) !== a) tell(R); } } else if (R.state === 'load') { R.wait -= dt; if (R.wait <= 0) ready(R); }
-    else if (R.state === 'play') { R.t += dt; if (R.mode === 'race') { if (R.done.length || R.t > 420) R.t > 420 ? end(R, live(R).map(p => R.p.indexOf(p)), []) : raceOver(R); continue; }
+    else if (R.state === 'play') { R.t += dt; if (R.mode === 'race') { if (R.done.length || R.t > 900) R.t > 900 ? end(R, live(R).map(p => R.p.indexOf(p)), []) : raceOver(R); continue; }
       const B = R.B; if (R.cd > 0) R.cd -= dt; R.acc = Math.min(.1, R.acc + dt); while (R.acc >= 1 / 120) { R.acc -= 1 / 120; if (R.cd > .6) continue; B.step(1 / 120, R.in.map(q => { const o = B.over ? {} : { slash: q.x || q.y ? { x: q.x, y: q.y } : null, tap: q.tap }; q.x = q.y = 0; q.tap = false; return o; })); }
       if (B.over > 2.6) { if (B.wins.some(w => w >= 2)) { const o = B.wins.map((w, i) => i).sort((a, b) => B.wins[b] - B.wins[a]); all(R, { t: 'b', ...pack(B), cd: 0 }); end(R, o); continue; } B.next(); R.p.forEach((p, i) => { if (!p) B.lose(B.tops[i], 'spent'); }); B.ev.length = 0; R.cd = 3; R.n = 0; }
       if (R.n++ % 2 === 0) { all(R, { t: 'b', ...pack(B, R.n < 4 || R.n % 60 === 1), cd: Math.max(0, Math.round(R.cd * 100) / 100) }); B.ev.length = 0; } }
