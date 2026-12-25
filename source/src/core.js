@@ -496,6 +496,11 @@ export class Sim {
   }
   // Something on the road. 1 = dealt with, 0 = treat it as solid ground or a wall
   crash(m, n) {
+    if (m.kind === 'moose') { /* the worst thing on the road to run into: he does not move, and you go back where you came from, at whatever angle he likes */
+      if (this.rainbow > 0 || this.baby || this.color === METAL || this.color === GIANT) { m.dead = true; m.off = { x: this.Rt.x, z: this.Rt.z }; this.emit('shoo', m); return 1; }
+      if (this.v.length() < 5) return 0; if (this.tumT > 1.6) return 1; const q = this.sample(), a = (Math.random() - .5) * 2.1, sp = 27 + Math.random() * 11; _b.copy(q.T); if (_b.dot(this.v) < 0) _b.negate(); this.v.copy(_b).multiplyScalar(-sp * Math.cos(a)).addScaledVector(q.R, sp * Math.sin(a)).addScaledVector(this.up, 10 + Math.random() * 7); this.p.addScaledVector(_b, -.6).addScaledVector(this.up, .3);
+      this.over = m; this.overT = .5; this.tumT = 2.5; this.tum0 = this.t; this.airT = .3; this.ground = 0; this.noStick = .6; this.flatT = 0; this.ball = false; this.hitT = 1.6; this.emit('moose', m); if (this.runner) this.emit('hurt', m); return 1;
+    }
     const up = n.dot(this.up); if (up > .55) return 0; if (this.rainbow > 0 || this.baby || this.color === METAL || this.color === GIANT) { m.dead = true; m.kt = 1.2; m.kv = null; this.emit('smash', m); return 1; }
     if (m.ob === 'j' && up > .3 && this.airT > .08) return 1; /* clipped the top of it: he gets away with it */
     const vn = -this.v.dot(n), al = Math.abs(_b.set(0, 0, 1).applyQuaternion(m.quat).dot(n)); if (vn < 1.2 || (m.heavy && al < .6)) return 0;
