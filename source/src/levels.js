@@ -155,6 +155,8 @@ export const STAGES = [
 
 export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: -1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1 }]; // checkpoint number: how long a street follows it, and which way it leans
 // The same road for a race: nothing on it needs one certain colour, so nobody can be stuck. n = how many play on this one device; each gets a lift of their own.
+// The gecko's version: the race road, with the chillies and lanterns still on it and no powers to worry about
+export function babyStage(i) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); t.items = t.items.filter(q => q.kind !== 'orb'); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
 export function raceStage(i, n = 1) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; for (const m of [...t.movers]) if (m.home !== undefined && !m.far && n > 1) { m.own = 0; for (let k = 1; k < n; k++) t.mover({ ...m, own: k, pos: m.p0.clone(), quat: m.q0.clone(), vel: m.vel.clone() }); } dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
 export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); t.streets = STREETS[i]; STAGES[i].make(t); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i], intro: i === 0 }); t.build(); return t; }
 // Only four powers fit at once. Work out which four the road wants first, and leave an orb wherever a swap is needed.
@@ -164,9 +166,9 @@ export function knownAt(i) { const k = [GREEN]; for (let n = 0; n < i; n++) k.pu
 
 // ---------- endless
 export class Endless {
-  constructor(seed, puff = false, set = [1, 2, 3, 4, 5, 6, 7]) {
+  constructor(seed, puff = false, set = [1, 2, 3, 4, 5, 6, 7], baby = false) {
     this.set = set; this.puff = puff;
-    this.t = new Track(seed, puff); this.r = rng(seed * 7 + 3); this.n = 0; this.last = ''; this.cp0 = false; const t = this.t; t.P.set(0, 90, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(50).chil(10, { wave: 2 }); t.build();
+    this.t = new Track(seed, puff); this.t.race = baby; this.baby = baby; this.r = rng(seed * 7 + 3); this.n = 0; this.last = ''; this.cp0 = false; const t = this.t; t.P.set(0, 90, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(50).chil(10, { wave: 2 }); t.build();
   }
   pick(a) { return a[Math.floor(this.r() * a.length)]; }
   next() {
@@ -201,8 +203,8 @@ export class Endless {
     this.last = k; t.go(8 + (1 - lvl) * 8); if (alt < 62) t.rise(18, 28, { turn: turn() });
     if (this.act && this.left % 2 === 0 && this.left > 0) { t.go(24).shrine(this.act, side, 9); } if (this.act) this.left--;
     if (n % 9 === 0) t.item('rainbow', 4, 0, 2); if (n % 5 === 0) lantern(t, 5, r() * 5 - 2.5, 1.4); P[k](); if (n % 6 === 0) t.deco('sign', { text: this.pick(['火锅', '小面', '茶馆', '重庆', '麻将', '串串', '夜市']), side: r() < .5 ? 1 : -1, col: this.pick(['#ff5a3c', '#ffd23e', '#63ffb1', '#57c8ff', '#c78bff']) });
-    if (n % 7 === 0) t.deco('arch'); if (n > 1) dress(t, { seed: n + Math.floor(r() * 1e4), from, tail: 9, gap: 42 - 10 * lvl, lvl: lvl * .9 }); t.build(); return k;
+    if (n % 7 === 0) t.deco('arch'); if (n > 1) dress(t, { seed: n + Math.floor(r() * 1e4), from, tail: 9, gap: 42 - 10 * lvl, lvl: lvl * .9 }); if (this.baby) t.items = t.items.filter(q => q.kind !== 'orb'); t.build(); return k;
   }
-  hill(c) { const t = this.t, o = { surf: this.puff && c !== BLUE ? 0 : c, rail: false, w: c === BLUE ? 15 : 12 }, a = t.L.length; t.rise(6, 24, o); t.drop(9, 28, o); t.rise(4, 20, o); t.chil(9, { wave: 2.4, step: 5 }); t.need(c, a - 40, t.L.length, a); t.go(14); }
+  hill(c) { if (this.baby && c !== BLUE) c = 0; const t = this.t, o = { surf: this.puff && c !== BLUE ? 0 : c, rail: false, w: c === BLUE ? 15 : 12 }, a = t.L.length; t.rise(6, 24, o); t.drop(9, 28, o); t.rise(4, 20, o); t.chil(9, { wave: 2.4, step: 5 }); t.need(c, a - 40, t.L.length, a); t.go(14); }
   junk(back) { const r = this.r, l = this.pick([-3, 0, 3]); this.t.crate(back, l); if (r() < .5) this.t.crate(back, l > 0 ? l - 2.2 : l + 2.2); }
 }

@@ -19,6 +19,31 @@ var rng = (s) => () => {
   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };
+var wise = (B, t) => {
+  let e = null, bd = 1e9;
+  for (const q of B.tops) if (q !== t && !q.out) {
+    const d = Math.hypot(q.x - t.x, q.z - t.z);
+    if (d < bd) {
+      bd = d;
+      e = q;
+    }
+  }
+  const r = Math.hypot(t.x, t.z);
+  let x = -t.x, z = -t.z;
+  if (e && r < 20) {
+    x = e.x + e.vx * 0.3 - t.x - t.vx * 0.25;
+    z = e.z + e.vz * 0.3 - t.z - t.vz * 0.25;
+  }
+  for (const k of B.obs) {
+    const dx = t.x + t.vx * 0.35 - k.x, dz = t.z + t.vz * 0.35 - k.z, d = Math.hypot(dx, dz) || 1;
+    if (d < 4.2) {
+      x += dx / d * 14;
+      z += dz / d * 14;
+    }
+  }
+  const m = Math.hypot(x, z) || 1;
+  return { x: x / m, y: -z / m };
+};
 var cl = (v, a, b) => v < a ? a : v > b ? b : v;
 var PI2 = Math.PI * 2;
 var R = 30;
@@ -209,7 +234,12 @@ var Bowl = class {
     }
     for (const o of this.obs) o.kick = Math.max(0, o.kick - dt * 4);
     for (const t of this.tops) {
-      const q = inps[t.i] || {}, r = Math.hypot(t.x, t.z) || 1e-4, ux = t.x / r, uz = t.z / r;
+      const q0 = inps[t.i] || {}, G = t.k === "g";
+      if (G) {
+        t.go = q0.slash ? 2.2 : Math.max(0, (t.go || 0) - dt);
+        t.gw = (t.gw || 0) - dt;
+      }
+      const q = G ? { slash: t.go > 0 && t.gw <= 0 && !t.out ? (t.gw = 0.3, wise(this, t)) : null, tap: q0.tap } : q0, r = Math.hypot(t.x, t.z) || 1e-4, ux = t.x / r, uz = t.z / r;
       t.cd -= dt;
       t.hit -= dt;
       t.hitT -= dt;
@@ -253,7 +283,7 @@ var Bowl = class {
           const k = m * (t.color === RED ? 13 : 9.5) * (gnd ? 1 : 0.4), dx = q.slash.x / m, dz = -q.slash.y / m, al = t.vx * dx + t.vz * dz;
           t.vx += dx * k * cl((30 - al) / 12, 0, 1);
           t.vz += dz * k * cl((30 - al) / 12, 0, 1);
-          if (!this.echo) t.spin -= m * 0.4;
+          if (!this.echo && !G) t.spin -= m * 0.4;
           this.emit("slash", t);
         }
       }
@@ -286,7 +316,7 @@ var Bowl = class {
         t.fz = t.vz / sp;
       }
       if (r2 > R - t.rad * 0.6) {
-        if (this.t > 1.4 && gapIn(this.A, Math.atan2(t.z, t.x))) {
+        if (this.t > 1.4 && !(G && t.go > 0) && gapIn(this.A, Math.atan2(t.z, t.x))) {
           if (r2 > R + 2.2) {
             this.lose(t, "fell");
             continue;
@@ -394,6 +424,7 @@ var Bowl = class {
   }
   hurt(t, d, obst) {
     if (this.echo) return;
+    if (t.k === "g") d *= t.go > 0 ? 0.35 : 0.6;
     if (obst && t.hitT > 0) {
       d *= 1.7;
       this.emit("ouch", t);
@@ -495,7 +526,7 @@ var all = (R2, m, but) => {
 };
 var live = (R2) => R2.p.filter(Boolean);
 var num = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e5;
-var HUES = 8;
+var HUES = 9;
 var hue = (c) => Number.isInteger(c) && c >= 0 && c < HUES;
 var paint = (R2, w, c) => {
   const used = live(R2).filter((p) => p !== w).map((p) => p.col);
@@ -520,7 +551,7 @@ var deal = () => {
 };
 function join(w, m) {
   leave(w);
-  w.ch = m.ch === "p" ? "p" : "c";
+  w.ch = m.ch === "p" || m.ch === "g" ? m.ch : "c";
   w.want = hue(m.col) ? m.col : 0;
   const mode = m.mode === "bowl" ? "bowl" : "race", open = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
   let R2 = open.find((R3) => R3.mode === mode) || open[0];

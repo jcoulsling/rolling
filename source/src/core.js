@@ -272,7 +272,7 @@ const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.a
 export class Sim {
   constructor(track, o = {}) {
     this.tr = track; this.p = new V3(); this.v = new V3(); this.up = new V3(0, 1, 0); this.F = new V3(0, 0, 1); this.Rt = new V3(-1, 0, 0);
-    this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.own = o.own || 0; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
+    this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.own = o.own || 0; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.baby = !!o.baby; this.go = 0; this.bm = {}; this.fly = null; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
     this.spin = new Q(); this.maxProg = 0; this.reset(true);
   }
   L(c) { return this.lv[c] || 0; }
@@ -296,8 +296,28 @@ export class Sim {
     const L = this.tr.lanes[this.lane]; let bi = this.idx, bd = 1e18; const a = Math.max(0, this.idx - 14), b = Math.min(L.length - 1, this.idx + (this.tet || this.launchT > 0 ? 70 : 26));
     for (let i = a; i <= b; i++) { const d = L[i].p.distanceToSquared(this.p) + Math.abs(i - this.idx) * .02; if (d < bd) { bd = d; bi = i; } } this.idx = bi; return L[bi];
   }
-  fail(why) { if (this.dead || this.done) return; this.dead = 1; this.why = why; this.emit('fail', why); }
+  fail(why) { if (this.dead || this.done) return; if (this.baby) { this.rescue(); return; } this.dead = 1; this.why = why; this.emit('fail', why); }
+  // ---- The gecko: for the youngest players. Every swipe, in any direction, buys a few seconds in which he drives himself, and drives well. No swipes, no going.
+  nanny(dt, inp) {
+    const L = this.tr.lanes[this.lane], s = L[this.idx], sw = inp.slash || inp.flick || Math.hypot(inp.x || 0, inp.y || 0) > .3; if (sw && !this.done) this.go = 2.2; else this.go = Math.max(0, this.go - dt);
+    let busy = s.stick || s.air || this.airT > .2 || this.launchT > 0 || this.tet || this.stuck > 1 || s.prof === 'pipe'; if (s.ride && this.carry && this.carry.lengthSq() > .5) busy = true; if (!busy && this.v.length() > 9) for (let k = 1; k < 16; k++) { const q = L[Math.min(L.length - 1, this.idx + k)]; if (q.air || q.stick) { busy = true; break; } }
+    this.on = this.go > 0 || !!busy; const none = { x: 0, y: 0 }; if (this.done) return none; if (!this.on) { const vu = this.v.dot(this.up); this.v.addScaledVector(this.up, -vu); const k = Math.exp(-dt * 3.4); this.v.multiplyScalar(this.v.length() < .7 ? 0 : k).addScaledVector(this.up, vu); return none; } /* he rolls to a stop, also on a slope */
+    const o = chamBot(this, this.bm); if (inp.tap && this.airT < .16 && !s.ride && !this.stuck) o.tap = true; let fast = 0; for (let k = 0; k < 14; k++) { const q = L[Math.min(L.length - 1, this.idx + k)]; if (q.stick || q.surf === BOOST) fast = 27; if (q.air) fast = Math.max(fast, 22); if (q.ride) { fast = 0; break; } }
+    if (fast && this.ground > 0) { const vt = this.v.dot(s.T); if (vt < fast) this.v.addScaledVector(s.T, Math.min(fast - vt, 55 * dt)); } return o;
+  }
+  // an edge he cannot go over
+  fence() { const s = this.sample(); if (s.air || s.ride || s.prof === 'pipe' || this.tet || this.launchT > 0 || this.stuck) return; _a.subVectors(this.p, s.p); const h = _a.dot(s.U), l = _a.dot(s.R), m = s.w / 2 - .95; if (h < -1.5 || h > 12 || Math.abs(l) <= m || Math.abs(l) > m + 6) return; const sg = Math.sign(l); this.p.addScaledVector(s.R, sg * m - l); const vn = this.v.dot(s.R) * sg; if (vn > 0) this.v.addScaledVector(s.R, -sg * vn); }
+  // and if something does go wrong, he sails through the air to the next good piece of road
+  rescue() {
+    if (this.fly) return; const L = this.tr.lanes[0], ok = i => { for (let k = -2; k < 7; k++) { const q = L[i + k]; if (!q || q.air || q.stick || q.ride || q.prof === 'pipe') return false; } return true; }; let i = Math.min(L.length - 9, (this.lane ? this.tr.cps[this.cpi].i : this.idx) + 6); while (i < L.length - 9 && !ok(i)) i++; const q = L[i], to = q.p.clone().addScaledVector(q.U, 1.1), d = to.distanceTo(this.p); this.fly = { a: this.p.clone(), b: to, i, t: 0, T: cl(d / 34, .8, 2.4), h: cl(d * .16, 4, 16) }; this.tet = null; this.launchT = 0; this.tumT = 0; this.stuck = 0; this.emit('rescue');
+  }
+  glide(dt) {
+    const f = this.fly; f.t += dt; const u = Math.min(1, f.t / f.T), e = u * u * (3 - 2 * u); _d.copy(this.p); this.p.lerpVectors(f.a, f.b, e); this.p.y += Math.sin(u * Math.PI) * f.h; this.v.subVectors(this.p, _d).divideScalar(dt); this.airT = .3; this.ground = 0; this.ball = true; this.up.lerp(Y, Math.min(1, dt * 8)).normalize(); const L = this.tr.lanes[0], q = L[f.i]; turnTo(this.F, q.T, this.up, dt * 6); this.Rt.crossVectors(this.F, this.up); if (u < 1) return;
+    this.fly = null; this.lane = 0; this.idx = f.i; this.v.copy(q.T).multiplyScalar(this.go > 0 ? 14 : 2); this.airT = 0; this.sink = 0; this.roofT = 0; this.jam = 0; this.noStick = 0; this.bm = {}; this.maxProg = Math.max(this.maxProg, q.s); this.emit('land', .4);
+    for (let i = this.cpi + 1; i < this.tr.cps.length; i++) if (!this.tr.cps[i].lane && this.idx >= this.tr.cps[i].i) { this.cpi = i; this.cpCol = this.color; this.emit('cp', i); }
+  }
   step(dt, inp) {
+    if (this.baby) { if (this.fly) { this.t += dt; if (inp.slash || inp.flick) this.go = 2.2; this.glide(dt); return; } inp = this.nanny(dt, inp); }
     if (this.color === RAINBOW && !this.puff) this.rainbow = Math.max(this.rainbow, .4); this.t += dt; const tr = this.tr, rb = this.rainbow > 0; if (rb) { this.rainbow -= dt; if (this.rainbow <= 0) this.emit('rainbowEnd'); }
     if (this.dead) { this.v.y -= G * dt; _d3.copy(this.p); this.p.addScaledVector(this.v, dt * .6); if (this.why !== 'spicy') { this.dead = 0; this.floor(_d3); this.dead = 1; } /* even then the road stays solid */ return; }
     const s = this.locate(), lanes = tr.lanes[this.lane], s2 = lanes[Math.min(lanes.length - 1, this.idx + 1)];
@@ -346,14 +366,14 @@ export class Sim {
     // integrate + collide
     if (this.tet) { const z = this.tet; _c.copy(this.p).addScaledVector(this.v, dt).sub(z.h.pos); const d = _c.length(); if (d > z.L) { _c.divideScalar(d); const vo = this.v.dot(_c); if (vo > 0) this.v.addScaledVector(_c, -vo); this.p.addScaledVector(_c, -Math.min(d - z.L, 26 * dt)); } }
     _d.copy(this.p); _d3.copy(_d); this.p.addScaledVector(this.v, dt); if (this.ground > 0) this.ground -= dt; this.airT += dt; this.carry = null;
-    this.surf = 0; this.collide(tr, s, dt); this.floor(_d3);
+    this.surf = 0; this.collide(tr, s, dt); this.floor(_d3); if (this.fly) return; if (this.baby) this.fence();
     // rolling look
     _c.subVectors(this.p, _d); if (this.carry) _c.addScaledVector(this.carry, -dt); _c.addScaledVector(this.up, -_c.dot(this.up)); const dl = _c.length(); if (dl > 1e-5) { _b.crossVectors(this.up, _c).normalize(); this.spin.premultiply(_q.setFromAxisAngle(_b, dl / Math.max(.6, this.rad))); if ((this.nq = (this.nq || 0) + 1) % 60 === 0) this.spin.normalize(); }
     // launchers
     for (const l of tr.launchers) if (this.launchT <= 0 && l.p.distanceToSquared(this.p) < (l.w * l.w * .25 + 5) && Math.abs(_c.subVectors(this.p, l.p).dot(s.T)) < 2.2 && this.p.y - l.p.y < 3) { if (!l.color || this.has(l.color)) { this.ballistic(l.to, l.t); this.line = null; if (this.puff && l.p.distanceToSquared(l.to) > 100) { const s = _c.subVectors(l.to, l.p).setY(0).normalize().cross(Y).clone(); this.v.addScaledVector(s, -this.v.dot(s)); this.line = { p: l.p.clone(), s }; } /* the geyser carries the pufferfish onto its middle line, so he meets the window wherever he stepped on */ this.emit('launch', l); } else if (!this.runner) { if (this.v.y < 4) { this.v.y = 9; this.emit('wrong', l.color); } } }
     // pickups
-    const rch = 1 + this.rad + (this.rainbow > 0 ? 5 : 0);
-    for (const it of tr.items) { if (it.got) continue; if (it.kind === 'orb') { if ((this.shared ? !(it.off > this.t) : !this.puff) && it.p.distanceToSquared(this.p) < (2.4 + this.rad) ** 2) { it.off = this.t + 1.6; if (this.color !== it.color) { this.wear(it.color); this.emit('item', it); if (this.shared) it.off = this.t + 5; } } continue; } const d = it.p.distanceToSquared(this.p); if (d < (it.kind === 'chil' ? rch * rch : 6.5)) { it.got = true; this.emit('item', it); } }
+    const rch = 1 + this.rad + (this.rainbow > 0 ? 5 : this.baby ? 4 : 0);
+    for (const it of tr.items) { if (it.got) continue; if (it.kind === 'orb') { if (this.baby) continue; if ((this.shared ? !(it.off > this.t) : !this.puff) && it.p.distanceToSquared(this.p) < (2.4 + this.rad) ** 2) { it.off = this.t + 1.6; if (this.color !== it.color) { this.wear(it.color); this.emit('item', it); if (this.shared) it.off = this.t + 5; } } continue; } const d = it.p.distanceToSquared(this.p); if (d < (it.kind === 'chil' ? rch * rch : this.baby ? 100 : 6.5)) { it.got = true; this.emit('item', it); } }
     if (tr.sal) this.hop(dt);
     // checkpoints, goal, falling
     for (let i = this.cpi + 1; i < tr.cps.length; i++) { const c = tr.cps[i]; if (c.lane === this.lane && this.idx >= c.i && this.ground > 0 && this.idx < c.i + 200) { this.cpi = i; this.cpCol = this.color; this.emit('cp', i); } }
@@ -476,7 +496,7 @@ export class Sim {
   }
   // Something on the road. 1 = dealt with, 0 = treat it as solid ground or a wall
   crash(m, n) {
-    const up = n.dot(this.up); if (up > .55) return 0; if (this.rainbow > 0 || this.color === METAL || this.color === GIANT) { m.dead = true; m.kt = 1.2; m.kv = null; this.emit('smash', m); return 1; }
+    const up = n.dot(this.up); if (up > .55) return 0; if (this.rainbow > 0 || this.baby || this.color === METAL || this.color === GIANT) { m.dead = true; m.kt = 1.2; m.kv = null; this.emit('smash', m); return 1; }
     if (m.ob === 'j' && up > .3 && this.airT > .08) return 1; /* clipped the top of it: he gets away with it */
     const vn = -this.v.dot(n), al = Math.abs(_b.set(0, 0, 1).applyQuaternion(m.quat).dot(n)); if (vn < 1.2 || (m.heavy && al < .6)) return 0;
     const fresh = this.hitT <= 0, car = m.heavy && this.v.length() > 7; if (fresh && !car) { this.hitT = 1.3; this.emit('crash', m); if (this.runner) this.emit('hurt', m); }
@@ -522,10 +542,10 @@ export class Sim {
         _c.applyQuaternion(m.quat);
         if (m.ob) { if (d > this.rad * .88) continue; if (this.crash(m, _c)) { if (m.heavy && !m.dead) this.p.addScaledVector(_c, this.rad - d); break; } }
         if (this.color === VIOLET && !this.puff && !m.brick && (m.push || m.smash)) break; // ghosts do not bump into things
-        if (m.brick) { if (this.rainbow > 0 || (this.color === METAL && this.v.length() > 6)) { m.dead = true; this.v.multiplyScalar(.82 + .06 * this.L(METAL)); this.emit('wall', m); break; } if (this.runner) { m.dead = true; this.v.multiplyScalar(.35); this.emit('wall', m); this.emit('hurt', m); break; } if (this.t - (this.wt || -9) > .8) { this.wt = this.t; this.emit('wrong', METAL); } }
-        if (m.push && m.kind === 'taxi' && !this.puff && (this.color === GIANT || this.color === METAL || this.rainbow > 0)) { m.dead = true; this.emit('smash', m); break; }
+        if (m.brick) { if (this.rainbow > 0 || this.baby || (this.color === METAL && this.v.length() > 6)) { m.dead = true; this.v.multiplyScalar(.82 + .06 * this.L(METAL)); this.emit('wall', m); break; } if (this.runner) { m.dead = true; this.v.multiplyScalar(.35); this.emit('wall', m); this.emit('hurt', m); break; } if (this.t - (this.wt || -9) > .8) { this.wt = this.t; this.emit('wrong', METAL); } }
+        if (m.push && m.kind === 'taxi' && !this.puff && (this.baby || this.color === GIANT || this.color === METAL || this.rainbow > 0)) { m.dead = true; this.emit('smash', m); break; }
         if (m.push && m.kind === 'taxi' && _c.dot(this.up) < .55 && !(this.puff && !this.big) && !(this.tumT > 0)) { const rel = -_d.copy(this.v).sub(m.vel).dot(_c); if (rel > 7 && Math.abs(_b.set(0, 0, 1).applyQuaternion(m.quat).dot(_c)) > .6) { this.vault(m, _c); break; } }
-        if (m.smash && !this.puff && (this.color === GIANT || this.color === METAL)) { m.dead = true; this.emit('smash', m); break; }
+        if (m.smash && !this.puff && (this.baby || this.color === GIANT || this.color === METAL)) { m.dead = true; this.emit('smash', m); break; }
         if (m.smash && (this.runner || this.has(RED) || (!this.puff && this.v.length() > 36))) { m.dead = true; if (this.runner && !this.has(RED)) { this.v.multiplyScalar(.4); this.emit('stumble', m); } this.emit('smash', m); break; }
         if (m.slot && this.runner) { m.dead = true; this.v.multiplyScalar(.45); this.emit('smash', m); this.emit('hurt', m); break; }
         if (m.pass && this.runner) { m.dead = true; this.v.multiplyScalar(.4); this.emit('smash', m); this.emit('hurt', m); break; }

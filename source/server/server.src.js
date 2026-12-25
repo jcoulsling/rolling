@@ -21,11 +21,11 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 }), room
 const send = (w, m) => { if (w.readyState === 1 && w.bufferedAmount < 200000) w.send(typeof m === 'string' ? m : JSON.stringify(m)); }, all = (R, m, but) => { const s = JSON.stringify(m); for (const p of R.p) if (p && p !== but) send(p, s); };
 const live = R => R.p.filter(Boolean), num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
 
-const HUES = 8, hue = c => Number.isInteger(c) && c >= 0 && c < HUES, paint = (R, w, c) => { const used = live(R).filter(p => p !== w).map(p => p.col); if (used.includes(c)) { if (hue(w.col) && !used.includes(w.col)) return; c = 0; while (used.includes(c)) c++; } w.col = c; }; // nobody in a lobby shares a colour
+const HUES = 9, hue = c => Number.isInteger(c) && c >= 0 && c < HUES, paint = (R, w, c) => { const used = live(R).filter(p => p !== w).map(p => p.col); if (used.includes(c)) { if (hue(w.col) && !used.includes(w.col)) return; c = 0; while (used.includes(c)) c++; } w.col = c; }; // nobody in a lobby shares a colour
 let bag = []; const ARENAS = 5, deal = () => { if (!bag.length) { bag = Array.from({ length: ARENAS }, (_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); }; // arenas come from a shuffled deck
 // ---------- lobbies: no codes. You go into one that is waiting for your game, or for the other game, or you open a new one.
 function join(w, m) {
-  leave(w); w.ch = m.ch === 'p' ? 'p' : 'c'; w.want = hue(m.col) ? m.col : 0; const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
+  leave(w); w.ch = m.ch === 'p' || m.ch === 'g' ? m.ch : 'c'; w.want = hue(m.col) ? m.col : 0; const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
   let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; w.vote = false; w.map = -1; w.col = -1; paint(R, w, w.want); if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
 }
 // Everybody waiting can vote to start. More than half of the lobby is enough; the clock is only there in case nobody presses it.
