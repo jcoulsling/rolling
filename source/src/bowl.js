@@ -5,6 +5,8 @@ const cl = (v, a, b) => v < a ? a : v > b ? b : v, PI2 = Math.PI * 2;
 export const R = 30, RAD = 1.75, HP = Math.PI / 2;
 // Every arena is a round dish of the same size. dep/pow = how deep and how curved, fr = grip of the floor, gaps = breaks in the rim (angle, half width),
 // obs = what stands in it (k: 0 solid, 1 spikes, 2 bumper), haz = the thing that keeps everybody moving.
+// Map votes: most votes wins. With no clear winner it is a draw between the maps that tied for the lead. pick is -1 if nobody voted.
+export function ballot(votes, r = Math.random) { const n = new Map(); for (const v of votes) if (v >= 0) n.set(v, (n.get(v) || 0) + 1); const top = Math.max(0, ...n.values()), tied = [...n.keys()].filter(k => n.get(k) === top).sort((a, b) => a - b); return { tied, pick: tied.length ? tied[Math.floor(r() * tied.length)] : -1 }; }
 export const ARENAS = [
   { id: 'dust', name: 'Dust Bowl', zh: '沙场', theme: 'dust', dep: 6, pow: 2.5, fr: .24, haz: 'devil', gaps: [0, 1, 2, 3].map(i => [.4 + i * HP, .36]), tip: 'Rocks, spikes and a dust devil. The rim is broken in four places.',
     obs: r => { const o0 = r() * PI2; return [0, 1, 2, 3, 4].map(i => { const a = o0 + i / 5 * PI2 + (r() - .5) * .3, d = 10.5 + (i % 2) * 5.5 + r() * 1.5; return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.5 : 1.9, k: i % 2 }; }); } },

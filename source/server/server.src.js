@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Bowl, pack } from '../src/bowl.js';
+import { Bowl, pack, ballot } from '../src/bowl.js';
 
 const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 3;
 const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
@@ -26,17 +26,17 @@ let bag = []; const ARENAS = 5, deal = () => { if (!bag.length) { bag = Array.fr
 // ---------- lobbies: no codes. You go into one that is waiting for your game, or for the other game, or you open a new one.
 function join(w, m) {
   leave(w); w.ch = m.ch === 'p' ? 'p' : 'c'; w.want = hue(m.col) ? m.col : 0; const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
-  let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; w.vote = false; w.col = -1; paint(R, w, w.want); if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
+  let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; w.vote = false; w.map = -1; w.col = -1; paint(R, w, w.want); if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
 }
 // Everybody waiting can vote to start. More than half of the lobby is enough; the clock is only there in case nobody presses it.
 const need = R => Math.floor(live(R).length / 2) + 1;
 function poll(R) { if (R.state !== 'wait') return; const n = live(R).length; if (n < 2) { R.go = false; for (const p of live(R)) p.vote = false; } else if (!R.go && live(R).filter(p => p.vote).length >= need(R)) { R.go = true; R.left = Math.min(R.left, 3); } }
-function tell(R) { poll(R); for (const [i, p] of R.p.entries()) if (p) send(p, { t: 'lobby', mode: R.mode, you: i, p: R.p.map(q => q ? q.ch : 0), left: live(R).length > 1 ? Math.ceil(R.left) : 0, max: MAX, c: R.p.map(q => q ? q.col : -1), v: R.p.map(q => q && q.vote ? 1 : 0), need: need(R), go: R.go || R.left <= 3 ? 1 : 0 }); }
+function tell(R) { poll(R); for (const [i, p] of R.p.entries()) if (p) send(p, { t: 'lobby', mode: R.mode, you: i, p: R.p.map(q => q ? q.ch : 0), left: live(R).length > 1 ? Math.ceil(R.left) : 0, max: MAX, c: R.p.map(q => q ? q.col : -1), v: R.p.map(q => q && q.vote ? 1 : 0), k: R.p.map(q => q ? q.map : -1), need: need(R), go: R.go || R.left <= 3 ? 1 : 0 }); }
 function leave(w) {
   const R = w.room; if (!R) return; w.room = null; const i = R.p.indexOf(w); if (i >= 0) R.p[i] = null; if (!live(R).length) { rooms.delete(R); return; }
   if (R.state === 'wait') { if (live(R).length < 2) R.left = 0; tell(R); return; } all(R, { t: 'gone', i }); if (R.state === 'end') return; if (R.B) { const t = R.B.tops[i]; if (t && !t.out) R.B.lose(t, 'spent'); } if (R.state === 'load') ready(R); else if (R.mode === 'race') raceOver(R); if (live(R).length < 2 && R.state !== 'end' && R.mode === 'bowl') end(R, [live(R)[0] ? R.p.indexOf(live(R)[0]) : 0]);
 }
-function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); R.course = crypto.randomInt(0, COURSES); R.arena = deal(); R.p.forEach((p, i) => { p.ready = false; send(p, { t: 'start', mode: R.mode, you: i, p: R.p.map(q => q.ch), c: R.p.map(q => q.col), seed: R.seed, course: R.course, arena: R.arena }); }); }
+function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); const { pick, tied } = ballot(R.p.map(p => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R.mode === 'bowl'; R.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick; R.arena = !bowl ? 0 : pick < 0 ? deal() : pick; R.p.forEach((p, i) => { p.ready = false; send(p, { t: 'start', mode: R.mode, you: i, p: R.p.map(q => q.ch), c: R.p.map(q => q.col), seed: R.seed, course: R.course, arena: R.arena, tie: tied.length > 1 ? tied : 0 }); }); }
 function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.wait > 0) return; R.state = 'play'; R.t = 0; R.cd = 3.6; if (R.mode === 'bowl') { R.B = new Bowl(R.p.map(p => p ? p.ch : 'c'), R.seed, false, R.arena); R.in = R.p.map(() => ({ x: 0, y: 0, tap: false })); R.acc = 0; R.n = 0; R.p.forEach((p, i) => { if (!p) R.B.lose(R.B.tops[i], 'spent'); }); } all(R, { t: 'go', cd: R.cd }); }
 function end(R, order, times) { if (R.state === 'end') return; R.state = 'end'; all(R, { t: 'end', order, times: times || null, wins: R.B ? R.B.wins : null }); for (const p of live(R)) p.room = null; rooms.delete(R); }
 function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + 20) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
@@ -47,6 +47,7 @@ wss.on('connection', w => {
     if (bin || (w.tok -= 1) < 0) return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return; const R = w.room, i = R ? R.p.indexOf(w) : -1;
     if (m.t === 'join') join(w, m); else if (m.t === 'leave') leave(w); else if (m.t === 'ping') send(w, { t: 'pong', k: num(m.k) ? m.k : 0 }); else if (!R || i < 0) return;
     else if (m.t === 'vote' && R.state === 'wait') { if (!R.go) { w.vote = !!m.on; tell(R); } }
+    else if (m.t === 'map' && R.state === 'wait') { const n = R.mode === 'bowl' ? ARENAS : COURSES; if (Number.isInteger(m.k) && m.k >= -1 && m.k < n) { w.map = m.k; tell(R); } }
     else if (m.t === 'col' && R.state === 'wait') { if (hue(m.col)) { paint(R, w, m.col); tell(R); } }
     else if (m.t === 'ready') { w.ready = true; ready(R); }
     else if (m.t === 's' && R.mode === 'race' && R.state === 'play') { if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return; w.at = m.s[18]; all(R, { t: 's', i, s: m.s }, w); }

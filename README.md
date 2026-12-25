@@ -12,7 +12,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 ## Online
 
-Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. If the only open lobby is for the other game, you join that one, so nobody waits alone.
+Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Two players on one screen vote the same way. If the only open lobby is for the other game, you join that one, so nobody waits alone.
 
 ## Controls
 

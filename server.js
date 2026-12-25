@@ -24,6 +24,12 @@ var PI2 = Math.PI * 2;
 var R = 30;
 var RAD = 1.75;
 var HP = Math.PI / 2;
+function ballot(votes, r = Math.random) {
+  const n = /* @__PURE__ */ new Map();
+  for (const v of votes) if (v >= 0) n.set(v, (n.get(v) || 0) + 1);
+  const top = Math.max(0, ...n.values()), tied = [...n.keys()].filter((k) => n.get(k) === top).sort((a, b) => a - b);
+  return { tied, pick: tied.length ? tied[Math.floor(r() * tied.length)] : -1 };
+}
 var ARENAS = [
   {
     id: "dust",
@@ -526,6 +532,7 @@ function join(w, m) {
   R2.p[i] = w;
   w.room = R2;
   w.vote = false;
+  w.map = -1;
   w.col = -1;
   paint(R2, w, w.want);
   if (live(R2).length === 2) R2.left = WAIT;
@@ -546,7 +553,7 @@ function poll(R2) {
 }
 function tell(R2) {
   poll(R2);
-  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), v: R2.p.map((q) => q && q.vote ? 1 : 0), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
+  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), v: R2.p.map((q) => q && q.vote ? 1 : 0), k: R2.p.map((q) => q ? q.map : -1), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
 }
 function leave(w) {
   const R2 = w.room;
@@ -579,11 +586,12 @@ function start(R2) {
   R2.wait = 25;
   R2.done = [];
   R2.seed = crypto.randomInt(1, 1e6);
-  R2.course = crypto.randomInt(0, COURSES);
-  R2.arena = deal();
+  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl";
+  R2.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick;
+  R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
   R2.p.forEach((p, i) => {
     p.ready = false;
-    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), seed: R2.seed, course: R2.course, arena: R2.arena });
+    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), seed: R2.seed, course: R2.course, arena: R2.arena, tie: tied.length > 1 ? tied : 0 });
   });
 }
 function ready(R2) {
@@ -643,6 +651,12 @@ wss.on("connection", (w) => {
     else if (m.t === "vote" && R2.state === "wait") {
       if (!R2.go) {
         w.vote = !!m.on;
+        tell(R2);
+      }
+    } else if (m.t === "map" && R2.state === "wait") {
+      const n = R2.mode === "bowl" ? ARENAS2 : COURSES;
+      if (Number.isInteger(m.k) && m.k >= -1 && m.k < n) {
+        w.map = m.k;
         tell(R2);
       }
     } else if (m.t === "col" && R2.state === "wait") {
