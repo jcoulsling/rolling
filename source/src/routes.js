@@ -6,8 +6,8 @@ const D = Math.PI / 180, ss = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u
 export const LEN = { wall: 118, grip: 134, over: 132, kick: 146, hook: 138 };
 // shape of each kind: how far to the side, how high and how far tipped over, k samples in out of n
 function shape(kind, k, n, s, sd, w) {
-  const e0 = s.w / 2 + w / 2 - .3, inn = s.w / 2 - 1.2, lead = 13;
-  const flat = (u, i = inn) => ({ lat: i + (e0 - i) * ss(u), up: .06 + .1 * ss(u), a: 0 });
+  const e0 = s.w / 2 + w / 2 - .3, inn = s.w / 2 - 1.2, lead = 18, s5 = u => u * u * u * (u * (u * 6 - 15) + 10);
+  const flat = (u, i = inn) => ({ lat: i + (e0 - i) * s5(u), up: .06 + .1 * s5(u), a: 0 });
   if (kind === 'kick' || kind === 'hook') return { lat: 0, up: 13, a: 0 };
   if (k < lead) return flat(k / lead); if (n - k < lead + 5) { const f = flat((n - k) / (lead + 5), .8); if (kind === 'over') f.lat = -f.lat; return f; }
   const u = (k - lead) / (n - lead * 2 - 5);
@@ -17,6 +17,7 @@ function shape(kind, k, n, s, sd, w) {
 function lay(t, i0, kind, sd) {
   const M = t.lanes[0], n = LEN[kind], w = { wall: 8, grip: 15, over: 8, kick: 6.4, hook: 6.4 }[kind], S = [], sky = kind === 'kick' || kind === 'hook', k0 = sky ? (kind === 'hook' ? 62 : 70) : 0;
   for (let k = k0; k <= n; k++) { const s = M[i0 + k], q = shape(kind, k, n, s, sd, w); S.push({ s, k, q, p: s.p.clone().addScaledVector(s.R, sd * q.lat).addScaledVector(s.U, q.up) }); }
+  { const P0 = S.map(o => o.p), m = S.length - 1; S.forEach((o, j) => { const v = 3.6 * Math.min(1, Math.min(j, m - j) / 10); if (v < .3) return; const h = Math.min(j, m - j, Math.ceil(v * 2.6)), q = new V3(); let w = 0; for (let k = -h; k <= h; k++) { const g = Math.exp(-k * k / (2 * v * v)); w += g; q.addScaledVector(P0[j + k], g); } o.p = q.divideScalar(w); }); } /* round, also where the main road under it bends */
   return S.map((o, j) => { const a = S[Math.max(0, j - 1)].p, b = S[Math.min(S.length - 1, j + 1)].p, T = b.clone().sub(a).normalize(), U = o.s.U.clone().multiplyScalar(Math.cos(o.q.a)).addScaledVector(o.s.R, -sd * Math.sin(o.q.a)); U.addScaledVector(T, -U.dot(T)).normalize(); return { p: o.p, T, U, R: new V3().crossVectors(T, U), w, mi: i0 + o.k, s: o.s.s, chunk: o.s.chunk, k: o.k, deg: o.q.a / D }; });
 }
 const SOLID = { bridge: 112, liziba: 66, dredge: 84, escalator: 70, gatehouse: 16, stilts: 0 };
@@ -50,7 +51,7 @@ function build(t, i0, kind, sd, C) {
 }
 // list: [checkpoint it comes after, kind, side]. It goes wherever there is room between that checkpoint and the next one.
 export function routes(t, list) {
-  t.missed = 0; const used = new Set(), tail = []; const run = (c, kind, sd0) => {
+  t.smooth();  t.missed = 0; const used = new Set(), tail = []; const run = (c, kind, sd0) => {
     const a = t.cps[c - 1], b = t.cps[c]; if (!a) return false; const lo = a.i + 8, hi = (b ? b.i : t.lanes[0].length - 30) - LEN[kind] - 6, s = t.lanes[0];
     for (let i = lo; i <= hi; i += 3) for (const sd of [sd0, -sd0]) { if (Math.abs(s[i].T.y) > .56) continue; let bad = false; for (let k = 0; k <= LEN[kind]; k += 12) { const q = s[i + k]; if (!q || q.air || q.stick || q.ride || q.surf || q.prof !== 'flat') { bad = true; break; } } if (bad) break; const C = lay(t, i, kind, sd); if (!fits(t, i, kind, C)) continue; build(t, i, kind, sd, C); t.alt = (t.alt || 0) + 1; (t.alts ||= []).push([c, kind, sd, i]); used.add(c); return true; }
     return false; };

@@ -66,23 +66,32 @@ export function makeMats(th) {
 export function makeSky(th) { const m = new THREE.Mesh(new THREE.SphereGeometry(100, 40, 24), skyMat(th)); m.renderOrder = -10; m.frustumCulled = false; return m; }
 
 // ---- road meshes
+// where the road bends, the drawn road gets extra slices on a round curve between the measured ones
+function split(a, b) {
+  const an = Math.acos(Math.min(1, a.T.dot(b.T))) + Math.acos(Math.min(1, a.U.dot(b.U))) * .5, n = an > .09 ? 3 : an > .022 ? 2 : 1; if (n === 1) return [a, b]; const out = [a], l = a.p.distanceTo(b.p);
+  for (let k = 1; k < n; k++) { const u = k / n, u2 = u * u, u3 = u2 * u, p = a.p.clone().multiplyScalar(2 * u3 - 3 * u2 + 1).addScaledVector(a.T, l * (u3 - 2 * u2 + u)).addScaledVector(b.p, 3 * u2 - 2 * u3).addScaledVector(b.T, l * (u3 - u2)), T = a.T.clone().lerp(b.T, u).normalize(), U = a.U.clone().lerp(b.U, u); U.addScaledVector(T, -U.dot(T)).normalize(); out.push({ ...b, p, T, U, R: T.clone().cross(U), w: a.w + (b.w - a.w) * u, s: a.s + (b.s - a.s) * u, bo: b.prof === 'pipe' ? (a.bo ?? 1) + ((b.bo ?? 1) - (a.bo ?? 1)) * u : undefined }); }
+  out.push(b); return out;
+}
+const LIP = [[0, 0], [.15, -.07], [.24, -.22], [.22, -.42], [.06, -.6], [-.3, -.7]]; // the rounded edge of a road slab
 export function roadMeshes(tr, mats, th, chunk) {
   const out = [], parts = {}, B = new Batch(); const rc = C(th.rail), gc = C(th.glow), sc = C(th.side); let n = 0; const base = th.yk ? LY.wood : LY.conc; B.L = base;
   const P = (s, x, y) => s.p.clone().addScaledVector(s.R, x).addScaledVector(s.U, y);
   for (const L of tr.lanes) for (let i = 1; i < L.length; i++) {
-    const a = L[i - 1], b = L[i]; if (chunk !== undefined && b.chunk !== chunk) continue; if (b.air || b.brk || a.air) continue; const A = tr.sect(a), D = tr.sect(b); if (A.length !== D.length) continue; const g = parts[b.surf] ||= { p: [], uv: [], n: [] };
+    const a0 = L[i - 1], b0 = L[i]; if (chunk !== undefined && b0.chunk !== chunk) continue; if (b0.air || b0.brk || a0.air) continue; const cuts = split(a0, b0);
+    for (let cut = 1; cut < cuts.length; cut++) { const a = cuts[cut - 1], b = cuts[cut], post = cut === cuts.length - 1; const A = tr.sect(a), D = tr.sect(b); if (A.length !== D.length) continue; const g = parts[b.surf] ||= { p: [], uv: [], n: [] };
     const len = A.length; let acc = 0; for (let k = 0; k < len - 1; k++) {
       const p = P(a, ...A[k]), q = P(b, ...D[k]), r = P(b, ...D[k + 1]), s = P(a, ...A[k + 1]); const w = Math.hypot(D[k + 1][0] - D[k][0], D[k + 1][1] - D[k][1]); const sz = b.surf === 0 ? 5 : b.surf === YELLOW ? 3 : b.surf === BOOST ? b.w : b.w > 12 ? 9 : b.w; const o = b.prof === 'pipe' ? 0 : D[0][0]; const u0 = (acc - o) / sz + .5, u1 = (acc + w - o) / sz + .5, v0 = a.s / (b.surf === BOOST ? 6 : sz), v1 = b.s / (b.surf === BOOST ? 6 : sz); acc += w;
       const nn = r.clone().sub(p).cross(q.clone().sub(p)).normalize().negate(); if (nn.dot(b.U) < 0 && b.prof !== 'pipe') nn.negate(); if (b.prof === 'pipe') { const c = P(b, 0, 4).sub(p); if (nn.dot(c) < 0) nn.negate(); }
       const od = [[p, u0, v0], [r, u1, v1], [q, u0, v1], [p, u0, v0], [s, u1, v0], [r, u1, v1]]; if (r.clone().sub(p).cross(q.clone().sub(p)).dot(nn) < 0) { [od[1], od[2]] = [od[2], od[1]]; [od[4], od[5]] = [od[5], od[4]]; }
-      for (const [x, U, vv] of od) { g.p.push(x.x, x.y, x.z); g.uv.push(1 - U, vv); g.n.push(nn.x, nn.y, nn.z); }
+      const N = (c, q) => q[2] === undefined ? c.U : c.U.clone().multiplyScalar(Math.cos(q[2])).addScaledVector(c.R, -Math.sin(q[2])), nm = new Map([[p, N(a, A[k])], [q, N(b, D[k])], [r, N(b, D[k + 1])], [s, N(a, A[k + 1])]]); for (const [x, U, vv] of od) { const m = nm.get(x); g.p.push(x.x, x.y, x.z); g.uv.push(1 - U, vv); g.n.push(m.x, m.y, m.z); }
     }
     const see = b.surf === BLUE || b.surf === INDIGO || b.surf === VIOLET; const hw = b.w / 2, hA = a.w / 2, th0 = b.surf === YELLOW ? 1.5 : .7; const ar = v => v.toArray();
-    if (!see && b.prof !== 'pipe') { const col = b.surf ? C(COL[b.surf]).multiplyScalar(.45) : sc; for (const s of [1, -1]) { const p = P(a, hA * s, 0), q = P(b, hw * s, 0), r = P(b, hw * s * .92, -th0), t = P(a, hA * s * .92, -th0); s > 0 ? B.quad(ar(p), ar(t), ar(r), ar(q), col) : B.quad(ar(q), ar(r), ar(t), ar(p), col); } B.quad(ar(P(a, hA * .92, -th0)), ar(P(a, -hA * .92, -th0)), ar(P(b, -hw * .92, -th0)), ar(P(b, hw * .92, -th0)), col); }
-    if (b.prof === 'pipe') { const col = sc; const e = .35; for (let k = 0; k < len - 1; k++) { const sh = (s, q) => { const v = new THREE.Vector2(q[0], q[1] - b.w / 2 * 1.01); v.normalize().multiplyScalar(e); return P(s, q[0] + v.x, q[1] + v.y); }; B.quad(ar(sh(a, A[k])), ar(sh(a, A[k + 1])), ar(sh(b, D[k + 1])), ar(sh(b, D[k])), col); } B.beam(ar(P(a, ...A[0])), ar(P(b, ...D[0])), .17, gc, 1); B.beam(ar(P(a, ...A[len - 1])), ar(P(b, ...D[len - 1])), .17, gc, 1); }
-    else if (b.rail) for (const s of [1, -1]) { B.L = LY.paint; B.beam(ar(P(a, hA * s, 1.05)), ar(P(b, hw * s, 1.05)), .12, rc, 0); B.beam(ar(P(a, hA * s, .12)), ar(P(b, hw * s, .12)), .07, gc, 1); if (n % 4 === 0) B.beam(ar(P(b, hw * s, 0)), ar(P(b, hw * s, 1.05)), .1, rc, 0); if (n % 4 === 2) B.beam(ar(P(b, hw * s, 0)), ar(P(b, hw * s, 1.05)), .05, rc, 0); B.L = base; }
+    if (!see && b.prof !== 'pipe') { const col = b.surf ? C(COL[b.surf]).multiplyScalar(.45) : sc; const ty = th0 / .7; for (const s of [1, -1]) for (let k = 1; k < LIP.length; k++) { const [x0, y0] = LIP[k - 1], [x1, y1] = LIP[k], p = P(a, (hA + x0) * s, y0 * ty), q = P(b, (hw + x0) * s, y0 * ty), r = P(b, (hw + x1) * s, y1 * ty), t = P(a, (hA + x1) * s, y1 * ty); s > 0 ? B.quad(ar(p), ar(t), ar(r), ar(q), col) : B.quad(ar(q), ar(r), ar(t), ar(p), col); } B.quad(ar(P(a, hA - .3, -th0)), ar(P(a, .3 - hA, -th0)), ar(P(b, .3 - hw, -th0)), ar(P(b, hw - .3, -th0)), col); }
+    if (b.prof === 'pipe') { const col = sc; const e = .35; for (let k = 0; k < len - 1; k++) { const sh = (s, q) => { return P(s, q[0] + Math.sin(q[2]) * e, q[1] - Math.cos(q[2]) * e); }; B.quad(ar(sh(a, A[k])), ar(sh(a, A[k + 1])), ar(sh(b, D[k + 1])), ar(sh(b, D[k])), col); } B.beam(ar(P(a, ...A[0])), ar(P(b, ...D[0])), .17, gc, 1); B.beam(ar(P(a, ...A[len - 1])), ar(P(b, ...D[len - 1])), .17, gc, 1); }
+    else if (b.rail) for (const s of [1, -1]) { B.L = LY.paint; B.beam(ar(P(a, hA * s, 1.05)), ar(P(b, hw * s, 1.05)), .12, rc, 0); B.beam(ar(P(a, hA * s, .12)), ar(P(b, hw * s, .12)), .07, gc, 1); if (post && n % 4 === 0) B.beam(ar(P(b, hw * s, 0)), ar(P(b, hw * s, 1.05)), .1, rc, 0); if (post && n % 4 === 2) B.beam(ar(P(b, hw * s, 0)), ar(P(b, hw * s, 1.05)), .05, rc, 0); B.L = base; }
     else if (!see && b.surf !== YELLOW) for (const s of [1, -1]) B.beam(ar(P(a, hA * s, .02)), ar(P(b, hw * s, .02)), .13, gc, 1);
     else if (see) for (const s of [1, -1]) B.beam(ar(P(a, hA * s, 0)), ar(P(b, hw * s, 0)), .13, C(COL[b.surf]), 1);
+    }
     n++;
   }
   for (const k in parts) { const g = new THREE.BufferGeometry(), q = parts[k]; g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); const m = new THREE.Mesh(g, mats.surf[k]); m.material.side = THREE.DoubleSide; m.receiveShadow = true; m.castShadow = +k === 0 || +k === ORANGE; m.geometry.computeBoundingSphere(); if (+k === BLUE || +k === INDIGO || +k === VIOLET) m.renderOrder = 2; out.push(m); }

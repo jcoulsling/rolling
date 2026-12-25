@@ -72,9 +72,9 @@ export class Track {
   drop(h, slope = 38, o) { return this.rise(-h, slope, o); }
   camel(hs, slope = 28, o) { for (const h of hs) { this.rise(h, slope, o); this.rise(-h, slope + 4, o); } return this; } // a run of hills, each lower than the last
   immel(rad = 7, side = 1, o = {}) { side = this.flip(side); this.flat(rad + 3); // half loop up, half roll out: he leaves the way he came, two radii higher
-    const len = Math.PI * rad, r2 = 26, D0 = (o.drift || this.w + 4.5) * side, Rx = new V3(-Math.cos(this.h), 0, Math.sin(this.h)), mv = (f, n) => this.P.addScaledVector(Rx, D0 * f / n); this.p = 0; this.r = 0;
-    this.run(len, { stick: 1, rail: true, gv: .5, ...o }, (u, ds) => { this.p = u * Math.PI; mv(.6, len / ds); });
-    this.h += Math.PI; this.p = 0; this.r = Math.PI * side; this.run(r2, { stick: 1, rail: true, gv: .5, ...o }, u => { this.r = side * Math.PI * (1 - u * u * (3 - 2 * u)); mv(.4, r2); }); this.r = 0; return this.go(4);
+    const len = Math.PI * rad, r2 = 26, D0 = (o.drift || this.w + 4.5) * side, Rx = new V3(-Math.cos(this.h), 0, Math.sin(this.h)), tot = len + r2, mv = (x, ds) => { const u = x / tot; this.P.addScaledVector(Rx, D0 * 6 * u * (1 - u) * ds / tot); }; this.p = 0; this.r = 0; /* the slide to the side eases in and out too */
+    this.run(len, { stick: 1, rail: true, gv: .5, ...o }, (u, ds) => { this.p = u * Math.PI; mv(u * len, ds); });
+    this.h += Math.PI; this.p = 0; this.r = Math.PI * side; this.run(r2, { stick: 1, rail: true, gv: .5, ...o }, u => { this.r = side * Math.PI * (1 - u * u * (3 - 2 * u)); mv(len + u * r2, 1); }); this.r = 0; return this.go(4);
   }
   dive(rad = 7, side = 1, o = {}) { // the same thing backwards: roll onto his back, then half a loop down
     this.p = 0; this.r = 0; this.run(16, { stick: 1, rail: true, ...o }, u => { this.r = side * Math.PI * u * u * (3 - 2 * u); });
@@ -91,7 +91,7 @@ export class Track {
     this.run(len, { stick: 1, rail: true, ...o }, (u, ds) => {
       this.p = p0 + (u) * 2 * Math.PI;
       const R = new V3(-Math.cos(this.h), 0, Math.sin(this.h));
-      this.P.addScaledVector(R, side * drift * ds / len);
+      this.P.addScaledVector(R, side * drift * 6 * u * (1 - u) * ds / len);
     });
     this.p = 0; return this.go(4);
   }
@@ -224,12 +224,42 @@ export class Track {
   }
   finish() { this.deco('goal'); this.goal = { p: this.P.clone(), T: this.frame().T, R: this.frame().R }; this.go(26, { w: 14 }); return this; }
 
+  // Half-pipe: whatever fn lays is a round bowl instead of a flat road. It opens out of the road and closes into it again (see smooth)
+  bowl(fn, w = 14) { const k = { w: this.w, rail: this.rail, prof: this.prof }; this.w = Math.max(w, this.w); this.rail = false; this.prof = 'pipe'; this.push({ brk: true }); fn(this); Object.assign(this, k); this.push({ brk: true }); return this; }
+  // Take every corner out of a finished road, from side to side and up and down: bends and hills ease in and out, widths flow into each other, bowls open slowly.
+  // Everything that stands on the road moves along with it. Edges at gaps and lifts stay exactly where they are.
+  smooth() {
+    const moved = [];
+    for (const L of this.lanes) {
+      if (L.kind) continue; const from = L.sm || 0; L.sm = L.length; let i = from;
+      while (i < L.length) {
+        if (L[i].air) { i++; continue; } let j = i; while (j < L.length && !L[j].air) j++;
+        const U = []; for (let k = i; k < j; k++) { const s = L[k], u = U[U.length - 1]; if (u && u[0].p.distanceToSquared(s.p) < .01) u.push(s); else U.push([s]); } i = j; const n = U.length;
+        // how wide: never a step, always a funnel (the thin beams stay thin)
+        const beam = U.map(u => u.some(s => s.stick === 3)), W = U.map(u => Math.max(...u.map(s => s.w))); for (let d = 0; d < 2; d++) for (let q = 1; q < n; q++) { const k = d ? n - 1 - q : q, e = d ? k + 1 : k - 1; if (!beam[k] && !beam[e]) W[k] = Math.max(W[k], W[e] - .3); } U.forEach((u, k) => { if (!beam[k]) for (const s of u) s.w = W[k]; });
+        // how far open a bowl is
+        const pipe = U.map(u => u.some(s => s.prof === 'pipe')); for (let k = 0; k < n; k++) if (pipe[k]) { let e = k; while (e < n && pipe[e]) e++; const m = e - k - 1, r = Math.min(16, m / 2.6); for (let q = k; q < e; q++) { let x = Math.min(1, Math.min(q - k, e - 1 - q) / r); x = x * x * (3 - 2 * x); for (const s of U[q]) s.bo = x; } k = e; }
+        if (n < 8) continue;
+        let sg = U.map((u, k) => { const e = Math.min(1, Math.min(k, n - 1 - k) / 14); return (u.some(s => s.stick === 1 || s.stick === 2) ? 2.6 : 6) * e; }); sg = sg.map((v, k) => { let m = v; for (let q = 1; q < 7; q++) m = Math.min(m, (sg[k - q] ?? 0) + q * .6, (sg[k + q] ?? 0) + q * .6); return m; });
+        const NP = [], NU = []; for (let k = 0; k < n; k++) { const v = sg[k], s = U[k][0]; if (v < .3) { NP.push(s.p.clone()); NU.push(s.U.clone()); continue; } const h = Math.min(k, n - 1 - k, Math.ceil(v * 2.6)), P = new V3(), N = new V3(); let w = 0; for (let q = -h; q <= h; q++) { const g = Math.exp(-q * q / (2 * v * v)); w += g; P.addScaledVector(U[k + q][0].p, g); N.addScaledVector(U[k + q][0].U, g); } NP.push(P.divideScalar(w)); NU.push(N.normalize()); }
+        for (let k = 0; k < n; k++) { const s0 = U[k][0], T = k && k < n - 1 ? NP[k + 1].clone().sub(NP[k - 1]).normalize() : s0.T.clone(), N = NU[k].addScaledVector(T, -NU[k].dot(T)).normalize(), R = new V3().crossVectors(T, N), was = s0.p.clone(), d = NP[k].clone().sub(was); for (const s of U[k]) { s.p.copy(NP[k]); s.T = T.clone(); s.U = N.clone(); s.R = R.clone(); } if (d.lengthSq() > 1e-4) moved.push([was, d]); }
+      }
+    }
+    if (!moved.length) return this; const G2 = new Map(), key = (x, z) => x * 65536 + z; for (const m of moved) { const k = key(Math.floor(m[0].x / 12), Math.floor(m[0].z / 12)); let g = G2.get(k); if (!g) G2.set(k, g = []); g.push(m); }
+    const shift = p => { const x = Math.floor(p.x / 12), z = Math.floor(p.z / 12); let b = 150, d = null; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (const m of G2.get(key(x + a, z + c)) || []) { const e = m[0].distanceToSquared(p); if (e < b) { b = e; d = m[1]; } } return d; }, once = new Set();
+    const mv = (o, k) => { if (!o[k] || once.has(o[k])) return; const d = shift(o[k]); once.add(o[k]); if (d) o[k].add(d); };
+    for (const it of this.items) if (!it.sm) { it.sm = 1; mv(it, 'p'); } for (const d of this.decos) if (!d.sm) { d.sm = 1; mv(d, 'p'); }
+    for (const m of this.movers) if (!m.sm) { m.sm = 1; if (m.home !== undefined || m.sal || m.hg || m.kind === 'dock' || m.kind === 'needle' || m.kind === 'seesaw') continue; const d = shift(m.p0); if (d) { m.p0.add(d); m.pos.add(d); if (m.piv) m.piv.add(d); } }
+    return this;
+  }
+
   // ---- collision mesh
   sect(s) { // cross-section points, right-to-left, plus which edges are walls
-    const pts = []; if (s.prof === 'pipe') { const a = 82 * D, R = s.w / 2 / Math.sin(a), n = 8; for (let i = 0; i <= n; i++) { const t = a - 2 * a * i / n; pts.push([Math.sin(t) * R, R - Math.cos(t) * R]); } }
+    const pts = []; if (s.prof === 'pipe') { const a = Math.max(.004, 82 * D * (s.bo === undefined ? 1 : s.bo)), R = s.w / 2 / Math.sin(a), n = 20; for (let i = 0; i <= n; i++) { const t = a - 2 * a * i / n; pts.push([Math.sin(t) * R, R - Math.cos(t) * R, t]); } }
     else { const h = s.w / 2; pts.push([h, 0], [-h, 0]); } return pts;
   }
   build() { // add collision for new samples, return nothing. Rendering reads the same samples
+    this.smooth();
     this.lanes.forEach((L, li) => {
       for (let i = Math.max(1, this.built[li]); i < L.length; i++) {
         const a = L[i - 1], b = L[i]; if (b.air || b.brk || a.air) continue; const surf = b.surf;
