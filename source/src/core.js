@@ -258,6 +258,8 @@ function closest(p, a, b, c, o) {
 }
 
 export const G = 30, RAD = 1, CURL = 26;
+// Turn f round the axis up towards to, by the share k of what is left. Unlike a straight blend this also works when they point opposite ways.
+const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.addScaledVector(up, -f.dot(up)); _t1.copy(to).addScaledVector(up, -to.dot(up)); if (_t1.lengthSq() < 1e-4) return f.lengthSq() > 1e-6 ? f.normalize() : f; _t1.normalize(); if (f.lengthSq() < 1e-4) return f.copy(_t1); f.normalize(); const an = Math.atan2(_t2.crossVectors(f, _t1).dot(up), f.dot(_t1)); return f.applyAxisAngle(up, an * Math.min(1, k)); }
 export class Sim {
   constructor(track, o = {}) {
     this.tr = track; this.p = new V3(); this.v = new V3(); this.up = new V3(0, 1, 0); this.F = new V3(0, 0, 1); this.Rt = new V3(-1, 0, 0);
@@ -270,7 +272,7 @@ export class Sim {
   reset(first) {
     const c = this.tr.cps[this.cpi]; if (first && !c) return; const L = this.tr.lanes[c.lane], s = L[c.i];
     this.p.copy(s.p).addScaledVector(s.U, 1.05); this.v.set(0, 0, 0); this.lane = c.lane; this.idx = c.i; this.up.set(0, 1, 0); this.F.copy(s.T); this.F.y = 0; this.F.normalize();
-    this.ground = 0; this.airT = 0; this.launchT = 0; this.tet = null; this.jb = 0; this.cool = 0; this.flatT = 0; this.hitT = 0; this.tumT = 0; this.roofT = 0; this.line = null; this.over = null; if (this.cpCol !== undefined && !first) this.color = this.cpCol; if (!first && !this.puff && !this.shared) { let h = null; for (const q of this.tr.hints) if (q.color && q.lane === c.lane && (q.at || q.i1) > c.i && (!h || q.i < h.i)) h = q; if (h && this.color !== h.color && this.color !== RAINBOW && !this.tr.items.some(o => o.kind === 'orb' && (o.color === h.color || o.color === RAINBOW) && o.i > c.i - 2 && o.i < (h.at || h.i1))) this.color = this.cpCol = h.color; } /* never left at a checkpoint without what the road ahead needs */ this.floatT = 0; this.blinkT = 0; this.noStick = 0; this.jb = 0; this.dead = 0; this.bubble = 1; this.surf = 0;
+    this.ground = 0; this.airT = 0; this.launchT = 0; this.tet = null; this.jb = 0; this.cool = 0; this.flatT = 0; this.hitT = 0; this.tumT = 0; this.roofT = 0; this.offT = this.back = this.way = 0; this.line = null; this.over = null; if (this.cpCol !== undefined && !first) this.color = this.cpCol; if (!first && !this.puff && !this.shared) { let h = null; for (const q of this.tr.hints) if (q.color && q.lane === c.lane && (q.at || q.i1) > c.i && (!h || q.i < h.i)) h = q; if (h && this.color !== h.color && this.color !== RAINBOW && !this.tr.items.some(o => o.kind === 'orb' && (o.color === h.color || o.color === RAINBOW) && o.i > c.i - 2 && o.i < (h.at || h.i1))) this.color = this.cpCol = h.color; } /* never left at a checkpoint without what the road ahead needs */ this.floatT = 0; this.blinkT = 0; this.noStick = 0; this.jb = 0; this.dead = 0; this.bubble = 1; this.surf = 0;
     if (!this.shared) for (const m of this.tr.movers) { if (m.reset) m.reset(m); if (m.chain && !first && m.chain.i > c.i) m.chain.t = -1; if (m.dead && !first) { m.dead = false; m.kt = 0; } }
     this.safe = .6; this.ball = false; this.ballT = 0; this.ls = 0; this.push = 0; this.big = true; this.rad = RAD; this.puffAir = 1; this.slowT = 0;
   }
@@ -300,7 +302,7 @@ export class Sim {
     this.stuck = stuck; if (stuck === 1 && s.U.y < .8) this.v.addScaledVector(s.R, -(this.v.dot(s.R) + lat * 1.6) * Math.min(1, dt * 5));
     if (s.stick === 1 && !stuck && s.U.y < .75 && this.v.length() < 5) { this.jam = (this.jam || 0) + dt; if (this.jam > 1.1) { this.jam = 0; this.fail('fall'); } } else this.jam = 0; // wedged in a twist with no speed: back to the checkpoint
     // facing frame follows the road
-    const ahead = lanes[Math.min(lanes.length - 1, this.idx + (stuck ? 2 : 5))]; _b.copy(ahead.T).addScaledVector(this.up, -ahead.T.dot(this.up)); if (_b.lengthSq() > .05) { _b.normalize(); this.F.lerp(_b, Math.min(1, dt * (stuck ? 12 : 5))); }
+    const ahead = lanes[Math.min(lanes.length - 1, this.idx + (stuck ? 2 : 5))]; this.facing(dt, s, lanes, ahead, stuck);
     this.F.addScaledVector(this.up, -this.F.dot(this.up)).normalize(); this.Rt.crossVectors(this.F, this.up);
     // gravity
     let g = G * gx; const floaty = this.has(INDIGO) && !stuck;
@@ -419,8 +421,17 @@ export class Sim {
     if (this.t - (this.outT || -9) < .9 && this.outS === -sg) return;
     const k = cl((sp - 18) / 8, 0, 1) * cl(over / 3, 0, 1), an = Math.min(.55, Math.abs(bend) * sp / n * .36) * k * dt * sg; this.help = k; this.v.applyAxisAngle(this.up, an); if (this.hd) this.hd.applyAxisAngle(this.up, an);
   }
+  // Which way is forward. Normally the way the road goes. On the outside of a loop, or falling off the inside, the road under him points the wrong way,
+  // so there it is the way the loop leads out. And if he really is travelling backwards for a while, forward is the way he is going.
+  facing(dt, s, L, ahead, stuck) {
+    const t = _b.copy(ahead.T), sp = Math.hypot(this.v.x, this.v.z), odd = !stuck && s.stick === 1 && s.U.y < .4; if (stuck) { this.way = 0; this.back = 0; } else {
+      if (odd) { let k = this.idx; while (k < L.length - 1 && k < this.idx + 110 && (L[k].stick === 1 || L[k].air || L[k].brk)) k++; t.copy(L[k].T); this.offT = .9; } t.y = this.up.y > .95 ? 0 : t.y; if (this.offT > 0) this.offT -= dt;
+      const tl = Math.hypot(t.x, t.z) || 1, al = (this.v.x * t.x + this.v.z * t.z) / tl; if (this.tet || this.launchT > 0 || this.tumT > 0 || s.ride || sp < 3.5 || al > -.5) this.back = this.way = 0; else if (al < -5) this.back = (this.back || 0) + dt; if (this.back > (this.offT > 0 ? .12 : .45)) this.way = 1; if (this.way) t.set(this.v.x, 0, this.v.z);
+    }
+    t.addScaledVector(this.up, -t.dot(this.up)); if (t.lengthSq() < .05) return; if (stuck) this.F.lerp(t.normalize(), Math.min(1, dt * 12)); else turnTo(this.F, t, this.up, dt * (odd || this.way || this.offT > 0 ? 10 : 5));
+  }
   // Where the camera should look: along the road, and further round the corner the faster he goes
-  look(o) { const sp = this.v.length(); if (this.hd) return o.copy(this.hd); if (this.stuck || sp < 16) return o.copy(this.F); const L = this.tr.lanes[this.lane]; let n = 0; const m = Math.min(26, Math.round(6 + (sp - 16) * 1.1)); while (n < m && this.idx + n + 1 < L.length && !L[this.idx + n + 1].air && !L[this.idx + n + 1].stick) n++; if (n < 6) return o.copy(this.F); o.subVectors(L[this.idx + n].p, this.p).addScaledVector(this.up, -_a.subVectors(L[this.idx + n].p, this.p).dot(this.up)); if (o.lengthSq() < 9) return o.copy(this.F); return o.normalize().multiplyScalar(cl((sp - 16) / 12, 0, 1) * .6).add(this.F).normalize(); }
+  look(o) { const sp = this.v.length(); if (this.hd) return o.copy(this.hd); if (this.stuck || this.way || this.offT > 0 || sp < 16) return o.copy(this.F); const L = this.tr.lanes[this.lane]; let n = 0; const m = Math.min(26, Math.round(6 + (sp - 16) * 1.1)); while (n < m && this.idx + n + 1 < L.length && !L[this.idx + n + 1].air && !L[this.idx + n + 1].stick) n++; if (n < 6) return o.copy(this.F); o.subVectors(L[this.idx + n].p, this.p).addScaledVector(this.up, -_a.subVectors(L[this.idx + n].p, this.p).dot(this.up)); if (o.lengthSq() < 9) return o.copy(this.F); return o.normalize().multiplyScalar(cl((sp - 16) / 12, 0, 1) * .6).add(this.F).normalize(); }
   // Last word on the road: whatever pushed him this step, his middle never ends up on the other side of a solid piece of it.
   floor(from) {
     if (this.blinkT > 0 || this.dead) return false; const d = _f1.subVectors(this.p, from), l = d.length(); if (l < 1e-5 || l > 12) return false; const tr = this.tr, x0 = Math.floor(Math.min(from.x, this.p.x) / CELL), x1 = Math.floor(Math.max(from.x, this.p.x) / CELL), y0 = Math.floor(Math.min(from.y, this.p.y) / CELL), y1 = Math.floor(Math.max(from.y, this.p.y) / CELL), z0 = Math.floor(Math.min(from.z, this.p.z) / CELL), z1 = Math.floor(Math.max(from.z, this.p.z) / CELL); let best = 2, bt = null;
