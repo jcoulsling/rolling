@@ -90,7 +90,7 @@ function fences(city, gy) {
   /* the creek */
   B.L = LY.gravel; let o = null; for (let v = 4; v <= 112; v += 4) { const c = 100 + Math.sin(v * .07) * 5, w = 2.6 + Math.sin(v * .19) * .5, a = P(c - w, v, 0), b = P(c + w, v, 0), y = D.y + .42; a[1] = b[1] = y; const e = [P(c - w - 1.5, v, 0), P(c + w + 1.5, v, 0)]; e[0][1] = e[1][1] = y - .06; if (o) { B.L = LY.gravel; B.quad(o.e[0], e[0], e[1], o.e[1], '#a59a86'); B.quad(o.e[1], e[1], e[0], o.e[0], '#a59a86'); B.L = 0; B.quad(o.a, a, b, o.b, '#5f93a8'); B.quad(o.b, b, a, o.a, '#5f93a8'); } o = { a, b, e }; }
 }
-function decos(city, f, gy, wy) {
+function decos(city, f, gy, wy) { city.swingTowers(gy);
   const B = city.B, tr = city.tr, X = city.extra; let nc = 0; const hang = (o, x, y, z, d) => { o.position.set(x, y, z).applyMatrix4(B.m); o.rotation.y = d.h; o.castShadow = true; X.push(o); };
   for (const d of tr.decos) { B.frame(d.p, d.h); const w = d.w / 2, G = gy(d.p.x, d.p.z) - d.p.y;
     if (d.kind === 'cp' || d.kind === 'goal') { const big = d.kind === 'goal', h = big ? 10 : 7.4, u = w + (big ? 2 : 1); B.L = LY.wood; for (const s of [-1, 1]) { B.beam([s * (u + .7), Math.min(-1, G) - 1, 0], [s * u, h + .9, 0], .42, '#9a7850'); B.beam([s * (u + 2.6), Math.min(-1, G) - 1, 0], [s * u, h - 2.4, 0], .22, '#8a6a48'); } B.beam([-u - 1.4, h, 0], [u + 1.4, h, 0], .42, '#a58258'); const o = plank(big ? 'TOP OF THE WORLD' : (tr.names || [])[nc++] || 'DAWSON CITY', big ? 13 : 9.6, big ? 2.7 : 1.95); hang(o, 0, h - (big ? 2.2 : 1.6), -.1, d); B.L = LY.rust; for (const s of [-1, 1]) B.beam([s * (big ? 5 : 3.6), h, 0], [s * (big ? 5 : 3.6), h - .8, 0], .06, '#30302e'); lampAt(city, new V(-(u - .9), h - 1.5, 0).applyMatrix4(B.m)); lampAt(city, new V(u - .9, h - 1.5, 0).applyMatrix4(B.m));

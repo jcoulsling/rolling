@@ -7,7 +7,7 @@ const _d3 = new V3(), _c1 = new V3(), _c2 = new V3(), _f1 = new V3(), _f2 = new 
 const Y = new V3(0, 1, 0), D = Math.PI / 180, CELL = 6;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const ck = (x, y, z) => (x + 5000) * 1e8 + (y + 5000) * 1e4 + (z + 5000);
+export const ck = (x, y, z) => (x + 5000) * 1e8 + (y + 5000) * 1e4 + (z + 5000);
 
 export class Track {
   constructor(seed = 1, puff = false) {
@@ -100,7 +100,7 @@ export class Track {
     this.run(len, { stick: 1, rail: true, ...o }, u => { this.r = r0 + dir * 2 * Math.PI * (u * u * (3 - 2 * u)); }); this.r = 0; return this;
   }
   // wall / ceiling ride. deg 90 = wall, 180 = ceiling. Sticks only for ORANGE.
-  wall(len = 40, deg = 90, dir = 1, o = {}) {
+  wall(len = 40, deg = 90, dir = 1, o = {}) { if (!this.race && !this.puff) o = { w: deg > 100 ? 11 : 15, ...o }; /* wide enough to really run about on */
     if (this.race) o = { ...o, stick: 1, surf: BOOST, rail: true }; else if (this.puff) o = { ...o, surf: BOOST };
     const i0 = this.L.length, tr = Math.max(18, deg / 5); this.p = 0;
     this.run(len + tr * 2, { stick: 2, surf: ORANGE, rail: false, w: 9, ...o }, (u) => {
@@ -249,7 +249,7 @@ export class Track {
   }
   prune(c) { // endless mode: forget everything older than chunk c
     for (const [k, g] of this.grid) { const n = g.filter(t => t.chunk >= c); if (n.length) this.grid.set(k, n); else this.grid.delete(k); }
-    for (const k of ['movers', 'items', 'decos', 'launchers', 'hooks', 'solids']) if (this[k]) this[k] = this[k].filter(o => o.chunk >= c);
+    for (const k of ['movers', 'items', 'decos', 'launchers', 'hooks', 'solids', 'kicks']) if (this[k]) this[k] = this[k].filter(o => o.chunk >= c);
   }
   killY(p) { const v = this.killMap.get(ck(Math.floor(p.x / 20), 0, Math.floor(p.z / 20))); return v === undefined ? 1e9 : v - 11; }
 }
@@ -281,7 +281,7 @@ export class Sim {
   reset(first) {
     const c = this.tr.cps[this.cpi]; if (first && !c) return; const L = this.tr.lanes[c.lane], s = L[c.i];
     this.p.copy(s.p).addScaledVector(s.U, 1.05); this.v.set(0, 0, 0); this.lane = c.lane; this.idx = c.i; this.up.set(0, 1, 0); this.F.copy(s.T); this.F.y = 0; this.F.normalize();
-    this.ground = 0; this.airT = 0; this.launchT = 0; this.tet = null; this.jb = 0; this.cool = 0; this.flatT = 0; this.hitT = 0; this.tumT = 0; this.roofT = 0; this.hops = 0; this.offT = this.back = this.way = 0; this.line = null; this.over = null; if (this.cpCol !== undefined && !first) this.color = this.cpCol; if (!first && !this.puff && !this.shared) { let h = null; for (const q of this.tr.hints) if (q.color && q.lane === c.lane && (q.at || q.i1) > c.i && (!h || q.i < h.i)) h = q; if (h && this.color !== h.color && this.color !== RAINBOW && !this.tr.items.some(o => o.kind === 'orb' && (o.color === h.color || o.color === RAINBOW) && o.i > c.i - 2 && o.i < (h.at || h.i1))) this.color = this.cpCol = h.color; } /* never left at a checkpoint without what the road ahead needs */ this.floatT = 0; this.blinkT = 0; this.noStick = 0; this.jb = 0; this.dead = 0; this.bubble = 1; this.surf = 0;
+    this.ground = 0; this.airT = 0; this.launchT = 0; this.tet = null; this.lk = null; this.jb = 0; this.cool = 0; this.flatT = 0; this.hitT = 0; this.tumT = 0; this.roofT = 0; this.hops = 0; this.offT = this.back = this.way = 0; this.line = null; this.over = null; if (this.cpCol !== undefined && !first) this.color = this.cpCol; if (!first && !this.puff && !this.shared) { let h = null; for (const q of this.tr.hints) if (q.color && q.lane === c.lane && (q.at || q.i1) > c.i && (!h || q.i < h.i)) h = q; if (h && this.color !== h.color && this.color !== RAINBOW && !this.tr.items.some(o => o.kind === 'orb' && (o.color === h.color || o.color === RAINBOW) && o.i > c.i - 2 && o.i < (h.at || h.i1))) this.color = this.cpCol = h.color; } /* never left at a checkpoint without what the road ahead needs */ this.floatT = 0; this.blinkT = 0; this.noStick = 0; this.jb = 0; this.dead = 0; this.bubble = 1; this.surf = 0;
     if (!this.shared) for (const m of this.tr.movers) { if (m.reset) m.reset(m); if (m.chain && !first && m.chain.i > c.i) m.chain.t = -1; if (m.dead && !first) { m.dead = false; m.kt = 0; } }
     if (this.shared && !first) for (const m of this.tr.movers) if (m.home !== undefined && !m.far && (m.own === undefined || m.own === this.own)) m.reset(m); /* his own lift is waiting for him again */
     this.safe = .6; this.ball = false; this.ballT = 0; this.ls = 0; this.push = 0; this.big = true; this.rad = RAD; this.puffAir = 1; this.slowT = 0;
@@ -291,10 +291,12 @@ export class Sim {
     const L = this.tr.lanes[0]; let i = Math.min(this.idx + 4, L.length - 20); for (; i < L.length - 16; i++) { let ok = true; for (let k = 0; k < 14; k++) { const s = L[i + k]; if (s.air || s.surf > 0 && s.surf < 9 || s.stick || s.prof === 'pipe') { ok = false; i += k; break; } } if (ok) break; }
     const s = L[i]; this.tr.cps = [{ lane: 0, i, s: s.s }]; this.cpi = 0; this.cpCol = this.color; this.reset(); this.safe = 1.5;
   }
+  get mi() { const s = this.tr.lanes[this.lane][this.idx]; return this.lane && s && s.mi !== undefined ? s.mi : this.idx; }
+  toMain() { const m = this.mi; this.lane = 0; this.idx = m; }
   sample() { return this.tr.lanes[this.lane][this.idx]; }
   locate() {
     const L = this.tr.lanes[this.lane]; let bi = this.idx, bd = 1e18; const a = Math.max(0, this.idx - 14), b = Math.min(L.length - 1, this.idx + (this.tet || this.launchT > 0 ? 70 : 26));
-    for (let i = a; i <= b; i++) { const d = L[i].p.distanceToSquared(this.p) + Math.abs(i - this.idx) * .02; if (d < bd) { bd = d; bi = i; } } this.idx = bi; return L[bi];
+    for (let i = a; i <= b; i++) { const d = L[i].p.distanceToSquared(this.p) + Math.abs(i - this.idx) * .02; if (d < bd) { bd = d; bi = i; } } this.idx = bi; if (this.lane) { const s = L[bi], M = this.tr.lanes[0], q = M[s.mi]; if (bi >= L.length - 3 || (this.airT > .25 && q && this.launchT <= 0 && _d3.subVectors(this.p, s.p).dot(s.U) < -1.6 && !this.stuck)) { this.lane = 0; this.idx = s.mi; return this.locate(); } } return L[bi];
   }
   fail(why) { if (this.dead || this.done) return; if (this.baby) { this.rescue(); return; } this.dead = 1; this.why = why; this.emit('fail', why); }
   // ---- The gecko: for the youngest players. Every swipe, in any direction, buys a few seconds in which he drives himself, and drives well. No swipes, no going.
@@ -326,10 +328,10 @@ export class Sim {
     // which way is down?
     let gx = 1, stuck = 0; const rel = _a.subVectors(this.p, s.p), hgt = rel.dot(s.U), lat = rel.dot(s.R);
     const canStick = s.stick === 1 || (s.stick === 2 && this.has(ORANGE)) || (s.stick === 3 && this.has(ORANGE));
-    const fast = s.stick !== 1 || s.U.y > .4 || this.v.length() > 10;
+    const fast = s.stick !== 1 || this.has(ORANGE) || s.U.y > .4 || this.v.length() > 10;
     if (canStick && fast && this.noStick <= 0 && hgt > -1 && hgt < (s.stick === 1 ? 4 : 3.4) && Math.abs(lat) < s.w / 2 + (s.stick === 1 ? 2 : s.stick === 3 ? 1.5 : .3)) { stuck = s.stick; const along = cl(rel.dot(s.T), 0, 1); this.up.copy(s.U).lerp(s2.U, along).normalize(); gx = stuck === 1 ? 2.4 : 1.6; }
     else if (this.up.y < .9999) { this.up.lerp(Y, Math.min(1, dt * 14)); if (this.up.dot(Y) < -.98) this.up.x += .05; this.up.normalize(); if (this.up.y > .9995) this.up.copy(Y); }
-    this.stuck = stuck; if (stuck === 1 && s.U.y < .8) this.v.addScaledVector(s.R, -(this.v.dot(s.R) + lat * 1.6) * Math.min(1, dt * 5));
+    this.stuck = stuck; if (stuck === 1 && (s.U.y < .8 || s.side)) this.v.addScaledVector(s.R, -(this.v.dot(s.R) + lat * 1.6) * Math.min(1, dt * 5));
     if (s.stick === 1 && !stuck && s.U.y < .75 && this.v.length() < 5) { this.jam = (this.jam || 0) + dt; if (this.jam > 1.1) { this.jam = 0; this.fail('fall'); } } else this.jam = 0; // wedged in a twist with no speed: back to the checkpoint
     // facing frame follows the road
     const ahead = lanes[Math.min(lanes.length - 1, this.idx + (stuck ? 2 : 5))]; this.facing(dt, s, lanes, ahead, stuck);
@@ -341,11 +343,11 @@ export class Sim {
     const airborneCtl = this.launchT > 0;
     if (airborneCtl) { this.launchT -= dt; g = G; if (this.line) { const e = _a.subVectors(this.p, this.line.p).dot(this.line.s), k = e * (1 - Math.exp(-dt * 5)); this.p.addScaledVector(this.line.s, -k); if (this.launchT <= 0) this.line = null; } }
     if (this.tet) { // tongue tether: a rope with a chameleon on the end
-      const z = this.tet; z.t += dt; z.L = Math.max(10.5, z.L - 17 * dt); _c.subVectors(this.p, z.h.pos); const fwd = _c.dot(this.F), vf = this.v.dot(this.F); if (vf < 30) this.v.addScaledVector(this.F, 20 * dt);
-      if ((z.rel && z.t > .15) || fwd > z.L * .66 || z.t > 3) { this.tet = null; if (fwd > -4) { _d.subVectors(z.h.land, this.p); const T = cl(Math.hypot(_d.x, _d.z) / Math.max(24, vf), .55, 1.25); this.ballistic(z.h.land, T); } this.emit('fling'); }
+      const z = this.tet; z.t += dt; if (z.h.round) this.whip(z, dt); else { z.L = Math.max(10.5, z.L - 17 * dt); _c.subVectors(this.p, z.h.pos); const fwd = _c.dot(z.d), vf = this.v.dot(z.d); if (vf < 30) this.v.addScaledVector(z.d, 20 * dt); _d.copy(this.v).addScaledVector(z.d, -vf).setY(0); this.v.addScaledVector(_d, -Math.min(1, dt * 4)); /* the rope lines him up with the way it swings */
+      if ((z.rel && z.t > .15) || fwd > z.L * .66 || z.t > 3) { this.tet = null; if (fwd > -4) { _d.subVectors(z.h.land, this.p); const T = cl(Math.hypot(_d.x, _d.z) / Math.max(24, vf), .55, 1.25); this.ballistic(z.h.land, T); } this.emit('fling'); } }
     }
-    if (this.blinkT > 0) { this.blinkT -= dt; g = 0; if (this.blinkT <= 0) this.v.multiplyScalar(.38); }
-    const gnd = this.ground > 0, cork = stuck === 1 && Math.abs(s.T.y) < .06 && s.U.y < .97;
+    if (this.tet && this.tet.h.round) g = 0; if (this.blinkT > 0) { this.blinkT -= dt; g = 0; if (this.blinkT <= 0) this.v.multiplyScalar(.38); }
+    const gnd = this.ground > 0, cork = stuck === 1 && Math.abs(s.T.y) < .06 && s.U.y < .97 && !s.side;
     if (stuck === 1 && g > 0) { this.v.y -= G * (cork ? .12 : s.gv) * dt; this.v.addScaledVector(this.up, -(cork ? 70 : 24) * dt); if (cork) { const vt = this.v.dot(s.T); if (vt > 8 && vt < 16) this.v.addScaledVector(s.T, Math.min(16 - vt, 50 * dt)); } } else this.v.addScaledVector(this.up, -g * dt);
     this.floatT = this.has(INDIGO) && !this.puff && this.airT > .15 && this.rainbow <= 0 ? 1 : 0;
     const n = gnd ? this.cn : Y, rolls = this.puff ? this.big : this.ball; // a rolling ball spends 2/7 of the slope's pull on spin
@@ -364,19 +366,20 @@ export class Sim {
     if (!this.shared) for (const m of tr.movers) { if (m.dead || !m.upd) continue; if (m.pos.distanceToSquared(this.p) > 32000 && !m.chain) continue; _d.copy(m.pos); m.upd(m, dt, this); m.pv = m.pv || new V3(); m.pv.copy(m.vel); m.vel.copy(m.pos).sub(_d).divideScalar(dt); m.touch0 = m.touch; m.touch = false; }
     if (tr.chains && !this.shared) for (const c of tr.chains) { if (c.t >= 0) c.t += dt; else if (c.lane === this.lane && this.idx >= c.i && this.idx < c.i + 60) { c.t = 0; this.emit('chain'); } }
     // integrate + collide
-    if (this.tet) { const z = this.tet; _c.copy(this.p).addScaledVector(this.v, dt).sub(z.h.pos); const d = _c.length(); if (d > z.L) { _c.divideScalar(d); const vo = this.v.dot(_c); if (vo > 0) this.v.addScaledVector(_c, -vo); this.p.addScaledVector(_c, -Math.min(d - z.L, 26 * dt)); } }
+    if (this.tet && !this.tet.h.round) { const z = this.tet; _c.copy(this.p).addScaledVector(this.v, dt).sub(z.h.pos); const d = _c.length(); if (d > z.L) { _c.divideScalar(d); const vo = this.v.dot(_c); if (vo > 0) this.v.addScaledVector(_c, -vo); this.p.addScaledVector(_c, -Math.min(d - z.L, 26 * dt)); } }
     _d.copy(this.p); _d3.copy(_d); this.p.addScaledVector(this.v, dt); if (this.ground > 0) this.ground -= dt; this.airT += dt; this.carry = null;
     this.surf = 0; this.collide(tr, s, dt); this.floor(_d3); if (this.fly) return; if (this.baby) this.fence();
     // rolling look
     _c.subVectors(this.p, _d); if (this.carry) _c.addScaledVector(this.carry, -dt); _c.addScaledVector(this.up, -_c.dot(this.up)); const dl = _c.length(); if (dl > 1e-5) { _b.crossVectors(this.up, _c).normalize(); this.spin.premultiply(_q.setFromAxisAngle(_b, dl / Math.max(.6, this.rad))); if ((this.nq = (this.nq || 0) + 1) % 60 === 0) this.spin.normalize(); }
     // launchers
     for (const l of tr.launchers) if (this.launchT <= 0 && l.p.distanceToSquared(this.p) < (l.w * l.w * .25 + 5) && Math.abs(_c.subVectors(this.p, l.p).dot(s.T)) < 2.2 && this.p.y - l.p.y < 3) { if (!l.color || this.has(l.color)) { this.ballistic(l.to, l.t); this.line = null; if (this.puff && l.p.distanceToSquared(l.to) > 100) { const s = _c.subVectors(l.to, l.p).setY(0).normalize().cross(Y).clone(); this.v.addScaledVector(s, -this.v.dot(s)); this.line = { p: l.p.clone(), s }; } /* the geyser carries the pufferfish onto its middle line, so he meets the window wherever he stepped on */ this.emit('launch', l); } else if (!this.runner) { if (this.v.y < 4) { this.v.y = 9; this.emit('wrong', l.color); } } }
+    if (tr.kicks && this.airT > .08 && !this.tet && !this.stuck && !this.baby) for (const k of tr.kicks) { _c.subVectors(this.p, k.p); const d = _c.dot(k.n); if (d < -.4 || d > this.rad + .55 || Math.abs(_c.dot(k.T)) > k.hw + .7 || Math.abs(_c.dot(k.U)) > k.hh + .8 || (this.lk === k && this.t - this.lkT < .5) || this.v.dot(k.n) > 3 || this.v.dot(k.T) < 2) continue; this.lk = k; this.lkT = this.t; this.launchT = 0; this.ballistic(k.to, k.t); this.line = null; this.emit('kick', k); break; }
     // pickups
     const rch = 1 + this.rad + (this.rainbow > 0 ? 5 : this.baby ? 4 : 0);
     for (const it of tr.items) { if (it.got) continue; if (it.kind === 'orb') { if (this.baby) continue; if ((this.shared ? !(it.off > this.t) : !this.puff) && it.p.distanceToSquared(this.p) < (2.4 + this.rad) ** 2) { it.off = this.t + 1.6; if (this.color !== it.color) { this.wear(it.color); this.emit('item', it); if (this.shared) it.off = this.t + 5; } } continue; } const d = it.p.distanceToSquared(this.p); if (d < (it.kind === 'chil' ? rch * rch : this.baby ? 100 : 6.5)) { it.got = true; this.emit('item', it); } }
     if (tr.sal) this.hop(dt);
     // checkpoints, goal, falling
-    for (let i = this.cpi + 1; i < tr.cps.length; i++) { const c = tr.cps[i]; if (c.lane === this.lane && this.idx >= c.i && this.ground > 0 && this.idx < c.i + 200) { this.cpi = i; this.cpCol = this.color; this.emit('cp', i); } }
+    for (let i = this.cpi + 1; i < tr.cps.length; i++) { const c = tr.cps[i]; if (!c.lane && this.mi >= c.i && this.ground > 0 && this.mi < c.i + 200) { this.cpi = i; this.cpCol = this.color; this.emit('cp', i); } }
     if (tr.goal && !this.done) { _c.subVectors(this.p, tr.goal.p); if (_c.dot(tr.goal.T) > 0 && _c.dot(tr.goal.T) < 8 && Math.abs(_c.dot(tr.goal.R)) < 8 && Math.abs(_c.y) < 8) { this.done = true; this.emit('goal'); } }
     this.maxProg = Math.max(this.maxProg, s.s);
     if (tr.gnd && this.ground <= 0 && this.airT > .15) { const g = tr.gnd(this.p.x, this.p.z); if (this.p.y < g + .5 && !(g <= tr.wy + .02 && this.p.y > tr.wy - .5)) return this.fail(g <= tr.wy + .02 ? 'splash' : 'fall'); } const ky = tr.killY(this.p); if (this.p.y < (ky > 1e8 ? tr.minY - 6 : ky) || (this.airT > (this.runner ? 2.2 : 3.4) && this.p.y < s.p.y - 9 && !floaty)) this.fail('fall');
@@ -399,7 +402,7 @@ export class Sim {
     else if (this.ball) { if (gnd && !steep && (sp < 9 || (climb > .12 && sp < 12)) && !(climb < -.2 && sp > 6 && this.slowT <= 0)) { this.ball = false; this.emit('uncurl'); } }
     else if (this.flatT > 0 || this.tumT > 0) { /* flat, or head over heels */ } else if (steep || sp > CURL + red || (gnd && climb < -.22 && sp > 16 && this.slowT <= 0)) { this.ball = true; this.emit('curl'); }
     if (stuck > 1) { // claws on tiles, tail round the rail
-      const T = s.T, vr = this.v.dot(s.R), vt = this.v.dot(T); this.v.addScaledVector(T, -G * .42 * T.y * dt - vt * .3 * dt); if (Math.abs(vt) < 3 && Math.abs(T.y) < .5) this.v.addScaledVector(T, -vt * Math.min(1, dt * 4)); if (stuck === 3) this.v.addScaledVector(s.R, -(lat * 60 + vr * 14) * dt); else { this.v.addScaledVector(s.R, -vr * Math.min(1, dt * 3)); const ov = Math.abs(lat) - 2; if (ov > 0) this.v.addScaledVector(s.R, -Math.sign(lat) * Math.min(60, ov * 34) * dt); } // his claws catch before the edge does
+      const T = s.T, vr = this.v.dot(s.R), vt = this.v.dot(T); this.v.addScaledVector(T, -G * .42 * T.y * dt - vt * .3 * dt); if (Math.abs(vt) < 3 && Math.abs(T.y) < .5) this.v.addScaledVector(T, -vt * Math.min(1, dt * 4)); if (stuck === 3) this.v.addScaledVector(s.R, -(lat * 60 + vr * 14) * dt); else { this.v.addScaledVector(s.R, -vr * Math.min(1, dt * 3)); const ov = Math.abs(lat) - Math.max(2, s.w / 2 - 2.4); if (ov > 0) this.v.addScaledVector(s.R, -Math.sign(lat) * Math.min(60, ov * 34) * dt); } // his claws catch before the edge does
     } else if (!this.ball && gnd) { // running: a slash is a burst of steps, and he slows down when it is spent
       const vu = this.v.dot(n); _d.copy(this.v).addScaledVector(n, -vu); const q = _d.length(), dec = (3.2 + q * .42 + Math.max(0, climb) * 7) * dt * (this.flatT > 0 ? .3 : this.has(RED) ? .7 : 1); if (q > 1e-4) this.v.addScaledVector(_d, -Math.min(1, dec / q));
       this.v.y += G * dt; this.v.addScaledVector(n, -G * n.y * dt); // claws hold him on the slope
@@ -436,7 +439,7 @@ export class Sim {
     if (this.puff && !this.big) { if (!gnd) this.v.addScaledVector(d, 1.6 * m); return; }
     if (false) { this.ls = cl((this.ls || 0) + f.x * 1.3, -1.2, 1.2); if (f.y > 0) this.push = Math.min(1.6, (this.push || 0) + f.y); }
     if (Math.abs(f.x) > Math.abs(f.y) * 1.2 && m > .04) { this.outT = this.t; this.outS = -Math.sign(f.x); } /* + left, like a bend */
-    const turn = (1 - Math.exp(-m * (gnd ? .85 : .3))) * (stuck ? .2 : 1); if (sp > 1) { const keep = Math.max(al, sp * .82); _d.copy(d).multiplyScalar(keep).sub(_c).multiplyScalar(turn); this.v.add(_d); } // swing his momentum round to the cut
+    const turn = (1 - Math.exp(-m * (gnd ? .85 : .3))) * (stuck === 2 && this.sample().w > 10 ? .6 : stuck ? .2 : 1); if (sp > 1) { const keep = Math.max(al, sp * .82); _d.copy(d).multiplyScalar(keep).sub(_c).multiplyScalar(turn); this.v.add(_d); } // swing his momentum round to the cut
     const rush = this.puff && this.rainbow > 0 ? 1.6 : 1, k = (this.puff ? 7.6 * (1 + .13 * this.L(11)) : 8.2) * rush * (this.puff ? (this.color === RED ? 1.3 : 1) : this.has(RED) ? 1.35 + .1 * this.L(RED) : this.color === METAL ? .92 : 1 + .09 * ([BLUE, VIOLET, ORANGE].includes(this.color) ? this.L(this.color) : 0)) * (gnd ? 1 : .42), pw = f.pw === undefined ? .56 : f.pw, cap = (this.puff ? 27 + 18 * pw + 2 * this.L(11) + (this.color === RED ? 8 : 0) : 23 + 18 * pw + (this.has(RED) ? 11 + 2 * this.L(RED) : 0)) * rush; this.v.addScaledVector(d, k * m * Math.max(cl((cap - this.v.dot(d)) / 14, 0, 1), .3 * cl((34 - this.v.dot(d)) / 14, 0, 1))); this.mom = Math.min(1, this.mom + m * .2); /* a longer, faster swipe reaches a higher speed; a small one still helps a little */
   }
   toggle() {
@@ -449,8 +452,12 @@ export class Sim {
   ballistic(to, T) { _c.subVectors(to, this.p); this.v.set(_c.x / T, _c.y / T + .5 * G * T, _c.z / T); this.launchT = T * .96; this.ground = 0; this.airT = .2; this.noStick = .3; }
   // Tap: hop when he is on something, shoot the tongue when he is in the air near a ring, let go of it when he is swinging.
   tap() {
-    if (this.tet) { this.tet.rel = true; return; } if (this.airT < .16) { this.jb = .05; return; } if (this.launchT <= 0) { const h = this.nearHook(); if (h) { this.tet = { h, L: h.pos.distanceTo(this.p), t: 0 }; this.noStick = .5; this.emit('tongue', h); return; } } this.jb = .18;
+    if (this.tet) { this.tet.rel = true; return; } if (this.airT < .16) { this.jb = .05; return; } if (this.stuck === 2) { this.v.addScaledVector(this.up, 13); this.v.y += 11; this.noStick = .9; this.emit('jump'); return; } if (this.launchT <= 0) { const h = this.nearHook(); if (h) { this.tet = this.grab(h); this.noStick = .5; this.emit('tongue', h); return; } } this.jb = .18;
   }
+  grab(h) { const z = { h, L: h.pos.distanceTo(this.p), t: 0, d: new V3().subVectors(h.land, this.p).setY(0).normalize() }; if (h.round) { const q = h.round, x = this.p.x - q.x, z0 = this.p.z - q.z; z.a = Math.atan2(x, z0); z.r = Math.hypot(x, z0); z.sp = Math.max(17, Math.hypot(this.v.x, this.v.z)); z.vy = this.v.y; } return z; }
+  // on the rope round a tower: the angle runs, the rope pulls him in to its length and he dips and climbs on the way
+  whip(z, dt) { const q = z.h.round, TAU = Math.PI * 2; z.sp = Math.min(30, z.sp + 16 * dt); z.r += (q.r - z.r) * Math.min(1, dt * 3.2); const left = (((z.a - q.a1) * q.sg) % TAU + TAU) % TAU; if (z.left0 === undefined) z.left0 = left > TAU - 1 ? 0 : left; const u = z.left0 ? 1 - Math.min(1, left / z.left0) : 1; if (z.rel && left > 1.1) z.rel = false; if (!z.left0 || left > z.left0 + .4 || left < z.sp / z.r * dt * 1.5 || (z.rel && z.t > .15) || z.t > 4) { this.tet = null; _d.subVectors(z.h.land, this.p); this.ballistic(z.h.land, cl(Math.hypot(_d.x, _d.z) / 26, .5, 1.1)); this.emit('fling'); return; }
+    z.a -= q.sg * z.sp / z.r * dt; const y = q.y0 + (q.y1 - q.y0) * u - Math.sin(u * Math.PI) * 3.4; z.vy += ((y - this.p.y) * 26 - z.vy * 8) * dt; _a.set(q.x + Math.sin(z.a) * z.r, this.p.y + z.vy * dt, q.z + Math.cos(z.a) * z.r); this.v.subVectors(_a, this.p).divideScalar(dt); if (this.v.length() > 60) this.v.setLength(60); }
   // Fast into a bend: if he is about to run wide, his path is bent a little the way the road goes. It turns him and never pushes him, does nothing on a straight or when he is slow, and gives way when he is being swiped the other way.
   assist(dt, s, L, gnd, stuck) {
     this.help = 0; const sp = this.v.length(); if (this.noAssist || !gnd || stuck || this.tet || this.tumT > 0 || sp < 19 || s.prof === 'pipe' || (this.puff && !this.big)) return;
@@ -467,7 +474,8 @@ export class Sim {
       if (odd) { let k = this.idx; while (k < L.length - 1 && k < this.idx + 110 && (L[k].stick === 1 || L[k].air || L[k].brk)) k++; t.copy(L[k].T); this.offT = .9; } t.y = this.up.y > .95 ? 0 : t.y; if (this.offT > 0) this.offT -= dt;
       const tl = Math.hypot(t.x, t.z) || 1, al = (this.v.x * t.x + this.v.z * t.z) / tl; if (this.tet || this.launchT > 0 || this.tumT > 0 || s.ride || sp < 3.5 || al > -.5) this.back = this.way = 0; else if (al < -5) this.back = (this.back || 0) + dt; if (this.back > (this.offT > 0 ? .12 : .45)) this.way = 1; if (this.way) t.set(this.v.x, 0, this.v.z);
     }
-    t.addScaledVector(this.up, -t.dot(this.up)); if (t.lengthSq() < .05) return; if (stuck) this.F.lerp(t.normalize(), Math.min(1, dt * 12)); else turnTo(this.F, t, this.up, dt * (odd || this.way || this.offT > 0 ? 10 : 5));
+    if (this.tet && this.v.x ** 2 + this.v.z ** 2 > 30) t.set(this.v.x, 0, this.v.z); /* on the rope he looks where he is flying */
+    t.addScaledVector(this.up, -t.dot(this.up)); if (t.lengthSq() < .05) return; if (stuck) this.F.lerp(t.normalize(), Math.min(1, dt * 12)); else turnTo(this.F, t, this.up, dt * (odd || this.way || this.offT > 0 || this.tet ? 10 : 5));
   }
   // Where the camera should look: along the road, and further round the corner the faster he goes
   look(o) { const sp = this.v.length(); if (this.hd) return o.copy(this.hd); if (this.stuck || this.way || this.offT > 0 || sp < 16) return o.copy(this.F); const L = this.tr.lanes[this.lane]; let n = 0; const m = Math.min(26, Math.round(6 + (sp - 16) * 1.1)); while (n < m && this.idx + n + 1 < L.length && !L[this.idx + n + 1].air && !L[this.idx + n + 1].stick) n++; if (n < 6) return o.copy(this.F); o.subVectors(L[this.idx + n].p, this.p).addScaledVector(this.up, -_a.subVectors(L[this.idx + n].p, this.p).dot(this.up)); if (o.lengthSq() < 9) return o.copy(this.F); return o.normalize().multiplyScalar(cl((sp - 16) / 12, 0, 1) * .6).add(this.F).normalize(); }
@@ -509,7 +517,7 @@ export class Sim {
     m.dead = true; m.kt = 1.2; m.kv = null; this.v.multiplyScalar(fresh ? .38 : .8); this.v.addScaledVector(this.up, 3); if (this.ball) this.ball = false; return 1;
   }
   jump() {
-    this.jb = 0; this.flatT = 0; if (this.stuck === 1) return; const J = (this.has(INDIGO) ? 14 : this.color === METAL ? 11.2 : 12.6) + 1.1 * this.L(GREEN), vu = this.v.dot(this.up); this.v.addScaledVector(this.up, J - Math.min(vu, 5)); this.airT = .3; this.ground = 0; this.noStick = .45; this.emit('jump');
+    this.jb = 0; this.flatT = 0; if (this.stuck === 1) return; const J = (this.has(INDIGO) ? 14 : this.color === METAL ? 11.2 : 12.6) + 1.1 * this.L(GREEN), vu = this.v.dot(this.up); this.v.addScaledVector(this.up, J - Math.min(vu, 5)); this.airT = .3; this.ground = 0; this.noStick = this.stuck === 2 ? 0 : .45; if (this.stuck === 2) this.wallHop = this.t; this.emit('jump');
   }
   nearHook() { let b = null, bd = 37; for (const h of this.tr.hooks) { _c.subVectors(h.pos, this.p); const d = _c.length(); if (d < bd && _c.dot(this.F) > 1) { bd = d; b = h; } } return b; }
   solid(f) { return f === BLUE || f === INDIGO || f === VIOLET ? this.has(f) : true; }
@@ -527,7 +535,7 @@ export class Sim {
       if (!best) break; const d = Math.sqrt(bd); _c.subVectors(p, _b).divideScalar(d || 1);
       const top = this.hit(_c, this.rad - d, best.surf, best.surf === -1 ? .35 : .22);
       if (top && best.surf >= 0) {
-        if (best.lane !== this.lane || Math.abs(best.i - this.idx) > 30) { this.lane = best.lane; this.idx = best.i; }
+        if (best.lane !== this.lane || Math.abs(best.i - this.idx) > 30) { this.lane = best.lane; this.idx = best.i; if (best.lane && best.i > tr.lanes[best.lane].length - 7) this.toMain(); /* the last bit of a side road is the main road again */ }
         const f = best.surf; this.surf = f; this.sink = 0; const T = tr.lanes[best.lane][best.i].T;
         if (f === RED) { if (this.has(RED)) { const vt = this.v.dot(T); if (vt < 26 && !this.runner) this.v.addScaledVector(T, 14 * dt); } else if (this.safe <= 0) { this.v.y = 14; this.fail('spicy'); return; } }
         else if (f === BOOST) { const vt = this.v.dot(T); this.ball = !this.puff; if (vt < 34) { this.v.addScaledVector(T, Math.min(34 - vt, 110 * dt)); if (!this.bst || this.t - this.bst > .8) { this.emit('boost'); } this.bst = this.t; } }
@@ -600,7 +608,7 @@ export function chamBot(sim, mem) {
   const o = baseBot(sim, mem); o.slash = null; const L = sim.tr.lanes[sim.lane], s = sim.sample(); { const w = waits(sim); if (w) { if (sim.v.length() > 1.6 && !(mem.wf > sim.t)) { o.slash = { x: 0, y: -.7 }; mem.wf = sim.t + .12; } mem.sl = 0; return o; } } mem.f = (mem.f || 0) - 1 / 120; const a = aim(sim, mem), cut = (x, y, e = .2) => { o.slash = { x, y }; mem.f = e; };
   { const q = rowAct(sim, mem); if (q === 'j') { o.tap = true; return o; } if (q === 'd') { cut(0, -1); return o; } } if (mem.f > 0) return o; mem.sl = sim.v.length() < 3 && s.ride !== 1 && sim.stuck < 2 ? (mem.sl || 0) + 1 : 0; if (mem.sl > 5) { cut(mem.sl & 8 ? .8 : -.8, -.05, .25); return o; } if (sim.stuck > 1) { if (sim.v.dot(s.T) < 22) cut(0, .8, .25); return o; }
   if (s.ride === 1) { const l = Math.hypot(o.x, o.y); if (sim.carry && sim.carry.lengthSq() > .5) return o; if (l > .35) cut(o.x / l * .35, o.y / l * .35, .3); return o; }
-  let soon = false; for (let k = 0; k < 14; k++) if (L[Math.min(L.length - 1, sim.idx + k)].ride === 1) soon = true; if (soon) { if (sim.v.length() > 9) cut(0, -.7); else if (sim.v.length() < 4) { const lt = sim.p.clone().sub(s.p).dot(s.R); if (Math.abs(lt) > 1.5) cut(-Math.sign(lt) * .5, .05, .3); else cut(0, .6, .3); } return o; }
+  let soon = false; for (let k = 0; k < 14; k++) if (L[Math.min(L.length - 1, sim.idx + k)].ride === 1) soon = true; if (soon) { const vr = sim.v.dot(sim.Rt), ll = sim.p.clone().sub(s.p).dot(s.R); if (sim.v.length() > 9) cut(0, -.7); else if (Math.abs(ll) > 3 && vr * ll > 1.5) cut(-Math.sign(ll) * .45, .12, .2); else if (sim.v.length() < 4) { const lt = sim.p.clone().sub(s.p).dot(s.R); if (Math.abs(lt) > 1.5) cut(-Math.sign(lt) * .5, .05, .3); else cut(0, .6, .3); } return o; }
   if (a.m > 2) { const k = Math.min(1.1, a.m / 8.5) / a.m; cut(a.x * k, a.y * k); } return o;
 }
 export function puffBot(sim, mem) {

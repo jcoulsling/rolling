@@ -32,6 +32,8 @@ Spin Battle has five arenas, shuffled each match: Dust Bowl, Hotpot, Pinball, Da
 
 The seventh stage is Dawson City, Yukon: off the Midnight Dome, down the Klondike, through Dredge No. 4, along King Street and over the river on the George Black ferry, or across the backs of the salmon. Every stage is open from the start in Free Play.
 
+Every stage has other ways round. Pink arrow roads peel off the street and run along a wall, or right over the top so you ride upside down above the main road. Jump into a wall with pink arrows and it kicks you to the next one, up to a sky road. The orange grip power lets you run on tiled walls and hop along them; tap again in the air to let go. Some tongue swings go off at an angle, and some whip you round a tower and out in a new direction. Missing a side road drops you back on the main one.
+
 ## What is here
 
 - `index.html`: the whole game in one file

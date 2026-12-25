@@ -1,6 +1,7 @@
 import { Track, METAL, GIANT, RED, ORANGE, YELLOW, GREEN, BLUE, INDIGO, VIOLET, BOOST, CONVEY, RAINBOW, rng } from './core.js';
 import { Vector3 as V3 } from 'three';
 import { dress } from './street.js';
+import { routes } from './routes.js';
 
 const lantern = (t, back, lat, up) => t.item('lantern', back, lat, up);
 
@@ -10,7 +11,7 @@ export const STAGES = [
     fact: 'At Kuixing Tower you walk in at street level and find out you are on the 22nd floor.',
     tip: 'Slash to go, tap to jump. Powers wait in the little pavilions',
     make(t) {
-      t.sg = '++++++++-+++---+---+++++++++++++++++++++'; t.P.set(0, 112, 0); t.w = 13; t.rail = true; t.start(); t.go(6).cp(); t.go(20).chil(5).deco('jiefangbei', { side: 1, off: 26 }); t.rail = false; t.w = 11;
+      t.sg = '+++++---++++++---+---+-++++-++++++++++++'; t.P.set(0, 112, 0); t.w = 13; t.rail = true; t.start(); t.go(6).cp(); t.go(20).chil(5).deco('jiefangbei', { side: 1, off: 26 }); t.rail = false; t.w = 11;
       // off the plaza: three rooftop hills, each lower than the last
       t.rise(-15, 30).chil(6); t.rise(8, 26); t.rise(-12, 30, { turn: 55 }).chil(6).deco('sign', { text: '重庆', side: -1 }); t.rise(6, 24); t.go(5); t.jump(8, -2); t.go(16).chil(4).slot(5).cp();
       // up and over a building, then along the footbridge
@@ -33,7 +34,7 @@ export const STAGES = [
     fact: 'Hongyadong is eleven storeys of stilt houses stacked up a cliff. The front door on the top floor and the one at the bottom both open onto a street.',
     tip: 'Speed crosses hotpot. Bubble floats on the river',
     make(t) {
-      t.sg = '+--+---++--+--+++-++-+++++++++++++++++++'; t.P.set(0, 118, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(20).chil(5).deco('stilts', { side: -1, off: 14, n: 6 });
+      t.sg = '++-+--+++-++++-------+---+-+-+++++++++++'; t.P.set(0, 118, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(20).chil(5).deco('stilts', { side: -1, off: 14, n: 6 });
       // down the front of the stilt houses, storey by storey
       t.w = 10.5; t.drop(16, 34).chil(5); t.rise(7, 26); t.drop(11, 24, { turn: 170 }).chil(7, { step: 5 }).deco('sign', { text: '洪崖洞', side: -1, col: '#ffb02e' });
       t.deco('stilts', { side: 1, off: 13, n: 3 }).go(14).slot(4, { posts: 1 }).swing(4); t.rise(6, 22); t.drop(9, 28).swing(3, { ph: 1.6 }).chil(6, { wave: 2, step: 4 }); t.go(8).cp();
@@ -57,17 +58,17 @@ export const STAGES = [
     fact: 'Line 2 runs straight through a 19-storey apartment block. The station takes up floors 6 to 8.',
     tip: 'Tap in mid-air near a ring to swing from your tongue',
     make(t) {
-      t.sg = '+++--+++-++++--++++-++++++++++++++++++++'; t.P.set(0, 62, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(24).chil(4).shrine(ORANGE, 1, 7).deco('sign', { text: '轨道交通', side: 1, col: '#5dff9b' });
+      t.sg = '++--------+---+-+--+-+++-+++-+++++++++++'; t.P.set(0, 62, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(24).chil(4).shrine(ORANGE, 1, 7).deco('sign', { text: '轨道交通', side: 1, col: '#5dff9b' });
       // the beam is a coaster rail: tail on, up, over and down
       t.railway(0, b => { b.go(8); b.rise(9, 30); b.drop(14, 36); b.rise(8, 28, { turn: -40 }); b.go(6); }).chil(18, { up: 1.2, step: 4 }); t.go(16).cp();
-      t.rise(14, 28, { turn: -80 }).chil(6, { step: 5 }); t.drop(8, 30); t.rise(12, 26); t.go(8).spinner(3, 1.1); t.go(10); t.hook(34, 5); t.go(18).chil(4).cp(); t.go(6); t.swings(3, 6); t.go(18).chil(4).cp();
+      t.rise(14, 28, { turn: -80 }).chil(6, { step: 5 }); t.drop(8, 30); t.rise(12, 26); t.go(8).spinner(3, 1.1); t.go(10); t.zig(1, 38, 5, 34); t.go(12).chil(4).cp(); t.go(6); t.zig(3, 34, 6); t.go(12).chil(4).cp();
       t.go(6); t.drop(24, 42, { turn: 60 }).chil(6); t.loop(8, { side: -1 }); t.rise(9, 26, { turn: 50 }); t.go(12).cp(); t.go(8);
       // through the block: dive in, duck out
       t.railway(0, b => { b.rise(8, 26, { turn: -60 }); b.drop(12, 34, { turn: -50 }); b.go(22); b.deco('liziba', {}); b.go(52); b.rise(9, 28); b.drop(14, 38, { turn: 50 }); b.go(8); }).chil(34, { step: 5, up: 1.2 }); lantern(t, 78, 0, 4.4); t.go(18).cp();
       t.ride({ x: 0, y: 46, z: 0 }, { kind: 'lift' }); t.go(12).deco('sign', { text: '李子坝', side: -1, col: '#ffe14a' });
       t.drop(12, 34).chil(5); t.turn(-200, 18, { slope: -9, hold: 1, bank: 8 }).chil(10, { step: 5 }); lantern(t, 30, 3, 1.4); t.go(8);
-      t.hook(34, -4); t.go(10).cp(); t.go(24).shrine(METAL, -1, 8); t.rise(10, 26); t.go(14).brick(4); t.go(4); t.drop(14, 38); t.rise(5, 22); t.go(14).brick(4).cp();
-      t.go(6); t.hook(38, 8); t.go(14); lantern(t, 32, 0, 9); t.drop(18, 30, { turn: -130, prof: 'pipe', rail: false, w: 11, q: 1.6 }).chil(9, { step: 5, wave: 2 }); t.go(8, { prof: 'pipe', rail: false, w: 11 }); t.drop(10, 36); t.cork(48); t.camel([9, 6], 28).chil(8); t.go(12); t.finish();
+      t.round(150, 14, -4); t.go(6).cp(); t.go(24).shrine(METAL, -1, 8); t.rise(10, 26); t.go(14).brick(4); t.go(4); t.drop(14, 38); t.rise(5, 22); t.go(14).brick(4).cp();
+      t.go(6); t.round(100, 15, 8); t.go(8); lantern(t, 44, 0, 3); t.drop(18, 30, { turn: -130, prof: 'pipe', rail: false, w: 11, q: 1.6 }).chil(9, { step: 5, wave: 2 }); t.go(8, { prof: 'pipe', rail: false, w: 11 }); t.drop(10, 36); t.cork(48); t.camel([9, 6], 28).chil(8); t.go(12); t.finish();
     },
   },
   {
@@ -75,14 +76,14 @@ export const STAGES = [
     fact: 'The Crown Escalator is 112 metres long and tilts at 30 degrees. It is part of how people get to the train.',
     tip: 'Grip clings to tiled roofs, walls and ceilings',
     make(t) {
-      t.sg = '+--++----+-+--++-+++++++++++++++++++++++'; t.P.set(0, 14, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(18).chil(4);
+      t.sg = '++--+++-++-++-+-+-+++++-----++++++++++++'; t.P.set(0, 14, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(18).chil(4);
       t.deco('escalator', { len: 60 }); t.go(58, { slope: 30, surf: CONVEY }).chil(14, { step: 4 }); t.go(6).cp(); t.go(24).shrine(ORANGE, -1, 6).deco('sign', { text: '皇冠大扶梯', side: -1, col: '#ffd23e' });
       t.wall(34, 90, 1).chil(12, { off: 16, step: 3 }); t.go(12).cp();
       // the old steps: flights and landings, up the hill
       t.rise(9, 28, { turn: 80 }).chil(4); t.go(6); t.rise(9, 30, { turn: 80 }); t.go(8).swing(4); t.rise(10, 30).crate(4, 2.6).crate(4, -2.6); t.go(8);
       t.rise(9, 28, { turn: -80 }); t.go(6); t.rise(9, 30, { turn: -80 }).deco('stilts', { side: 1, off: 17, n: 4 }); t.go(6); lantern(t, 4, 0, 6); t.go(8).cp();
       t.seesaw(20); t.go(12).chil(4); t.drop(16, 40).chil(4); t.rise(10, 28); t.go(10); t.wall(40, 180, -1).chil(14, { off: 18, step: 3 }); lantern(t, 38, -3, 1.6); t.go(16).cp();
-      t.rise(8, 26, { turn: 90 }); t.go(22); t.swings(4, 8); t.go(18).chil(4).cp();
+      t.rise(8, 26, { turn: 90 }); t.go(22); t.zig(2, 38, 4); t.go(10); t.round(180, 14, 4); t.go(12).chil(4).cp();
       t.deco('sign', { text: '十八梯', side: 1, col: '#ff8a3c' }); t.go(6); t.wall(46, 90, -1, { bend: 80 }).chil(14, { off: 16, step: 4 }); t.go(16).cp();
       t.go(22).shrine(METAL, 1, 8); t.rise(7, 26); t.go(14).brick(4);
       // the long way down, all of it
@@ -95,14 +96,14 @@ export const STAGES = [
     fact: 'The cableway is 1,166 metres long. Locals call it the air bus, and it used to be an ordinary commute.',
     tip: 'Feather makes you light, and fog turns into floor',
     make(t) {
-      t.sg = '++++-+-++++++++--++--+++++++++++++++++++'; t.P.set(0, 74, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(18).chil(4);
+      t.sg = '+---++-+---+++-++---+-++---+-+++++++++++'; t.P.set(0, 74, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(18).chil(4);
       t.go(10).deco('sign', { text: '长江索道', side: -1, col: '#ffcf5a' }); t.ride({ x: 0, y: 14, z: 60 }, { kind: 'gondola', sp: 15 }); t.go(6).cp(); t.go(24).chil(4).shrine(INDIGO, 1, 6);
       // fog banks you can roll on: long soft dunes
       t.w = 11; { const a = t.L.length, F = { surf: INDIGO, rail: false }; t.drop(9, 24, F); t.rise(8, 24, F); t.drop(12, 30, F); t.rise(6, 22, { ...F, turn: 90 }); t.drop(6, 22, F); t.chil(20, { wave: 2.5, step: 5 }); t.need(INDIGO, a - 40, t.L.length, a); } t.go(14).cp();
       t.go(8); t.drop(9, 30); t.rise(4, 20); t.go(16); t.float(27, 1); t.go(18).chil(4); t.drop(8, 28); t.rise(4, 20); t.go(16); t.float(30, -5); lantern(t, 18, 0, 6); t.go(24).cp();
       t.rise(14, 28, { turn: -110 }).chil(6, { step: 5 }); t.go(4); t.drop(27, 46).chil(6); t.loop(8.5, { side: 1 }); t.immel(6, -1); t.go(8).spinner(2, 1.5); t.go(10).cp();
       t.ride({ x: -10, y: 18, z: 70 }, { kind: 'gondola', sp: 16 }); t.go(14); t.drop(14, 34, { turn: 70 }); t.rise(9, 28).chil(8); t.go(8).cp();
-      { const a = t.L.length, F = { surf: INDIGO, rail: false, w: 6 }; t.rise(6, 22, F); t.drop(9, 28, F); t.chil(9); t.need(INDIGO, a - 40, t.L.length, a); } t.go(10); t.hook(36, 4); t.go(12); lantern(t, 30, 0, 10); t.drop(10, 36); t.cork(48, { dir: -1 }); t.rise(6, 24); t.go(10).cp();
+      { const a = t.L.length, F = { surf: INDIGO, rail: false, w: 6 }; t.rise(6, 22, F); t.drop(9, 28, F); t.chil(9); t.need(INDIGO, a - 40, t.L.length, a); } t.go(10); t.round(120, 15, 4); t.go(8); lantern(t, 42, 0, 3); t.drop(10, 36); t.cork(48, { dir: -1 }); t.rise(6, 24); t.go(10).cp();
       t.go(6); t.float(27, 1); t.go(12); t.drop(12, 34); t.turn(-300, 20, { slope: -11, hold: 1, bank: 8 }).chil(15, { step: 6 }); lantern(t, 40, 3, 1.4); t.rise(6, 24); t.go(24); t.mahjong(6, { trig: 30 }); t.go(26).shrine(METAL, -1, 8); t.go(20).brick(4); t.drop(12, 36); t.rise(6, 24); t.go(10); t.finish();
     },
   },
@@ -111,12 +112,12 @@ export const STAGES = [
     fact: 'Huangjuewan has five levels and roads leaving in eight directions. Miss your exit here and you get a tour of the city.',
     tip: 'Ghost makes glass solid. Metal goes through brick',
     make(t) {
-      t.sg = '+++-+++-----+-----++++++++++++++++++++++'; t.P.set(0, 48, 0); t.w = 11; t.start(); t.go(6).cp(); t.go(26).chil(4).shrine(VIOLET, 1, 8);
+      t.sg = '+-+---++-++-+-+++-++--++--++-+++++++++++'; t.P.set(0, 48, 0); t.w = 11; t.start(); t.go(6).cp(); t.go(26).chil(4).shrine(VIOLET, 1, 8);
       { const a = t.L.length, F = { surf: VIOLET, rail: false }; t.drop(8, 28, F); t.rise(12, 28, F); t.drop(7, 26, F); t.chil(12, { wave: 2, step: 5 }); t.need(VIOLET, a - 40, t.L.length, a); } t.go(14).cp().deco('sign', { text: '黄桷湾立交', side: 1, col: '#c78bff' });
       // five stacked decks, and they roll
       { t.go(24).shrine(GIANT, -1, 9); const a = t.L.length; t.turn(-400, 30, { slope: 8, hold: 1, bank: 5, w: 12 }).chil(30, { step: 6 }); t.taxis(a, 4, -9); } lantern(t, 70, 4, 1.4); t.go(14).cp();
       t.go(4); t.drop(16, 42); t.cork(48); t.rise(6, 24); t.go(24).shrine(METAL, 1, 9); t.rise(6, 24); t.go(12).brick(3); t.drop(12, 36); t.go(6).brick(1); t.rise(9, 28); t.go(12).brick(2); t.go(6).cp();
-      t.rise(12, 28, { turn: 100 }); t.go(8); t.hook(36, 6); t.go(12); t.drop(10, 34); t.rise(6, 24); t.go(6).cp(); t.go(24).shrine(ORANGE, -1, 9);
+      t.rise(12, 28, { turn: 100 }); t.go(8); t.zig(2, 40, 2); t.go(8); t.round(130, 14, 4); t.go(8); t.drop(10, 34); t.rise(6, 24); t.go(6).cp(); t.go(24).shrine(ORANGE, -1, 9);
       t.wall(40, 90, 1, { bend: 40 }).chil(12, { off: 16, step: 4 }); t.go(14).cp();
       t.rise(9, 28); t.go(4); t.drop(30, 48).chil(8); t.loop(9.5, { side: -1 }); t.immel(6, 1); lantern(t, 6, 0, 3); t.drop(12, 34, { turn: -60 }); t.rise(6, 24); t.go(14).cp();
       t.ride({ x: 0, y: 44, z: 10 }, { kind: 'lift' }); t.deco('sign', { text: '来福士', side: -1, col: '#7ff0ff' }); t.go(6).cp(); t.go(24).shrine(RAINBOW, 1, 9);
@@ -130,11 +131,11 @@ export const STAGES = [
     fact: 'Dawson has no bridge over the Yukon River. In summer the George Black ferry takes you across for free.',
     tip: 'Gold nuggets count as chillies here. Salmon are bouncy',
     make(t) {
-      t.sg = '+++-+-+--+--+-+-++-+-+--+-++++++++++++++'; t.names = ['MIDNIGHT DOME', 'DOME ROAD', 'CROCUS BLUFF', 'KLONDIKE RIVER', 'BONANZA CREEK', 'KING STREET', 'FRONT STREET', 'WEST DAWSON', 'TOP OF THE WORLD HWY']; t.town = []; const blue = [], to = (y, sl, o) => t.rise(y - t.P.y, sl, o);
+      t.sg = '+--+--+-+-++--++--+--+---+++-+++++++++++'; t.names = ['MIDNIGHT DOME', 'DOME ROAD', 'CROCUS BLUFF', 'KLONDIKE RIVER', 'BONANZA CREEK', 'KING STREET', 'FRONT STREET', 'WEST DAWSON', 'TOP OF THE WORLD HWY']; t.town = []; const blue = [], to = (y, sl, o) => t.rise(y - t.P.y, sl, o);
       t.P.set(0, 150, 0); t.w = 13; t.moose = 1; t.rail = true; t.start(); t.go(6).cp(); t.go(20).chil(5); t.rail = false; t.w = 11.5;
       // off the top of the Dome and down the switchbacks
       t.drop(14, 32).chil(6); t.rise(7, 26); t.drop(18, 32, { turn: 150 }).chil(7, { step: 5 }); t.rise(6, 22); t.drop(14, 30, { turn: -150 }).chil(6, { step: 5 }); lantern(t, 16, -3, 1.4); t.go(10).cp();
-      t.go(6); t.drop(24, 42).chil(8); t.loop(8.5, { side: 1 }).chil(8, { off: 8, step: 5 }); t.rise(9, 26).deco('sign', { text: 'CROCUS BLUFF', side: 1 }); t.go(10); t.hook(34, 4); t.go(16).chil(4).cp();
+      t.go(6); t.drop(24, 42).chil(8); t.loop(8.5, { side: 1 }).chil(8, { off: 8, step: 5 }); t.rise(9, 26).deco('sign', { text: 'CROCUS BLUFF', side: 1 }); t.go(10); t.zig(2, 36, 4); t.go(10).chil(4).cp();
       t.go(8); t.launch(32, 14, 2); t.go(12); to(62, 40).chil(8); t.turn(-300, 21, { slope: -10, hold: 1, bank: 8 }).chil(14, { step: 6 }); lantern(t, 44, 3, 1.4); t.go(12).cp();
       // the Klondike, running high
       t.go(24).shrine(BLUE, 1, 9); to(24, 38).chil(6); t.go(8); { const w0 = t.w, a = t.L.length, W = { surf: BLUE, rail: false, bank: 0, q: 1.4 }; t.w = 18; for (let k = 0; k < 3; k++) { t.rise(3.2, 18, W); t.rise(-3.2, 18, W); if (k < 2) t.crate(12, k ? 5 : -5, { kind: 'buoy', smash: false }); } t.chil(14, { wave: 6, step: 6 }); t.turn(60, 44, W); t.need(BLUE, a - 60, t.L.length, a); t.w = w0; for (let i = a + 8; i < t.L.length - 4; i += 11) blue.push(t.L[i]); } t.go(8);
@@ -147,7 +148,7 @@ export const STAGES = [
       // the ferry
       t.deco('sign', { text: 'FERRY', side: -1 }); { const a = t.P.clone(), F = t.frame(), wy = Math.min(...t.L.filter(s => s.surf === BLUE).map(s => s.p.y)) - 1.3, y = wy + .5, rows = []; t.ride({ x: 0, y: 0, z: 92 }, { kind: 'ferry', sp: 17, hw: 5, hz: 6, far: 1 }); const fer = t.movers[t.movers.length - 1]; for (let k = 0; k < 10; k++) rows.push({ p: a.clone().addScaledVector(F.T, 5.5 + k * 10), R: F.R }); const D = a.clone().addScaledVector(F.T, 111); D.y -= .38; t.mover({ kind: 'dock', boxes: [{ o: new V3(), h: new V3(21, .35, 6.4) }, ...[-1, 1].map(s => ({ o: new V3(s * 14.2, 1, 6), h: new V3(6.8, .9, .25) })), ...[-1, 1].map(s => ({ o: new V3(s * 20.9, 1, .4), h: new V3(.2, .9, 6) }))], half: new V3(21, .35, 6.4), pos: D, quat: t.quatOf(F) }); t.shores = [{ p: a.clone().addScaledVector(F.T, 109.5), R: F.R.clone(), w: 18 }, { m: fer, R: F.R.clone() }]; t.salY = y; t.wy = wy; t.salmon(rows, { y, ferry: fer, span: 63, n: 7 }); for (let k = 0; k < 9; k++) t.items.push({ kind: k === 4 ? 'lantern' : 'chil', p: a.clone().addScaledVector(F.T, 10.5 + k * 10).addScaledVector(F.R, Math.sin(k * 1.1) * 7).setY(y + 3.6), chunk: t.chunk, got: false }); t.salmon(blue.map(s => ({ p: s.p, R: s.R })), { y, span: 40, n: 3 }); } t.go(16); t.rise(7, 20); t.go(6).cp();
       // and the long climb out the other side
-      t.rise(28, 28, { turn: 120 }).chil(8, { step: 5 }); t.go(10); t.swings(2, 8); t.go(18).chil(4); lantern(t, 34, 0, 9); t.drop(12, 34); t.cork(48).chil(9, { step: 5 }); t.rise(18, 28, { turn: -100 }).chil(6, { step: 5 }); t.go(8).cp();
+      t.rise(28, 28, { turn: 120 }).chil(8, { step: 5 }); t.go(10); t.round(140, 15, 6); t.go(8).chil(4); lantern(t, 34, 0, 3); t.drop(12, 34); t.cork(48).chil(9, { step: 5 }); t.rise(18, 28, { turn: -100 }).chil(6, { step: 5 }); t.go(8).cp();
       // open tundra, and the caribou drive beside the road (after Simon Paneak's drawing of 1967)
       { const a = t.L.length, p = t.P.clone(), F = t.frame(), w0 = t.w; t.w = 13; t.go(10); while (t.P.distanceTo(p) < 225) { t.rise(2.4, 9).chil(4, { wave: 3, step: 5 }); t.go(5); t.drop(2.4, 9); t.go(5); } t.w = w0; const q = t.L.slice(a), l = Math.hypot(F.T.x, F.T.z), tx = F.T.x / l, tz = F.T.z / l; t.drive = { i0: a, i1: t.L.length, x: p.x, z: p.z, tx, tz, rx: -tz, rz: tx, len: t.P.distanceTo(p), y: Math.min(...q.map(s => s.p.y)) - 3.7 }; }
       t.go(8); t.drop(30, 46).chil(8); t.loop(9.5, { side: -1 }).chil(8, { off: 8, step: 6 }); t.immel(6.5, 1); t.drop(14, 34, { turn: -60 }); t.camel([10, 7], 30).chil(8); t.rise(16, 28); t.go(12); t.finish();
@@ -155,12 +156,22 @@ export const STAGES = [
   },
 ];
 
-export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: -1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1 }]; // checkpoint number: how long a street follows it, and which way it leans
+// Other ways round, stage by stage: [after which checkpoint, what, which side]
+export const ALTS = [
+  [[1, 'wall', 1], [2, 'kick', -1], [3, 'over', 1], [5, 'wall', -1]],
+  [[1, 'kick', 1], [2, 'wall', -1], [4, 'over', -1], [6, 'wall', 1], [7, 'kick', 1]],
+  [[1, 'grip', 1], [3, 'hook', 1], [5, 'over', 1], [8, 'wall', -1], [4, 'kick', -1]],
+  [[2, 'grip', 1], [4, 'hook', -1], [5, 'grip', -1], [7, 'over', 1], [1, 'kick', 1]],
+  [[1, 'wall', 1], [3, 'hook', 1], [4, 'over', -1], [5, 'kick', 1], [6, 'wall', -1]],
+  [[1, 'kick', -1], [3, 'wall', 1], [5, 'over', 1], [6, 'grip', -1], [7, 'hook', 1]],
+  [[1, 'wall', 1], [2, 'kick', 1], [5, 'over', 1], [7, 'wall', -1], [8, 'hook', 1], [4, 'wall', 1]],
+];
+export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: -1, 7: 1, 8: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, { 1: 1, 2: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1 }]; // checkpoint number: how long a street follows it, and which way it leans
 // The same road for a race: nothing on it needs one certain colour, so nobody can be stuck. n = how many play on this one device; each gets a lift of their own.
 // The gecko's version: the race road, with the chillies and lanterns still on it and no powers to worry about
-export function babyStage(i) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); t.items = t.items.filter(q => q.kind !== 'orb'); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
-export function raceStage(i, n = 1) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; for (const m of [...t.movers]) if (m.home !== undefined && !m.far && n > 1) { m.own = 0; for (let k = 1; k < n; k++) t.mover({ ...m, own: k, pos: m.p0.clone(), quat: m.q0.clone(), vel: m.vel.clone() }); } dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
-export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); t.streets = STREETS[i]; STAGES[i].make(t); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i], intro: i === 0 }); t.build(); return t; }
+export function babyStage(i) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); routes(t, ALTS[i]); t.items = t.items.filter(q => q.kind !== 'orb'); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
+export function raceStage(i, n = 1) { const t = new Track(i + 11); t.race = true; t.streets = STREETS[i]; STAGES[i].make(t); routes(t, ALTS[i]); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; for (const m of [...t.movers]) if (m.home !== undefined && !m.far && n > 1) { m.own = 0; for (let k = 1; k < n; k++) t.mover({ ...m, own: k, pos: m.p0.clone(), quat: m.q0.clone(), vel: m.vel.clone() }); } dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i] }); t.build(); return t; }
+export function buildStage(i, puff = false) { const t = new Track(i + 11, puff); t.streets = STREETS[i]; STAGES[i].make(t); routes(t, ALTS[i]); dress(t, { seed: i + 3, gap: [46, 42, 40, 38, 36, 34, 38][i], lvl: [0, .2, .3, .35, .4, .5, .4][i], intro: i === 0 }); t.build(); return t; }
 // Only four powers fit at once. Work out which four the road wants first, and leave an orb wherever a swap is needed.
 export function needsOf(t) { return t.hints.filter(h => h.color && h.lane === 0).map(h => [h.i, h.color, h.i1]).sort((a, b) => a[0] - b[0]); }
 export function swapFor(set, needs, i, c) { if (set.includes(c)) return set; const s = [...set]; if (s.length < 4) { s.push(c); return s; } let w = 0, far = -1; s.forEach((q, k) => { const n = needs.find(h => h[2] >= i && h[1] === q); const d = n ? n[0] : 1e9 + (q === GREEN ? 0 : 1); if (d > far) { far = d; w = k; } }); s[w] = c; return s; }
@@ -187,7 +198,7 @@ export class Endless {
       launch: () => { t.launch(44, alt < 95 ? 26 : 12, 2); t.go(18).chil(5); },
       mahjong: () => { t.go(12); t.mahjong(6, { trig: 36 }); t.go(18).chil(4); },
       swing: () => { t.rise(6, 24); t.go(24).swing(12).chil(6, { wave: 2 }); t.drop(8, 28); },
-      hook: () => { t.swings(1 + Math.floor(r() * 2.9), 3, 34); t.go(20).chil(6); },
+      hook: () => { if (r() < .5) t.zig(1 + Math.floor(r() * 2.9), 32 + r() * 8, 3); else { t.round(80 + r() * 50, 14, 2); } t.go(16).chil(5); },
       helix: () => { t.drop(6, 26); t.turn(side * 330, 23, { slope: -9, hold: 1, bank: 8 }).chil(16, { step: 7 }); t.go(10); },
       pipe: () => { const o = { prof: 'pipe', rail: false, w: 12, q: 1.6 }; t.go(6, o); t.drop(14, 28, { ...o, turn: turn() }).chil(6, { wave: 3.5, step: 4 }); t.rise(7, 24, { ...o, turn: -turn() }); t.go(6, o); t.go(8); },
       taxis: () => { const a = t.L.length; t.go(10); t.camel([5], 20); t.camel([5], 20); t.go(10).chil(10, { step: 5, wave: 3 }); t.taxis(a, 2 + Math.round(2 * lvl), -9); },
