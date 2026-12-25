@@ -346,7 +346,7 @@ export class Sim {
     for (let i = this.cpi + 1; i < tr.cps.length; i++) { const c = tr.cps[i]; if (c.lane === this.lane && this.idx >= c.i && this.ground > 0 && this.idx < c.i + 200) { this.cpi = i; this.cpCol = this.color; this.emit('cp', i); } }
     if (tr.goal && !this.done) { _c.subVectors(this.p, tr.goal.p); if (_c.dot(tr.goal.T) > 0 && _c.dot(tr.goal.T) < 8 && Math.abs(_c.dot(tr.goal.R)) < 8 && Math.abs(_c.y) < 8) { this.done = true; this.emit('goal'); } }
     this.maxProg = Math.max(this.maxProg, s.s);
-    const ky = tr.killY(this.p); if (this.p.y < (ky > 1e8 ? tr.minY - 6 : ky) || (this.airT > (this.runner ? 2.2 : 3.4) && this.p.y < s.p.y - 9 && !floaty)) this.fail('fall');
+    if (tr.gnd && this.ground <= 0 && this.airT > .15 && this.p.y < tr.gnd(this.p.x, this.p.z) + .5) return this.fail('fall'); const ky = tr.killY(this.p); if (this.p.y < (ky > 1e8 ? tr.minY - 6 : ky) || (this.airT > (this.runner ? 2.2 : 3.4) && this.p.y < s.p.y - 9 && !floaty)) this.fail('fall');
     if (this.sink && this.airT > .35 && this.p.y < this.sink - 2.5) this.fail('splash');
   }
   // The chameleon has two bodies. Curled up he is a ball: momentum, slopes, no engine to speak of. On his feet he has claws: slow, sure, climbs what the ball cannot.

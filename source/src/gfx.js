@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import P from './photos.js';
 import KIT from './kit.js';
 import SC from './sculpt.js';
-export const LY = { conc: 0, tile: 1, beige: 2, plaster: 3, wood: 4, roof: 5, paint: 6, rust: 7, cliff: 8, plate: 9, floor: 10, clay: 11, wtile: 12, grass: 13, moss: 14, plank: 15, brick: 16, canyon: 17, glass: 20, leaf: 21, lamp: 22, car: 23, rubber: 24, pane: 25, wall: 30 };
+export const LY = { conc: 0, tile: 1, beige: 2, plaster: 3, wood: 4, roof: 5, paint: 6, rust: 7, cliff: 8, plate: 9, floor: 10, clay: 11, wtile: 12, grass: 13, moss: 14, plank: 15, brick: 16, canyon: 17, gravel: 18, glass: 20, leaf: 21, lamp: 22, car: 23, rubber: 24, pane: 25, wall: 30 };
 export const MEAN = P.mean.map(m => new THREE.Color(m[0], m[1], m[2]));
 // ---- haze: exponential, thicker near the ground, glowing toward the sun
 export const FOGU = { uFA: { value: new THREE.Vector4(0, .02, .0012, .006) }, uSD: { value: new THREE.Vector3(0, 1, 0) }, uSC: { value: new THREE.Color('#fff') } };
@@ -57,7 +57,7 @@ export function photoMat(o = {}) { // o: layer (fixed), bld, night, lit, win, si
       pN=normalize(vON); if(abs(pN.y)>.93){ pT=vec3(1.,0.,0.); } else pT=normalize(vec3(pN.z,0.,-pN.x)); pB=cross(pN,pT); pUV=vec2(dot(vOP,pT),dot(vOP,pB)); gEmi=vec3(0.); gMetal=0.; gNor=vec3(0.,0.,1.); gRough=.7; float L=floor(vLay+.5); vec3 tint=diffuseColor.rgb; float seed=vIS.w;
       float inW=0.; vec2 wq=vec2(0.); if(L>30.5){ if(abs(pN.y)>.5) L=10.; else { float cw=2.5+fract(seed*7.)*1.4; vec2 q=vec2(pUV.x/cw+50.,vOP.y/3.05); vec2 f=fract(q); vec2 fw=fwidth(q); float aa=clamp(1.4-max(fw.x,fw.y)*1.6,0.,1.); float w=step(.16,f.x)*step(f.x,.84)*step(.26,f.y)*step(f.y,.84); float fr=step(.13,f.x)*step(f.x,.87)*step(.22,f.y)*step(f.y,.87)-w; float led=step(.93,f.y); float ac=step(.6,hh(floor(q)+seed*3.))*step(.52,f.x)*step(f.x,.82)*step(.04,f.y)*step(f.y,.19); inW=w; if(w>.5&&aa>.25){ L=20.; } else { L=floor(vIS.x+.5); tint*=mix(1.,mix(1.,.62,w),1.-aa); tint=mix(tint,vec3(.72),fr*.55*aa); tint*=1.-.30*led*aa; tint=mix(tint,vec3(.62),ac*aa); } if(uNight>.1&&w>.5&&aa<=.25) gEmi+=uWin*step(1.-uLit,hh(floor(q)+seed*61.))*.5*uNight; } }
       else if(L>29.5){ L=floor(vIS.x+.5); }
-      if(L<17.5){ photo(L, L==8.||L==13.||L==17.?1.4:1.); float big=nz(pUV*.09+seed*17.); diffuseColor.rgb=tint*diffuseColor_*(.78+.44*big);
+      if(L<18.5){ photo(L, L==8.||L==13.||L==17.||L==18.?1.4:1.); float big=nz(pUV*.09+seed*17.); diffuseColor.rgb=tint*diffuseColor_*(.78+.44*big);
         if(abs(pN.y)<.5 && L<3.5){ float st=nz(vec2(pUV.x*1.7+seed*9.,pUV.y*.07)); diffuseColor.rgb*=1.-.34*smoothstep(.45,.9,st)*smoothstep(.2,.7,nz(pUV*.05+3.)); }
         #ifdef BLD
  if((L==4.||L==5.)&&uNight>.6){ float up=L==4.?1.:.22; gEmi=(tint*.5+.12)*vec3(1.,.42,.10)*up*.55*(.35+.9*nz(pUV*.5+seed*20.)); }
