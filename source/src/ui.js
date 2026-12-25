@@ -43,6 +43,24 @@ const P = {
   snd: F('M5 17h9l12-10v34L14 31H5z') + S('M33 17c3.500 4 3.500 10 0 14M39 11c7 7.500 7 18.500 0 26', 4), mute: F('M5 17h9l12-10v34L14 31H5z') + S('M33 18l11 12M44 18L33 30', 4),
 };
 P[12] = P.up;
+// button marks: each one has to make sense to somebody who cannot read the word beside it
+Object.assign(P, {
+  arr: F('M24 4l17 19H31v21H17V23H7z'),
+  play: F('M12 6.500c0-2.300 2.500-3.700 4.500-2.500l25 17.300c2 1.300 2 4.100 0 5.400l-25 17.300c-2 1.300-4.500-.100-4.500-2.500z'),
+  again: S('M39.500 27A16 16 0 1 1 35 12.500', 6) + F('M41.500 4v15.500H26z'),
+  skip: F('M5 9.500c0-2 2.200-3 3.700-1.800L24 20V9.500c0-2 2.200-3 3.700-1.800L43 22c1.200 1 1.200 3 0 4L27.700 40.300C26.200 41.500 24 40.500 24 38.500V28L8.700 40.300C7.200 41.500 5 40.500 5 38.500z'),
+  home: F('M22 4.800a3 3 0 0 1 4 0L45 22.500c1.500 1.400.500 3.500-1.400 3.500H40v15.500c0 1.400-1.100 2.500-2.500 2.500H29V31H19v13h-8.500C9.100 44 8 42.900 8 41.500V26H4.400C2.500 26 1.500 23.900 3 22.500z'),
+  x: S('M10 10l28 28M38 10L10 38', 8), yes: S('M7 25l12 12L42 11', 8), plus: S('M24 8v32M8 24h32', 7),
+  grid: F('M5 5h17v17H5zM26 5h17v17H26zM5 26h17v17H5zM26 26h17v17H26z'),
+  robot: F('M22 3h4v7h12c2.800 0 5 2.200 5 5v22c0 2.800-2.200 5-5 5H10c-2.800 0-5-2.200-5-5V15c0-2.800 2.200-5 5-5h12zM0 20h3.500v12H0zM44.500 20H48v12h-3.500z') + '<circle cx="16" cy="22.500" r="4.400" fill="var(--cut,#0b2126)"/><circle cx="32" cy="22.500" r="4.400" fill="var(--cut,#0b2126)"/>' + X('M15 34h18', 4),
+  two: '<circle cx="14" cy="13" r="8" fill="currentColor"/><circle cx="34" cy="13" r="8" fill="currentColor"/>' + F('M1 42c0-12 5-18 13-18 4 0 7 1.500 9 4-1.500 3.500-2 8-2 14zM24.500 42c0-12 3.500-18 9.500-18 8 0 13 6 13 18z'),
+  globe: '<circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4.600"/><ellipse cx="24" cy="24" rx="8.500" ry="19" fill="none" stroke="currentColor" stroke-width="4"/>' + S('M6 18h36M6 30h36', 4),
+  inf: S('M24 24c-4-6-7-9-12-9a9 9 0 0 0 0 18c5 0 8-3 12-9s7-9 12-9a9 9 0 0 1 0 18c-5 0-8-3-12-9z', 6.400),
+  map: F('M3 11l13-6v32L3 43zM18.500 5l12 6v32l-12-6zM33 11l12-6v32l-12 6z'),
+  bolt: F('M28 2L8 27h13l-3 19 22-27H26z'), info: '<circle cx="24" cy="10" r="5" fill="currentColor"/>' + S('M18 22h7v18M17 40h15', 6),
+  cup: F('M12 4h24v4h8v6c0 7-4 11.500-9.500 12.500C32.500 30 30 32 27 33v5h8v6H13v-6h8v-5c-3-1-5.500-3-7.500-6.500C8 25.500 4 21 4 14V8h8zM8.500 12v2c0 3.500 1.200 6 3.700 7.300C12 19 12 15 12 12zM39.500 12H36c0 3 0 7-.2 9.300 2.500-1.300 3.700-3.800 3.700-7.300z'),
+  dice: F('M10 5h28c2.800 0 5 2.200 5 5v28c0 2.800-2.200 5-5 5H10c-2.800 0-5-2.200-5-5V10c0-2.800 2.200-5 5-5z') + [[15, 15], [33, 15], [24, 24], [15, 33], [33, 33]].map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="3.800" fill="var(--cut,#0b2126)"/>`).join(''),
+});
 export const icon = (k, c) => wrap(P[k], c);
 
 // ---------- per power paint: d = deep field behind it, o = what sits on top of the full colour
@@ -61,12 +79,17 @@ export function route(i, w = 340, h = 84) {
 }
 
 // a white enamel station sign: the one solid button on any screen
-export const sign = (label, name = '', zh = '') => `<span class="sg"><small>${label}</small><b>${name}</b>${zh ? `<i lang="zh">${zh}</i>` : ''}</span><span class="ln"></span>`;
+// a picture from the game: f = who (c or p), r = road, b = arena, m = the kind of game
+export const pic = (k, c = '') => `<span class="pic ${c} t-${k}"></span>`;
+export const sign = (label, name = '', zh = '', ic = 'play') => `<span class="si">${icon(ic)}</span><span class="sg"><small>${label}</small><b>${name}</b>${zh ? `<i lang="zh">${zh}</i>` : ''}</span><span class="ln"></span>`;
 // what a stage has paid out so far. Three marks: finished, all lanterns, under the star time
 export function marks(i, save, tot = 3) { const s = STAGES[i], b = ['c', 'p'].map(k => save.best[s.id + k]).filter(Boolean); return [(save.stars[s.id] || 0) > 0, (save.lan[s.id] || []).length >= tot, b.length > 0 && Math.min(...b) <= s.par]; }
 
 // the face of the speedometer, on a 132 grid
 export function gauge() { const at = (v, r) => { const a = (v / 160 * 270 - 135) * Math.PI / 180; return (66 + Math.sin(a) * r).toFixed(1) + ' ' + (66 - Math.cos(a) * r).toFixed(1); }; let lo = '', hi = '', n = ''; for (let v = 0; v <= 160; v += 5) { if (v % 20) lo += `M${at(v, 58)}L${at(v, v % 10 ? 54 : 51)}`; else hi += `M${at(v, 58)}L${at(v, 48)}`; if (v % 40 === 0) { const [x, y] = at(v, 36).split(' '); n += `<text x="${x}" y="${+y + 6}">${v}</text>`; } } return `<svg viewBox="0 0 132 132" aria-hidden="true"><circle class="rim" cx="66" cy="66" r="63"/><circle class="face" cx="66" cy="66" r="63"/><path class="hot" d="M${at(130, 55)}A55 55 0 0 1 ${at(160, 55)}"/><path class="tk" d="${lo}"/><path class="tm" d="${hi}"/>${n}<text class="un" x="66" y="112">km/h</text></svg>`; }
+
+// how to play, without words: the finger and what it does. On a computer the keys take the place of the finger.
+export const hows = (ch, mode, mouse) => { const p = ch === 'p', L = [['go', 'Go', 'W'], ['tap', p ? (mode === 'bowl' ? 'Puff up' : 'Flat or round') : 'Jump', '\u2423'], mode === 'bowl' ? ['out', 'Push them out', ''] : ['bk', p ? 'Stop' : 'Stop or duck', 'S']]; return `<div class="hows">${L.map(([k, w, key]) => `<div class="hw ${k}"><span class="hp">${k === 'out' ? `<i class="ring"></i>${pic('fp', 'o1')}${pic('fc', 'o2')}` : mouse ? `<kbd${key === '\u2423' ? ' class="w"' : ''}>${key === '\u2423' ? 'Space' : key}</kbd>${icon(k === 'tap' ? (p ? 'up' : 4) : 'arr', 'ar')}` : `<i class="tr"></i>${icon('hand', 'hand')}`}</span><small>${w}</small></div>`).join('')}</div>`; };
 
 // the coach's three moves, drawn
 export const coach = (k, ch) => k === 'slash' ? `<div class="st slash"><i class="cut"></i>${icon('hand', 'hand')}</div><p>${ch === 'p' ? 'Slash, slash, slash' : 'Slash to go'}</p>` : k === 'tap' ? `<div class="st tap"><u></u>${icon('hand', 'hand')}</div><p>${ch === 'p' ? 'Tap to puff up or go flat' : 'Tap to jump'}</p>` : k === 'duck' ? `<div class="st slash duck"><i class="cut"></i>${icon('hand', 'hand')}</div><p>Swipe back to duck</p>` : `<div class="st wear"><b class="ball"></b><div class="pt"><s></s><b>${icon(1)}</b></div></div><p>Touch a power to wear it</p>`;
