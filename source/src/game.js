@@ -180,7 +180,7 @@ function big(s, sub = '', k = '') { const b = $('#big'); b.innerHTML = ''; const
 
 // ---------- events from the simulation
 function events(sim) {
-  if (sim.lane !== run.lane) { run.lane = sim.lane; const L = sim.lane && W.tr.lanes[sim.lane]; if (L && L.kind && !run.demo) { const c = { wall: '#ff5fb8', over: '#ff5fb8', grip: '#ff9a3c', kick: '#7fe0ff', hook: '#7fe0ff' }[L.kind]; (run.ways ||= new Set()); if (!run.ways.has(sim.lane)) { run.ways.add(sim.lane); toast({ wall: 'Wall road!', grip: 'Wall run!', over: 'Upside down!', kick: 'Sky road!', hook: 'Sky road!' }[L.kind], c); burst(sim.p, [c, '#fff'], 22, 9, .5); Au.sfx('boost'); } } }
+  if (sim.lane !== run.lane) { run.lane = sim.lane; const L = sim.lane && W.tr.lanes[sim.lane]; if (L && L.kind && !run.demo) { const c = { wall: '#ff5fb8', over: '#ff5fb8', grip: '#ff9a3c', deck: '#7fe0ff' }[L.kind]; (run.ways ||= new Set()); if (!run.ways.has(sim.lane)) { run.ways.add(sim.lane); toast({ wall: 'Wall road!', grip: 'Wall run!', over: 'Upside down!', deck: 'Upper deck!' }[L.kind], c); burst(sim.p, [c, '#fff'], 22, 9, .5); Au.sfx('boost'); } } }
   for (const { t: k, d } of sim.ev) {
     if (k === 'funnel') { if (!run.demo) { Au.sfx('boost'); toast('Funnel!'); } } else if (k === 'drop') { if (!run.demo) { Au.sfx('launch'); if (run.ch === 'c') toast('Tap to grab the ring!'); } } else if (k === 'sling') { burst(sim.p, RB, 70, 14, .6, 5, 1); shake = .3; if (!run.demo) { Au.sfx('launch'); toast('Slingshot!'); } }
     if (k === 'kick') { burst(a.copy(d.p).addScaledVector(d.n, .5), ['#ff5fb8', '#fff', '#ffd23e'], 24, 10, .5, 3); shake = Math.max(shake, .22); if (!run.demo) { Au.sfx('launch'); Au.sfx('thud', 14); } }

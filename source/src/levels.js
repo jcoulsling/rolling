@@ -158,14 +158,15 @@ export const STAGES = [
 
 // Other ways round, stage by stage: [after which checkpoint, what, which side]
 export const ALTS = [
-  [[1, 'wall', 1], [2, 'kick', -1], [3, 'over', 1], [5, 'wall', -1]],
-  [[1, 'kick', 1], [2, 'wall', -1], [4, 'over', -1], [6, 'wall', 1], [7, 'kick', 1]],
-  [[1, 'grip', 1], [3, 'hook', 1], [5, 'over', 1], [8, 'wall', -1], [4, 'kick', -1]],
-  [[2, 'grip', 1], [4, 'hook', -1], [5, 'grip', -1], [7, 'over', 1], [1, 'kick', 1]],
-  [[1, 'wall', 1], [3, 'hook', 1], [4, 'over', -1], [5, 'kick', 1], [6, 'wall', -1]],
-  [[1, 'kick', -1], [3, 'wall', 1], [5, 'over', 1], [6, 'grip', -1], [7, 'hook', 1]],
-  [[1, 'wall', 1], [2, 'kick', 1], [5, 'over', 1], [7, 'wall', -1], [8, 'hook', 1], [4, 'wall', 1]],
+  [[1, 'wall', 1], [3, 'over', 1], [5, 'wall', -1]],
+  [[2, 'wall', -1], [4, 'over', -1], [6, 'wall', 1]],
+  [[1, 'grip', 1], [5, 'over', 1], [8, 'wall', -1]],
+  [[2, 'grip', 1], [5, 'grip', -1], [7, 'over', 1]],
+  [[1, 'wall', 1], [4, 'over', -1], [6, 'wall', -1]],
+  [[3, 'wall', 1], [5, 'over', 1], [6, 'grip', -1]],
+  [[1, 'wall', 1], [5, 'over', 1], [7, 'wall', -1], [4, 'wall', 1]],
 ];
+ALTS.forEach((a, i) => { a.id = i; });
 export const STREETS = [{ 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: -1, 7: 1, 8: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1 }, { 1: 1, 2: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1 }]; // checkpoint number: how long a street follows it, and which way it leans
 // The same road for a race: nothing on it needs one certain colour, so nobody can be stuck. n = how many play on this one device; each gets a lift of their own.
 // The gecko's version: the race road, with the chillies and lanterns still on it and no powers to worry about

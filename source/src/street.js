@@ -10,6 +10,7 @@ export function dress(t, o = {}) {
   const L = t.lanes[0], r = rng((o.seed || 1) * 97 + (o.from || 0)), gap = Math.round(o.gap || 40), lvl = o.lvl || 0, end = (o.to || L.length) - (o.tail === undefined ? 44 : o.tail), rows = t.rows ||= [], pick = a => a[Math.floor(r() * a.length)];
   const flat = (i, a, b, lim) => { for (let k = -a; k <= b; k += 2) { const s = L[i + k]; if (!s || s.air || s.brk && s.surf || s.stick || s.surf || s.ride || s.prof !== 'flat' || s.w < 8 || s.U.y < .8) return false; if (lim && s.T.dot(L[i].T) < lim) return false; } return true; };
   const clear = i => {
+    for (const K of t.lanes) if (K.kind) { if (i > K.main - 44 && i < K.main + 40) return false; /* nothing parked where a side road leaves */ const e = K[K.length - 1].mi; if (i > e - 34 && i < e + 14) return false; for (let k = 0; k < K.length; k += 3) if (Math.abs(K[k].mi - i) < 9 && Math.abs(K[k].p.y - L[i].p.y) < 9 && K[k].p.distanceToSquared(L[i].p) < (L[i].w / 2 + K[k].w / 2 + 1) ** 2) return false; }
     const s = L[i]; if (s.T.y > .42 || s.T.y < -.68 || !flat(i, 14, 7)) return false;
     const a = L[i - 20], b = L[i + 8], h = Math.hypot(a.T.x, a.T.z) * Math.hypot(b.T.x, b.T.z); if ((a.T.x * b.T.x + a.T.z * b.T.z) / h < .7) return false;
     if (L[i - 18].T.y - s.T.y > .5) return false; /* hidden behind a crest */

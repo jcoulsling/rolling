@@ -1,0 +1,11 @@
+// finds the best places for upper decks and writes decks.js. node bake.mjs
+import './race.js';import fs from 'fs';import {STAGES,STREETS} from './levels.js';import {Track} from './core.js';import {deck,roomFor} from './routes.js';
+const want=[1,2,1,1,1,2,2],out={c:[],p:[],r:[]};const only=process.argv[2];
+for(const m of ['c','p','r'])for(let i=0;i<7;i++){const t=new Track(i+11,m==='p');if(m==='r')t.race=true;t.streets=STREETS[i];STAGES[i].make(t);t.smooth();if(m==='r'){t.items=t.items.filter(q=>q.kind==='orb');t.toll(2)}const M=t.lanes[0],W=M.map(s=>s.w),taken=[];out[m][i]=[];
+const main=(a,N)=>{for(let k=-6;k<=N+8;k+=1){const s=M[a+k];if(!s||s.air||s.stick||s.ride||(t.tolls&&s.surf===7))return false;const ramp=k<74||N-k<74;if(ramp&&(s.surf||s.prof!=='flat'||s.w<9||s.U.y<.84||Math.abs(s.T.y)>.5))return false}for(const c of t.cps)if((c.i>a-4&&c.i<a+76)||(c.i>a+N-80&&c.i<a+N+5))return false;return true};
+const cand=[];for(let a=36;a<M.length-240;a+=3){let bad=false;for(let N=180;N<=480;N+=20){if(a+N>M.length-62)break;if(M[a+N].air||M[a+N].stick)break;if(main(a,N))cand.push([a,N])}}
+for(let q=0;q<want[i];q++){const goal=M.length*(want[i]===1?.45:q?.72:.26);cand.sort((x,y)=>(Math.min(y[1],400)-Math.min(x[1],400))||Math.abs(x[0]+x[1]/2-goal)-Math.abs(y[0]+y[1]/2-goal));let hit=null;const t0=Date.now();
+const forms=[[1,1,15],[1,0,15],[1,0,13],[0,1,15],[0,1,13],[0,0,13],[0,0,12],[1,1,14,1],[1,0,14,1],[0,1,14,1],[0,0,14,1],[0,0,13,1]];for(const f of forms){for(const [a,N] of cand){if(Date.now()-t0>60000)break;if((f[0]&&N<250)||taken.some(z=>a<z[1]+36&&a+N>z[0]-36))continue;for(const sd of [1,-1]){const o={loop:f[0],roll:f[1],h:f[2],w:9.5,kick:f[3]};for(let k=-30;k<24;k++){const s=M[a+k];s.w=W[a+k]}const C=deck(t,a,N,sd,o);if(roomFor(t,a,N,C,o)){hit=[a,N,sd,...f];break}}if(hit)break}if(hit)break}
+if(hit){out[m][i].push(hit);taken.push([hit[0],hit[0]+hit[1]]);const [a,N,sd]=hit,L=deck(t,a,N,sd,{loop:hit[3],roll:hit[4],h:hit[5],w:9.5,kick:hit[6]});L.kind='deck';t.lanes.push(L)}}
+console.log(m+(i+1),'cand',cand.length,JSON.stringify(out[m][i]))}
+fs.writeFileSync('decks.js','// where the upper decks go, worked out by bake.mjs: [after sample, length, side, loop, roll, height]\nexport const DECKS = '+JSON.stringify(out)+';\n');
