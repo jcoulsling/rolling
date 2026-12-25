@@ -22,6 +22,7 @@ export function sfx(k, v = 1) {
   else if (k === 'jump') tone(260, t, .2, 'square', .06, 560); else if (k === 'mega') { tone(180, t, .5, 'sawtooth', .09, 900); tone(360, t, .45, 'sine', .16, 1500); }
   else if (k === 'dash') { noise(t, .4, 900, .22, master, 'bandpass'); tone(500, t, .3, 'sawtooth', .07, 120); } else if (k === 'float') tone(700, t, .7, 'sine', .14, 1100); else if (k === 'bub') { tone(300, t, .16, 'sine', .22, 900); tone(500, t + .08, .16, 'sine', .14, 1300); }
   else if (k === 'blink') { tone(1500, t, .2, 'sine', .14, 260); tone(260, t + .12, .2, 'triangle', .14, 1300); } else if (k === 'tongue') tone(240, t, .16, 'square', .07, 1200);
+  else if (k === 'flap') { for (let i = 0; i < 6; i++) noise(t + i * .075 + Math.random() * .02, .05, 700 + Math.random() * 500, .07 * (1 - i / 8)); }
   else if (k === 'pop') { tone(130, t, .22, 'sine', .4, 420); noise(t, .09, 1200, .22); tone(620, t + .04, .12, 'triangle', .14, 900); } else if (k === 'deflate') { noise(t, .26, 2400, .14, master, 'bandpass'); tone(520, t, .26, 'sawtooth', .05, 150); }
   else if (k === 'flick') { noise(t, .12, 700, .13 * v, master, 'bandpass'); tone(190 + v * 60, t, .1, 'sine', .14, 330); } else if (k === 'flop') { noise(t, .05, 500, .2, master, 'lowpass'); tone(150, t, .07, 'sine', .22, 90); }
   else if (k === 'thud') { tone(90, t, .16, 'sine', Math.min(.45, v * .025), 45); noise(t, .05, 300, Math.min(.2, v * .01), master, 'lowpass'); } else if (k === 'tile') { noise(t, .03, 2600, .2); tone(1300, t, .05, 'square', .05); }

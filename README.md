@@ -38,4 +38,4 @@ The seventh stage is Dawson City, Yukon: off the Midnight Dome, down the Klondik
 
 ## Credits
 
-Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagons, pickup, steamer, trees, bear and mining gear in Dawson City: models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License.
+Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagons, pickup, steamer, trees and mining gear in Dawson City, and the animals (the moose is remodelled from the reindeer, the pigeons from the crow): models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License.
