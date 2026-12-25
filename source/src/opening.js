@@ -25,7 +25,7 @@ export class Opening {
     if (t < pl.board) { // one move: from straight above, down and round to the foot of the screw
       go(0); const u = cl((t - pl.t0) / (pl.board - pl.t0), 0, 1), k = sm(u * .97), el = mix(1.5, .16, k), az = mix(-.02, 1.15, sm(u)) + .1, fit = 128 / Math.tan(fov * Math.PI / 360) / Math.min(1, pt ? cam.aspect * 1.12 : cam.aspect * .8), d = mix(fit * (pt ? .86 : 1.02), pt ? 250 : 205, k); l.copy(ROOM).lerp(this.q.set(12, 84, 24), k * k); p.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(l); up = k < .5 ? this.q.set(0, Math.sin(k * Math.PI), -Math.cos(k * Math.PI)).normalize() : Y;
     } else if (t < -pl.TR) { const s = pl.S.find(s => t < s.on + s.dur) || pl.S[pl.J - 1], u = (t - s.on) / s.dur, h = Math.max(0, slotH(pl, s.j, t)), f = pt ? 1.25 : 1;
-      if (s.who < 0) { go(100 + s.j); fov = 44; p.set(PX + 22 * f, PY + 7.5, PZ - 9 * f); l.set(PX + 2, PY + 5 + h * .4, PZ + 1); }
+      if (s.who < 0) { go(100 + s.j); fov = 44; p.set(PX + 25 * (pt ? 1.2 : 1), PY + 8, PZ - 12 * (pt ? 1.2 : 1)); l.set(PX + 3.5, PY + 3.6 + h * .35, PZ); }
       else { const many = pl.n > 1, e = (t - s.on), n = many ? (e < 1.35 ? 0 : 1) : e < 1.4 ? 0 : e < 2.75 ? 1 : 2; go(s.j * 4 + n); const y = PY + 1.1 + h, w = 1 - sm(cl((e - .1) / 1.2, 0, 1)) * 1;
         if (n === 0) { fov = 40; p.set(PX + 3.4 + w * 3, PY + 1.9, PZ + 8.8 * f); l.set(PX + 1 + 12 * w * .75, PY + 1.35, PZ); }
         else if (n === 1) { fov = 34; const k = (e - 1.35) / 1.4; p.set(PX + (10.5 - 1.6 * k) * f, y + 1.35, PZ + 4.6 - 2.2 * k); l.set(PX, y + .42, PZ); }
