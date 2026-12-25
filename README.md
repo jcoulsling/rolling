@@ -27,7 +27,7 @@ In Spin Battle the keys push straight up, down, left and right on the screen.
 
 Spin Battle has five arenas, shuffled each match: Dust Bowl, Hotpot, Pinball, Dawson City and Rooftop 22. Everyone picks a colour, and no two players in a game get the same one.
 
-The seventh stage is Dawson City, Yukon: off the Midnight Dome, down the Klondike, through Dredge No. 4, along King Street and over the river on the George Black ferry. It is open from the start.
+The seventh stage is Dawson City, Yukon: off the Midnight Dome, down the Klondike, through Dredge No. 4, along King Street and over the river on the George Black ferry. Every stage is open from the start in Free Play.
 
 ## What is here
 

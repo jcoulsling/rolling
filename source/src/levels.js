@@ -126,7 +126,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'dawson', name: 'Dawson City', zh: '道森市', place: 'Midnight Dome to the Top of the World', orbs: [5, 9], par: 195, theme: 'klondike', open: 1,
+    id: 'dawson', name: 'Dawson City', zh: '道森市', place: 'Midnight Dome to the Top of the World', orbs: [5, 9], par: 195, theme: 'klondike',
     fact: 'Dawson has no bridge over the Yukon River. In summer the George Black ferry takes you across for free.',
     tip: 'Gold nuggets count as chillies here. Bubble floats on the river',
     make(t) {
