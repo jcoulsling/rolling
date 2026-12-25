@@ -94,6 +94,19 @@ def leaf(o,d,l,w,c):
             for t in ([a,b,c1],[a,c1,g]): T+=[t,t[::-1]]
     T=np.array(T);T=T[np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1)>1e-7];cc=np.ones((len(T),3,3))*lin(c);return T,cc
 B+= [leaf(S[-1],(1,.55,.25),.9,.32,'#5fc83a'),leaf(S[-1],(-1,.7,.1),.76,.27,'#7bdc4a'),leaf(S[3],(-.3,.5,1),.45,.15,'#58b838')];H['sprout']=join(B)
+# every hat stands level: the opening flat at y = 0 with its middle on the axis (the heads do the tilting). Several were cut from a head that wore them pushed back.
+def level(k,n,w,rim=None,yaw=0.,band=.16):
+    T,C=H[k];n=np.array(n,float);n/=np.linalg.norm(n);y=np.array([0,1.,0]);v=np.cross(n,y);c=n@y;K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);T=T@(np.eye(3)+K+K@K/(1+c)).T
+    ca,sa=np.cos(yaw),np.sin(yaw);T=T@np.array([[ca,0,sa],[0,1,0],[-sa,0,ca]]).T
+    P=(T if rim is None else T[rim(comps(H[k][0]),H[k][0],C)]).reshape(-1,3);y0=P[:,1].min();P=P[P[:,1]<y0+band];o=np.array([(P[:,0].min()+P[:,0].max())/2,y0,(P[:,2].min()+P[:,2].max())/2]);H[k]=((T-o)*(w/np.ptp(P[:,0])),C)
+big=lambda g,T,C:g==max(set(g),key=lambda i:(g==i).sum())
+small=lambda g,T,C:g==min(set(g),key=lambda i:(g==i).sum())
+level('santa',(-.23,.97,.10),1.2,big,-3.2,.5) # the tail hangs over his shoulder
+level('toque',(0,.966,-.259),1.06,big)
+level('scholar',(0,.86,-.50),1.04)
+level('straw',(0,.892,-.453),2.05)
+level('cowboy',(0,.924,-.383),1.04,small)
+level('mushroom',(-.05,.977,-.213),2.3,None,0.,9.)
 out={}
 for k,(T,C) in H.items():
     m=np.abs(T).max();p=np.round(T/m*32767).astype('<i2').tobytes();cc=np.clip(C.mean(1),0,1);cc=np.where(cc<=.0031308,cc*12.92,1.055*cc**(1/2.4)-.055);out[k]={'n':len(T),'m':round(float(m),4),'p':base64.b64encode(p).decode(),'c':base64.b64encode(np.round(cc*255).astype('u1').tobytes()).decode()};print(k,len(T),np.round(T.reshape(-1,3).min(0),2),np.round(T.reshape(-1,3).max(0),2))

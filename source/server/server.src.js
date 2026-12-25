@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Bowl, pack, ballot } from '../src/bowl.js';
 
-const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 10, ROADS = 7; /* courses 0 to 6 are the seven levels, then the short race roads */
+const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 11, ROADS = 8; /* courses 0 to 7 are the eight levels, then the short race roads */
 const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
 const server = http.createServer((q, r) => {
   const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size })); return; }
@@ -38,7 +38,8 @@ function leave(w) {
   if (R.state === 'wait') { if (live(R).length < 2) R.left = 0; tell(R); return; } all(R, { t: 'gone', i }); if (R.state === 'end') return; if (R.B) { const t = R.B.tops[i]; if (t && !t.out) R.B.lose(t, 'spent'); } if (R.state === 'load') ready(R); else if (R.mode === 'race') raceOver(R); if (live(R).length < 2 && R.state !== 'end' && R.mode === 'bowl') end(R, [live(R)[0] ? R.p.indexOf(live(R)[0]) : 0]);
 }
 function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); const { pick, tied } = ballot(R.p.map(p => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R.mode === 'bowl'; R.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick; R.arena = !bowl ? 0 : pick < 0 ? deal() : pick; R.p.forEach((p, i) => { p.ready = false; send(p, { t: 'start', mode: R.mode, you: i, p: R.p.map(q => q.ch), c: R.p.map(q => q.col), h: R.p.map(q => q.hat), seed: R.seed, course: R.course, arena: R.arena, tie: tied.length > 1 ? tied : 0 }); }); }
-function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.wait > 0) return; R.state = 'play'; R.t = 0; R.cd = 3.6; if (R.mode === 'bowl') { R.B = new Bowl(R.p.map(p => p ? p.ch : 'c'), R.seed, false, R.arena); R.in = R.p.map(() => ({ x: 0, y: 0, tap: false })); R.acc = 0; R.n = 0; R.p.forEach((p, i) => { if (!p) R.B.lose(R.B.tops[i], 'spent'); }); } all(R, { t: 'go', cd: R.cd }); }
+const OPEN = [0, 17.355, 18.266, 21.078, 23.889]; // the marble run has an opening of its own, as long as there are players to walk on (.6 - plan(n).t0 in marble.js)
+function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.wait > 0) return; R.state = 'play'; R.t = 0; R.cd = R.mode === 'race' && R.course === 7 ? OPEN[Math.max(1, live(R).length)] : 3.6; R.off = R.cd - .6; if (R.mode === 'bowl') { R.B = new Bowl(R.p.map(p => p ? p.ch : 'c'), R.seed, false, R.arena); R.in = R.p.map(() => ({ x: 0, y: 0, tap: false })); R.acc = 0; R.n = 0; R.p.forEach((p, i) => { if (!p) R.B.lose(R.B.tops[i], 'spent'); }); } all(R, { t: 'go', cd: R.cd }); }
 function end(R, order, times) { if (R.state === 'end') return; R.state = 'end'; all(R, { t: 'end', order, times: times || null, wins: R.B ? R.B.wins : null }); for (const p of live(R)) p.room = null; rooms.delete(R); }
 function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + (R.course < ROADS ? 40 : 20)) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
 
@@ -54,7 +55,7 @@ wss.on('connection', w => {
     else if (m.t === 'ready') { w.ready = true; ready(R); }
     else if (m.t === 's' && R.mode === 'race' && R.state === 'play') { if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return; w.at = m.s[18]; all(R, { t: 's', i, s: m.s }, w); }
     else if (m.t === 'x' && R.mode === 'race' && R.state === 'play') { if (num(m.m)) all(R, { t: 'x', i, m: m.m | 0 }, w); else if (num(m.o)) all(R, { t: 'x', i, o: m.o | 0 }, w); }
-    else if (m.t === 'fin' && R.mode === 'race' && R.state === 'play') { if (R.done.some(d => d.i === i) || R.t < 15) return; R.done.push({ i, t: Math.round(Math.max(0, R.t - 3) * 100) / 100 }); all(R, { t: 'fin', i, time: R.done.at(-1).t, place: R.done.length }); raceOver(R); }
+    else if (m.t === 'fin' && R.mode === 'race' && R.state === 'play') { if (R.done.some(d => d.i === i) || R.t < 15) return; R.done.push({ i, t: Math.round(Math.max(0, R.t - R.off) * 100) / 100 }); all(R, { t: 'fin', i, time: R.done.at(-1).t, place: R.done.length }); raceOver(R); }
     else if (m.t === 'i' && R.B) { const q = R.in[i]; if (num(m.x) && num(m.y)) { q.x = Math.max(-3, Math.min(3, q.x + m.x)); q.y = Math.max(-3, Math.min(3, q.y + m.y)); } if (m.tap) q.tap = true; }
   });
 });

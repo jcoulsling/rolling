@@ -15,7 +15,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.
 
-Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Two players on one screen vote the same way. Races can be run on all seven levels or on three shorter race roads. In a race no part of a level needs one certain colour, and on one screen each player gets a lift of their own. If the only open lobby is for the other game, you join that one, so nobody waits alone.
+Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Two players on one screen vote the same way. Races can be run on all eight levels or on three shorter race roads. In a race no part of a level needs one certain colour, and on one screen each player gets a lift of their own. If the only open lobby is for the other game, you join that one, so nobody waits alone.
 
 ## Controls
 
@@ -31,6 +31,8 @@ In Spin Battle the keys push straight up, down, left and right on the screen.
 Spin Battle has five arenas, shuffled each match: Dust Bowl, Hotpot, Pinball, Dawson City and Rooftop 22. Everyone picks a colour, and no two players in a game get the same one.
 
 The seventh stage is Dawson City, Yukon: off the Midnight Dome, down the Klondike, through Dredge No. 4, along King Street and over the river on the George Black ferry, or across the backs of the salmon. Every stage is open from the start in Free Play.
+
+The eighth stage is Marble Run: three laps of a real marble run, measured piece by piece from a video and built at the size of a town. The screw lifts you, the loop drops you on a splitter that sends you the other way on every lap, and glass marbles roll round with you. Get hit from behind and you are smushed; get hit from the side and you are knocked away. During the opening, tap to dance.
 
 Every stage has other ways round. Pink arrow roads peel off the street and run along a wall, or right over the top so you ride upside down above the main road. Jump into a wall with pink arrows and it kicks you to the next one, up to a sky road. The orange grip power lets you run on tiled walls and hop along them; tap again in the air to let go. Some tongue swings go off at an angle, and some whip you round a tower and out in a new direction. Missing a side road drops you back on the main one.
 

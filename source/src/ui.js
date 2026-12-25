@@ -66,7 +66,7 @@ export const icon = (k, c) => wrap(P[k], c);
 // ---------- per power paint: d = deep field behind it, o = what sits on top of the full colour
 export const PAINT = { 8: ['#806000', '#0b2126'], 1: ['#8c1f16', '#fff'], 2: ['#92480c', '#0b2126'], 3: ['#465563', '#0b2126'], 9: ['#8f2457', '#0b2126'], up: ['#7d3c06', '#0b2126'], down: ['#0d5a80', '#0b2126'], tongue: ['#a01f3c', '#fff'], 4: ['#0e6136', '#0b2126'], 5: ['#0c4f8a', '#fff'], 6: ['#37349a', '#fff'], 7: ['#64248c', '#fff'], 11: ['#92480c', '#0b2126'], 12: ['#8f2457', '#fff'], 13: ['#0d5a80', '#0b2126'] };
 // each stage is a line
-export const LINE = ['#f0522f', '#f0a01e', '#17a267', '#e2467a', '#2f86d6', '#9a5ae8', '#d9a11e'], ELINE = '#17a2a8';
+export const LINE = ['#f0522f', '#f0a01e', '#17a267', '#e2467a', '#2f86d6', '#9a5ae8', '#d9a11e', '#19a7d8'], ELINE = '#17a2a8';
 
 // ---------- the road's real shape, start to finish: distance across, height up
 const prof = {};

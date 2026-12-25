@@ -483,8 +483,8 @@ function pack(B, full) {
 var PORT = process.env.PORT || 3e3;
 var MAX = 4;
 var WAIT = +(process.env.LOBBY_SECONDS || 45);
-var COURSES = 10;
-var ROADS = 7;
+var COURSES = 11;
+var ROADS = 8;
 var dir = path.dirname(fileURLToPath(import.meta.url));
 var html = fs.readFileSync(path.join(dir, "index.html"));
 var gz = zlib.gzipSync(html, { level: 6 });
@@ -628,11 +628,13 @@ function start(R2) {
     send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), seed: R2.seed, course: R2.course, arena: R2.arena, tie: tied.length > 1 ? tied : 0 });
   });
 }
+var OPEN = [0, 17.355, 18.266, 21.078, 23.889];
 function ready(R2) {
   if (R2.state !== "load" || !live(R2).every((p) => p.ready) && R2.wait > 0) return;
   R2.state = "play";
   R2.t = 0;
-  R2.cd = 3.6;
+  R2.cd = R2.mode === "race" && R2.course === 7 ? OPEN[Math.max(1, live(R2).length)] : 3.6;
+  R2.off = R2.cd - 0.6;
   if (R2.mode === "bowl") {
     R2.B = new Bowl(R2.p.map((p) => p ? p.ch : "c"), R2.seed, false, R2.arena);
     R2.in = R2.p.map(() => ({ x: 0, y: 0, tap: false }));
@@ -713,7 +715,7 @@ wss.on("connection", (w) => {
       else if (num(m.o)) all(R2, { t: "x", i, o: m.o | 0 }, w);
     } else if (m.t === "fin" && R2.mode === "race" && R2.state === "play") {
       if (R2.done.some((d) => d.i === i) || R2.t < 15) return;
-      R2.done.push({ i, t: Math.round(Math.max(0, R2.t - 3) * 100) / 100 });
+      R2.done.push({ i, t: Math.round(Math.max(0, R2.t - R2.off) * 100) / 100 });
       all(R2, { t: "fin", i, time: R2.done.at(-1).t, place: R2.done.length });
       raceOver(R2);
     } else if (m.t === "i" && R2.B) {
