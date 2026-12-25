@@ -126,18 +126,18 @@ export const STAGES = [
     },
   },
   {
-    id: 'dawson', name: 'Dawson City', zh: '道森市', place: 'Midnight Dome to the Top of the World', orbs: [5, 9], par: 195, theme: 'klondike',
+    id: 'dawson', name: 'Dawson City', zh: '道森市', place: 'Midnight Dome to the Top of the World', orbs: [5, 9], par: 200, theme: 'klondike',
     fact: 'Dawson has no bridge over the Yukon River. In summer the George Black ferry takes you across for free.',
-    tip: 'Gold nuggets count as chillies here. Bubble floats on the river',
+    tip: 'Gold nuggets count as chillies here. Salmon are bouncy',
     make(t) {
-      t.sg = '+++-+-+--+--+-+-++-+-+--+-++++++++++++++'; t.names = ['MIDNIGHT DOME', 'DOME ROAD', 'CROCUS BLUFF', 'KLONDIKE RIVER', 'BONANZA CREEK', 'KING STREET', 'FRONT STREET', 'WEST DAWSON', 'TOP OF THE WORLD HWY']; t.town = []; const to = (y, sl, o) => t.rise(y - t.P.y, sl, o);
+      t.sg = '+++-+-+--+--+-+-++-+-+--+-++++++++++++++'; t.names = ['MIDNIGHT DOME', 'DOME ROAD', 'CROCUS BLUFF', 'KLONDIKE RIVER', 'BONANZA CREEK', 'KING STREET', 'FRONT STREET', 'WEST DAWSON', 'TOP OF THE WORLD HWY']; t.town = []; const blue = [], to = (y, sl, o) => t.rise(y - t.P.y, sl, o);
       t.P.set(0, 150, 0); t.w = 13; t.rail = true; t.start(); t.go(6).cp(); t.go(20).chil(5); t.rail = false; t.w = 11.5;
       // off the top of the Dome and down the switchbacks
       t.drop(14, 32).chil(6); t.rise(7, 26); t.drop(18, 32, { turn: 150 }).chil(7, { step: 5 }); t.rise(6, 22); t.drop(14, 30, { turn: -150 }).chil(6, { step: 5 }); lantern(t, 16, -3, 1.4); t.go(10).cp();
       t.go(6); t.drop(24, 42).chil(8); t.loop(8.5, { side: 1 }).chil(8, { off: 8, step: 5 }); t.rise(9, 26).deco('sign', { text: 'CROCUS BLUFF', side: 1 }); t.go(10); t.hook(34, 4); t.go(16).chil(4).cp();
       t.go(8); t.launch(32, 14, 2); t.go(12); to(62, 40).chil(8); t.turn(-300, 21, { slope: -10, hold: 1, bank: 8 }).chil(14, { step: 6 }); lantern(t, 44, 3, 1.4); t.go(12).cp();
       // the Klondike, running high
-      t.go(24).shrine(BLUE, 1, 9); to(24, 38).chil(6); t.go(8); { const w0 = t.w, a = t.L.length, W = { surf: BLUE, rail: false, bank: 0, q: 1.4 }; t.w = 18; for (let k = 0; k < 3; k++) { t.rise(3.2, 18, W); t.rise(-3.2, 18, W); if (k < 2) t.crate(12, k ? 5 : -5, { kind: 'buoy', smash: false }); } t.chil(14, { wave: 6, step: 6 }); t.turn(60, 44, W); t.need(BLUE, a - 60, t.L.length, a); t.w = w0; } t.go(8);
+      t.go(24).shrine(BLUE, 1, 9); to(24, 38).chil(6); t.go(8); { const w0 = t.w, a = t.L.length, W = { surf: BLUE, rail: false, bank: 0, q: 1.4 }; t.w = 18; for (let k = 0; k < 3; k++) { t.rise(3.2, 18, W); t.rise(-3.2, 18, W); if (k < 2) t.crate(12, k ? 5 : -5, { kind: 'buoy', smash: false }); } t.chil(14, { wave: 6, step: 6 }); t.turn(60, 44, W); t.need(BLUE, a - 60, t.L.length, a); t.w = w0; for (let i = a + 8; i < t.L.length - 4; i += 11) blue.push(t.L[i]); } t.go(8);
       // up Bonanza Creek over the tailings, and through the dredge
       to(42, 26).chil(5).deco('sign', { text: 'BONANZA CREEK', side: -1 }); t.go(10).cp(); t.camel([8, 6], 28).chil(9); t.go(24).shrine(METAL, 1, 8); t.rise(6, 24); t.go(14).brick(4); t.go(6); t.drop(8, 28); t.go(16).deco('dredge'); t.go(54).chil(15); lantern(t, 26, 0, 5.5); t.rise(5, 22); t.go(5);
       t.launch(38, 6, 2.2); t.go(14).chil(4);
@@ -145,9 +145,9 @@ export const STAGES = [
       { const a = t.L.length; t.cp(); t.rise(5, 18); t.drop(5, 18).chil(6); t.go(24).shrine(GIANT, -1, 10); const b = t.L.length; t.go(12); t.rise(5, 19); t.drop(6, 19); t.rise(5, 19); t.drop(5, 19); t.go(6).chil(14, { wave: 3.4, step: 5 }); t.taxis(b, 3, -10); t.go(8); t.town.push([a, t.L.length]); } lantern(t, 60, 0, 6);
       t.rise(8, 26, { turn: 80 }).chil(5); { const a = t.L.length; t.go(12).cp(); t.go(6); t.town.push([a, t.L.length]); } t.deco('keno', { side: 1 }); t.go(4); to(24.4, 34).chil(6); t.go(8);
       // the ferry
-      t.ride({ x: 0, y: 0, z: 92 }, { kind: 'ferry', sp: 17, hw: 5, hz: 6 }); t.go(10).cp();
+      t.deco('sign', { text: 'FERRY', side: -1 }); { const a = t.P.clone(), F = t.frame(), wy = Math.min(...t.L.filter(s => s.surf === BLUE).map(s => s.p.y)) - 1.3, y = wy + .5, rows = []; t.ride({ x: 0, y: 0, z: 92 }, { kind: 'ferry', sp: 17, hw: 5, hz: 6, far: 1 }); const fer = t.movers[t.movers.length - 1]; for (let k = 0; k < 10; k++) rows.push({ p: a.clone().addScaledVector(F.T, 5.5 + k * 10), R: F.R }); const D = a.clone().addScaledVector(F.T, 111); D.y -= .38; t.mover({ kind: 'dock', boxes: [{ o: new V3(), h: new V3(21, .35, 6.4) }, ...[-1, 1].map(s => ({ o: new V3(s * 14.2, 1, 6), h: new V3(6.8, .9, .25) })), ...[-1, 1].map(s => ({ o: new V3(s * 20.9, 1, .4), h: new V3(.2, .9, 6) }))], half: new V3(21, .35, 6.4), pos: D, quat: t.quatOf(F) }); t.shores = [{ p: a.clone().addScaledVector(F.T, 109.5), R: F.R.clone(), w: 18 }, { m: fer, R: F.R.clone() }]; t.salY = y; t.wy = wy; t.salmon(rows, { y, ferry: fer, span: 63, n: 7 }); for (let k = 0; k < 9; k++) t.items.push({ kind: k === 4 ? 'lantern' : 'chil', p: a.clone().addScaledVector(F.T, 10.5 + k * 10).addScaledVector(F.R, Math.sin(k * 1.1) * 7).setY(y + 3.6), chunk: t.chunk, got: false }); t.salmon(blue.map(s => ({ p: s.p, R: s.R })), { y, span: 40, n: 3 }); } t.go(16); t.rise(7, 20); t.go(6).cp();
       // and the long climb out the other side
-      t.rise(20, 28, { turn: 120 }).chil(8, { step: 5 }); t.go(10); t.swings(2, 8); t.go(18).chil(4); lantern(t, 34, 0, 9); t.drop(12, 34); t.cork(48).chil(9, { step: 5 }); t.rise(18, 28, { turn: -100 }).chil(6, { step: 5 }); t.go(8).cp();
+      t.rise(28, 28, { turn: 120 }).chil(8, { step: 5 }); t.go(10); t.swings(2, 8); t.go(18).chil(4); lantern(t, 34, 0, 9); t.drop(12, 34); t.cork(48).chil(9, { step: 5 }); t.rise(18, 28, { turn: -100 }).chil(6, { step: 5 }); t.go(8).cp();
       t.go(8); t.drop(30, 46).chil(8); t.loop(9.5, { side: -1 }).chil(8, { off: 8, step: 6 }); t.immel(6.5, 1); t.drop(14, 34, { turn: -60 }); t.camel([10, 7], 30).chil(8); t.rise(16, 28); t.go(12); t.finish();
     },
   },
