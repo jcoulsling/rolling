@@ -549,14 +549,14 @@ export class Sim {
   // on the rope round a tower: the angle runs, the rope pulls him in to its length and he dips and climbs on the way
   whip(z, dt) { const q = z.h.round, TAU = Math.PI * 2; z.sp = Math.min(30, z.sp + 16 * dt); z.r += (q.r - z.r) * Math.min(1, dt * 3.2); const left = (((z.a - q.a1) * q.sg) % TAU + TAU) % TAU; if (z.left0 === undefined) z.left0 = left > TAU - 1 ? 0 : left; const u = z.left0 ? 1 - Math.min(1, left / z.left0) : 1; if (z.rel && left > 1.1) z.rel = false; if (!z.left0 || left > z.left0 + .4 || left < z.sp / z.r * dt * 1.5 || (z.rel && z.t > .15) || z.t > 4) { this.tet = null; _d.subVectors(z.h.land, this.p); this.ballistic(z.h.land, cl(Math.hypot(_d.x, _d.z) / 26, .5, 1.1)); this.emit('fling'); return; }
     z.a -= q.sg * z.sp / z.r * dt; const y = q.y0 + (q.y1 - q.y0) * u - Math.sin(u * Math.PI) * 3.4; z.vy += ((y - this.p.y) * 26 - z.vy * 8) * dt; _a.set(q.x + Math.sin(z.a) * z.r, this.p.y + z.vy * dt, q.z + Math.cos(z.a) * z.r); this.v.subVectors(_a, this.p).divideScalar(dt); if (this.v.length() > 60) this.v.setLength(60); }
-  // Fast into a bend: if he is about to run wide, his path is bent a little the way the road goes. It turns him and never pushes him, does nothing on a straight or when he is slow, and gives way when he is being swiped the other way.
+  // Fast into a bend: if he is about to run wide, his path is bent a very little the way the road goes (Sim.aid: 0 is no help, 1 is what it was before Dec 26). It turns him and never pushes him, does nothing on a straight or when he is slow, and gives way when he is being swiped the other way.
   assist(dt, s, L, gnd, stuck) {
     this.help = 0; const sp = this.v.length(); if (this.noAssist || !gnd || stuck || this.tet || this.tumT > 0 || sp < 19 || s.prof === 'pipe' || (this.puff && !this.big)) return;
     const n = Math.round(sp * .62), q = L[Math.min(L.length - 1, this.idx + n)]; for (let k = 0; k <= n; k += 3) { const r = L[Math.min(L.length - 1, this.idx + k)]; if (r.air || r.stick) return; }
     const bend = Math.atan2(_a.crossVectors(s.T, q.T).y, s.T.x * q.T.x + s.T.z * q.T.z); if (Math.abs(bend) < .1) return; const sg = Math.sign(bend); /* + is a left-hand bend */
-    _a.copy(this.p).addScaledVector(this.v, n / sp).sub(q.p); const wide = _a.dot(q.R) * sg, over = wide - (q.w / 2 - 1.4); if (over <= 0) return; /* where he would be when he gets there, measured towards the outside */
+    _a.copy(this.p).addScaledVector(this.v, n / sp).sub(q.p); const wide = _a.dot(q.R) * sg, over = wide - (q.w / 2 - .4); if (over <= 0) return; /* where he would be when he gets there, measured towards the outside */
     if (this.t - (this.outT || -9) < .9 && this.outS === -sg) return;
-    const k = cl((sp - 18) / 8, 0, 1) * cl(over / 3, 0, 1), an = Math.min(.55, Math.abs(bend) * sp / n * .36) * k * dt * sg; this.help = k; this.v.applyAxisAngle(this.up, an); if (this.hd) this.hd.applyAxisAngle(this.up, an);
+    const k = cl((sp - 18) / 8, 0, 1) * cl(over / 3, 0, 1), an = Math.min(.55, Math.abs(bend) * sp / n * .36) * Sim.aid * k * dt * sg; this.help = k; this.v.applyAxisAngle(this.up, an); if (this.hd) this.hd.applyAxisAngle(this.up, an);
   }
   // Which way is forward. Normally the way the road goes. On the outside of a loop, or falling off the inside, the road under him points the wrong way,
   // so there it is the way the loop leads out. And if he really is travelling backwards for a while, forward is the way he is going.
@@ -732,3 +732,4 @@ function baseBot(sim, mem) {
 }
 
 export { chamBot as bot };
+Sim.aid = .35;
