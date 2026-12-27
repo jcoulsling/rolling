@@ -336,3 +336,5 @@ html[data-big] .tri button{padding:0 .5rem}
 #face{box-shadow:inset 0 0 0 5px #fff,0 0 0 2px rgba(8,24,28,.75)}
 #plgo{position:absolute;left:calc(1.4rem + var(--sal));right:calc(1.4rem + var(--sar));bottom:calc(1.2rem + var(--sab));width:auto;max-width:26rem;margin:0 auto;text-shadow:none}#plgo,#plgo .sg{text-align:left}#plh{bottom:calc(7.3rem + var(--sab))}
 @media (orientation:landscape) and (max-height:560px){#plgo{left:auto;right:calc(1.4rem + var(--sar));width:13rem;bottom:12%}#plh{bottom:46%}}
+#phow h3{margin:0 0 .2rem;font:900 1.4rem/1 var(--big)}#pipe ul{list-style:none;margin:0;padding:0}#pipe li{display:flex;align-items:center;gap:.6rem;margin:.35rem 0}#pipe li .i{width:1.3rem;height:1.3rem;opacity:.7}#pipe li.done{color:var(--gold)}#pipe li.done .i{opacity:1}#pgl{margin:.4rem 0}#pgl .paid{display:flex;gap:.4rem;align-items:center;margin:.3rem 0;color:var(--gold);font-weight:700}#pgl .paid .i{width:1.3rem;height:1.3rem}#pipe.street #pwear [data-w="da"]{display:none}
+@media (orientation:landscape){#phow{left:auto;right:calc(.8rem + var(--sar));transform:none;top:28%;font-size:1rem}#phow p,#pipe #phow li{margin:.25rem 0}}
