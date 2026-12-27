@@ -3,7 +3,7 @@ const lan = (t, back, lat = 0, up = 1.5) => t.item('lantern', back, lat, up), P 
 // the long wide road a boss chases over: room to dodge, gentle bends, nothing else in the way
 const bossRoad = (w, a) => t => { t.go(30, { w }).chil(6); for (let k = 0; k < 5; k++) { const s = k % 2 ? -1 : 1; t.turn(a * s, 60, { w }).chil(6, { wave: 3 }); t.go(50, { w }); lan(t, 20, s * 3); k % 2 ? t.drop(9, 40, { w }) : t.rise(7, 34, { w }); t.go(36, { w }).cp(); } t.go(60, { w }).chil(8, { wave: 3 }); t.turn(-a, 60, { w }); t.go(50, { w }); };
 export const SETS3 = [
-  { k: 'f', name: 'Yangtze Gorge', theme: 'gorge', pic: 3, lvl: .3, gap: 52, L: [
+  { k: 'f', tune: 'tea', name: 'Yangtze Gorge', theme: 'gorge', pic: 3, lvl: .3, gap: 52, L: [
     ['River Road', t => { t.go(12).chil(5); t.turn(70, 30); t.go(14).turn(-70, 30); t.go(10).cp(); t.rise(8, 26); t.go(8); t.jump(8, -2); t.go(20).chil(5); lan(t, 6, 2.5); t.drop(16, 36, { turn: 60 }); t.go(24); }],
     ['Cliff Path', t => { t.go(10, { w: 7.5 }); t.turn(100, 22, { w: 7.5 }).chil(6); t.turn(-100, 22, { w: 7.5 }); t.go(8, { w: 7 }).cp(); t.turn(130, 20, { w: 7.5, slope: -5 }).chil(8); lan(t, 12, -2); t.go(28, { w: 6.5 }).chil(6, { wave: 1 }); t.turn(-70, 24, { w: 7.5 }); t.go(22); }],
     ['Three Gorges', t => { t.sail(200, 34); t.cp(); for (let k = 0; k < 3; k++) { t.drop(10, 28).chil(4); t.go(10); t.jump(8 + k, -2); t.go(18); if (k < 2) t.turn(k ? -80 : 80, 26).cp(); } lan(t, 8); t.go(18); }],
@@ -13,7 +13,7 @@ export const SETS3 = [
     ['Rapids', t => { t.camel([7, 8], 24); t.turn(80, 28, { slope: -5 }); t.camel([8, 9, 7], 24).chil(12); t.go(10).cp(); t.turn(-110, 28, { slope: -5 }).chil(8); t.drop(14, 30); t.launch(34, 4, 2); t.go(16); lan(t, 4); t.go(20); }],
     ['The Gorge Dragon', bossRoad(12, 50)],
   ] },
-  { k: 'g', name: 'Yukon Winter', theme: 'snow', pic: 5, lvl: .3, gap: 52, L: [
+  { k: 'g', tune: 'dawson', name: 'Yukon Winter', theme: 'snow', pic: 5, lvl: .3, gap: 52, L: [
     ['First Snow', t => { t.rise(-10, 28).chil(5); t.go(16); t.turn(80, 28); t.camel([6, 6], 24); t.go(8).cp(); t.go(14); t.jump(8, -2); t.go(20).chil(5); lan(t, 6); t.drop(14, 34, { turn: -60 }); t.go(24); }],
     ['Sled Run', t => { t.go(6); t.drop(30, 40, { ...P, turn: 140, q: 1.6 }).chil(10, { step: 5, wave: 2 }); lan(t, 20, 0, 1.4); t.go(8, P); t.go(12).cp(); t.drop(24, 40, { ...P, turn: -160, q: 1.6 }).chil(10, { step: 5, wave: 2 }); t.go(8, P); t.go(24); }],
     ['Ice Bridge', t => { t.go(12); t.go(34, { w: 6, rail: false }).chil(7); t.turn(60, 30, { w: 7.5 }); t.go(16).cp(); t.go(28, { w: 5.5, rail: false }).chil(6); lan(t, 10); t.turn(-90, 28, { w: 8 }); t.go(10).cp(); t.go(30, { w: 5, rail: false }); t.rise(6, 24); t.go(22); }],
@@ -23,7 +23,7 @@ export const SETS3 = [
     ['The Pass', t => { t.rise(8, 28); t.turn(100, 24, { slope: 4 }).chil(6); t.rise(7, 24); t.go(10).cp(); t.turn(-200, 22, { slope: -6, bank: 8 }).chil(10, { step: 6 }); t.go(8); t.seesaw(18); t.go(12).cp(); t.drop(20, 40).chil(8); lan(t, 8); t.jump(9, -2); t.go(26); }],
     ['The Ice Dragon', bossRoad(11.5, 60)],
   ] },
-  { k: 'h', name: 'Under the Yukon', theme: 'deep', pic: 4, lvl: .35, gap: 52, L: [
+  { k: 'h', tune: 'fog', name: 'Under the Yukon', theme: 'deep', pic: 4, lvl: .35, gap: 52, L: [
     ['Going Down', t => { t.sail(220, 40); t.cp(); t.drop(18, 40).chil(8); t.turn(90, 28); t.go(14).cp(); t.go(8); t.drop(12, 30, { turn: -90 }).chil(6); t.camel([6, 7], 24); lan(t, 12, 0, 2); t.go(24); }],
     ['Gravel Bends', t => { t.go(10); for (let k = 0; k < 5; k++) t.turn(k % 2 ? -90 : 90, 22, { w: 8.5 }).chil(4); t.go(10).cp(); lan(t, 4, 2); t.turn(130, 20, { w: 8 }); t.turn(-130, 20, { w: 8 }); t.go(24); }],
     ['Old Sternwheeler', t => { t.go(20).crate(10, -2.6).crate(4, 0).crate(10, 2.6); t.go(12).chil(5); t.turn(80, 26); t.go(10).cp(); t.go(24).crate(12, -2).crate(4, 2); t.mahjong(6, { trig: 34 }); t.go(14); lan(t, 4); t.go(20).crate(8, -2).crate(3, 2.4); t.drop(12, 30); t.go(24); }],
@@ -31,7 +31,7 @@ export const SETS3 = [
     ['Currents', t => { t.go(10); t.launch(30, 8, 2.1); t.go(14).cp(); t.turn(70, 26); t.go(10); t.launch(34, 4, 2); t.go(14).chil(5); t.turn(-80, 26); t.go(8).cp(); t.launch(36, 10, 2.2); lan(t, 2); t.go(16); t.jump(9, -3); t.go(24); }],
     ['Log Jam', t => { t.go(8); t.cork(40); t.go(12).chil(4); t.turn(90, 28); t.go(14).cp(); t.go(8); t.loop(8, { side: -1 }); t.go(16).chil(5); lan(t, 6); t.drop(14, 34); t.go(8).cp(); t.cork(40); t.go(24); }],
     ['Deep Channel', t => { t.drop(20, 36).chil(8); t.go(28, { w: 6.5 }); t.turn(70, 28, { w: 7 }); t.go(20).swing(6, { sp: 1.5 }); t.go(8).cp(); t.go(20).spinner(6, 1.3, { len: 3 }); lan(t, 2); t.drop(16, 34, { turn: 80 }).chil(6); t.go(26, { w: 8 }).chil(6); t.go(8).cp(); t.rise(9, 30); t.go(24); }],
-    ['The Giant Trout', bossRoad(12.5, 70)],
+    ['The King Salmon', bossRoad(12.5, 70)],
   ] },
 ];
 // every one of these has a second half, a different one for each stage of a place

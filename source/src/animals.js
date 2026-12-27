@@ -24,7 +24,7 @@ function material(k, x) {
   const bird = KIND[k].bird, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: k === 'crow' ? .42 : bird ? .62 : .88, metalness: 0 }); m.onBeforeCompile = s => { Object.assign(s.uniforms, FOGU, { uBn: { value: x } }); s.vertexShader = SK + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 sP=position, objectNormal=normal; vFu=position; skin(sP,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=sP;');
     s.fragmentShader = 'varying vec3 vFu; float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n { vec3 q=vFu*${(bird ? 3.2 : k === 'cat' || k === 'hare' ? 2.6 : 1).toFixed(1)}; float u=n3(q*vec3(95.,60.,26.))*.6+n3(q*vec3(40.,24.,11.)+7.)*.4; diffuseColor.rgb*=.70+.62*u; }`); }; m.customProgramCacheKey = () => 'animal' + (bird ? 'b' : k === 'cat' || k === 'hare' ? 's' : 'l'); return m;
 }
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), a = new V(), b = new V(), fw = new V(), cl = (x, l, h) => Math.min(h, Math.max(l, x));
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), a = new V(), b = new V(), fw = new V(), fw2 = new V(), cl = (x, l, h) => Math.min(h, Math.max(l, x));
 export class Zoo {
   constructor(root, seed = 7) { this.root = root; this.r = rng(seed); this.all = []; this.mesh = {}; }
   need(k) { // the drawing side of one kind
@@ -36,6 +36,7 @@ export class Zoo {
   go(q, R, away) { for (let i = 0; i < 9; i++) { let x, z; if (away && i < 6) { const an = Math.atan2(q.p.z - away.z, q.p.x - away.x) + (this.r() - .5) * (1 + i * .5); x = q.p.x + Math.cos(an) * R; z = q.p.z + Math.sin(an) * R; } else { const an = this.r() * 6.28, d = R * Math.sqrt(this.r()); x = q.hx + Math.cos(an) * d; z = q.hz + Math.sin(an) * d; } if (q.box) { const o = q.box, u = x - o.x, w = z - o.z, X = cl(u * o.c - w * o.s, -o.hx + 1, o.hx - 1), Z = cl(u * o.s + w * o.c, -o.hz + Math.min(1, o.hz * .5), o.hz - Math.min(1, o.hz * .5)); x = o.x + X * o.c + Z * o.s; z = o.z - X * o.s + Z * o.c; } let ok = true; for (let u = .25; u < 1.01 && ok; u += .25) ok = q.ok(q.p.x + (x - q.p.x) * u, q.p.z + (z - q.p.z) * u); if (ok && Math.hypot(x - q.p.x, z - q.p.z) > 1) { q.tx = x; q.tz = z; return true; } } return false; }
   step(q, dt, who, wd) {
     if (q.mv) { const m = q.mv; q.p.copy(m.pos); q.h = m.h; q.tilt = m.pitch; q.ph += dt * (m.pitch ? 2.4 : 1.3); q.act = q.old = 'Swim'; return; }
+    if (q.boss) { const o = q.boss; q.hide = o.visible ? 0 : 1; q.p.copy(o.position); fw2.set(0, 0, 1).applyQuaternion(o.quaternion); q.h = Math.atan2(fw2.x, fw2.z); q.s = o.scale.x; q.tilt = Math.asin(cl(fw2.y, -1, 1)); fw2.set(1, 0, 0).applyQuaternion(o.quaternion); q.roll = Math.asin(cl(fw2.y, -1, 1)); q.ph += dt * (o.userData.rate || 1.6); q.oph = q.ph; q.mix = 0; return; }
     if (q.fly) { q.p.copy(q.fly.p); q.h = q.fly.h; q.ph += dt; q.oph += dt; q.mix = 0; q.roll = 0; return; }
     if (q.ob) { this.stand(q, dt); return; } if (q.dv) { this.driven(q, dt); return; } if (q.pk) { this.pack(q, dt, wd); return; } if (q.bv) { this.beaver(q, dt, who, wd); return; }
     const K = q.K, d = A[q.k].k, r = this.r; q.mix = Math.max(0, q.mix - dt * 4.5);
@@ -105,6 +106,16 @@ export function yukonZoo(zoo, tr, wy) {
   for (const c of tr.cps) { const s = L[c.i], w = s.w / 2; for (let k = 0; k < 2 + (r() < .4); k++) { const u = (k - .8) * w * .75 + r(), Y0 = s.p.y + 7.8; zoo.add('crow', { x: s.p.x + s.R.x * u, z: s.p.z + s.R.z * u, R: 1, y: () => Y0, perch: 1, box: null, chunk: undefined }); } }
   for (let i = 90; i < N; i += 430) { const s = L[i], Y = airy(tr, s.p.x + s.R.x * 14, s.p.z + s.R.z * 14, 18, s.p.y + 12); for (let k = 0; k < 4; k++) { const q = zoo.add('crow', { x: s.p.x + s.R.x * 14, z: s.p.z + s.R.z * 14, R: 18, sky: Y }); q.rr = 16 + k * 1.7; } }
   const wet = L.filter(s => s.surf === 5 || s.ride); for (let i = 0; i < 10 && wet.length; i++) for (let t = 0; t < 30; t++) { const s = wet[Math.floor(r() * wet.length)], e = r() < .5 ? 1 : -1, d = s.w / 2 + 4 + r() * 16, x = s.p.x + s.R.x * d * e, z = s.p.z + s.R.z * d * e; if (y(x, z) > wy + .05) continue; zoo.add('duck', { x, z, R: 7, water: 1, y: () => wy, ok: (x, z) => y(x, z) < wy + .05 }); break; }
+}
+// The gorge, the winter and the river. tops: flat rocks beside the road {x, y, z}; gy: the ground
+export function natureZoo(zoo, tr, kind, gy, tops) {
+  const L = tr.lanes[0], r = zoo.r, calm = q => { q.K = { ...q.K, shy: 0 }; return q; }, pick = a => a[(r() * a.length) | 0];
+  // on the rocks he goes past
+  const who = kind === 'snow' ? ['fox', 'hare', 'wolf', 'crow', 'crow'] : ['dove', 'crow', 'dove']; if (kind !== 'deep') for (const t of tops) { const k = pick(who), n = k === 'dove' || k === 'crow' ? 2 + (r() < .5) : 1; for (let i = 0; i < n; i++) { const q = zoo.add(k, { x: t.x + (n > 1 ? (r() - .5) * 2 : 0), z: t.z + (n > 1 ? (r() - .5) * 2 : 0), R: 2, y: () => t.y, perch: 1 }); if (n === 1) { calm(q); q.h = Math.atan2(t.to.x - t.x, t.to.z - t.z); } } }
+  // birds going round over the road
+  if (kind !== 'deep') for (let i = 40; i < L.length; i += 170) { const s = L[i], e = r() < .5 ? 1 : -1, x = s.p.x + s.R.x * 12 * e, z = s.p.z + s.R.z * 12 * e, Y = airy(tr, x, z, 20, s.p.y + 9), k = kind === 'snow' ? 'crow' : 'dove'; for (let j = 0; j < 5; j++) { const q = zoo.add(k, { x, z, R: 20, sky: Y }); q.an = i + j * .16; q.rr = 18 + (j % 3) * 2.2; q.dy = (j * 7 % 5) * .7; q.sp = 8; } }
+  // and down on the ground, or on the water
+  for (let i = 20; i < L.length; i += kind === 'snow' ? 60 : 90) { const s = L[i], e = r() < .5 ? 1 : -1, d = s.w / 2 + 14 + r() * 16, x = s.p.x + s.R.x * d * e, z = s.p.z + s.R.z * d * e; if (kind === 'snow') { const k = pick(['caribou', 'caribou', 'moose', 'wolf', 'husky']), n = k === 'caribou' ? 5 : k === 'moose' ? 1 : 3; for (let j = 0; j < n; j++) zoo.add(k, { x: x + (r() - .5) * 14, z: z + (r() - .5) * 14, R: 13, y: () => gy }); } else if (kind === 'gorge') for (let j = 0; j < 2; j++) zoo.add('duck', { x: x + j * 2, z: z + j, R: 9, water: 1, y: () => gy - .5 }); }
 }
 // Chongqing: cats, dogs and pigeons on the rooftops you go past, and flocks over the streets
 export function cityZoo(zoo, tr, o = {}) {

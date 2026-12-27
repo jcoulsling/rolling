@@ -19,7 +19,7 @@ def mat(n):
   M[:3,:3]=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])*np.array(n.get('scale',[1,1,1]),float)
   M[:3,3]=n.get('translation',[0,0,0]);return M
 out={}
-for k,f,lay in [('dragon','eastern-dragon-base',6),('icedragon','crystal-dragon-base',6),('octopus','octopus-base',6),('shark','reef-shark-base',6),('manta','glowing-manta-ray-base',6),('spire','rock-spire-13819c',8),('crag','rock-outcrop-158ac3',8),('cpine','twisted-pine-on-a-525dc7',6),('falls','rock-cascade-waterfall-ce12ca',6),('spruce','snow-laden-spruce-36716e',6),('snowman','snowman-18c02d',6),('ctable','table-coral-193fa6',6),('cstag','staghorn-coral-422d23',6),('cpillar','pillar-coral-b6deba',6),('csoft','soft-coral-tree-450af0',6),('bommie','coral-bommie-772b22',6),('brain','brain-coral-head-7db21a',6),('pinnacle','coral-pinnacle-0d9756',6),('wreck','sunken-fishing-boat-061c70',6)]:
+for k,f,lay in [('spire','rock-spire-13819c',8),('crag','rock-outcrop-158ac3',8),('cpine','twisted-pine-on-a-525dc7',6),('falls','rock-cascade-waterfall-ce12ca',6),('spruce','snow-laden-spruce-36716e',6),('snowman','snowman-18c02d',6),('wreck','sunken-fishing-boat-061c70',6)]:
   J,B=load(f+'.glb');vs=[];cs=[]
   def walk(i,M):
     n=J['nodes'][i];M=M@mat(n)

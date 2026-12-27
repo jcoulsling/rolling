@@ -1,4 +1,4 @@
-# Packs the boss models of the other places into src/boss-data.js. python3 bosspack.py <folder with the glb files>
+# Packs the river bed, the cabins and boats, the trout and the mammoth into src/boss-data.js (bossrig.py, run next, turns the mammoth into one that walks). python3 bosspack.py <folder with the glb files>
 # Polyfork models, CC BY 4.0. The mammoth is from 3moji (3moji.org), CC BY-SA 4.0: https://github.com/jeremytoys/3moji (GLB/mammoth.glb, saved as 3m_mammoth.glb). The trout is "Trout" by Google (Poly), CC BY: https://github.com/xjamundx/fishesvr, folder trout, put into one google_trout.glb.
 # The river plants, logs and stones are in here too.
 import json,struct,sys,base64,io,os,numpy as np
@@ -28,7 +28,7 @@ def sheet(J,B,P,mi):
   im=J['images'][J['textures'][t['index']]['source']];v=J['bufferViews'][im['bufferView']];o=v.get('byteOffset',0)
   a=np.asarray(Image.open(io.BytesIO(bytes(B[0][o:o+v['byteLength']]))).convert('RGB')).astype(float)/255;u=acc(J,B,P['attributes']['TEXCOORD_0']);h,w=a.shape[:2]
   return a[np.clip(((u[:,1]%1)*h).astype(int),0,h-1),np.clip(((u[:,0]%1)*w).astype(int),0,w-1)]
-for k,f,lay in [('reddragon','red-fire-dragon-base',6),('hydra','nine-headed-hydra-base',6),('millipede','arthropleura-giant-millipede-7ade0b',6),('cobra','rearing-cobra-base',6),('pegasus','winged-horse-337975',6),('purpledragon','purple-flame-dragon-base',6),('mammoth','3m_mammoth',6),('trout','google_trout',6),('reeds','river-reed-cluster-cba87e',6),('sunklog','fallen-log-1685fb',6),('drift','driftwood-log-90340b',6),('hollow','hollow-log-329fd7',6),('reedbed','reed-bed-bbbefb',6),('stones','river-stone-cluster-0b55bc',8)]:
+for k,f,lay in [('mammoth','3m_mammoth',6),('trout','google_trout',6),('cabin','log-cabin-4fac3b',6),('woodpile','snow-capped-log-pile-8719e7',6),('snowfence','snow-fence-run-55a09a',6),('icefall','frozen-waterfall-5d1fc6',6),('sled','wooden-runner-sled-30bcc1',6),('barge','river-barge-9b9f3d',6),('rowboat','flat-river-boat-6bac37',6),('reeds','river-reed-cluster-cba87e',6),('sunklog','fallen-log-1685fb',6),('drift','driftwood-log-90340b',6),('hollow','hollow-log-329fd7',6),('reedbed','reed-bed-bbbefb',6),('stones','river-stone-cluster-0b55bc',8)]:
   J,B=load(f+'.glb');vs=[];cs=[]
   def walk(i,M):
     n=J['nodes'][i];M=M@mat(n)

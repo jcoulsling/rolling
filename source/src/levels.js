@@ -62,12 +62,12 @@ export const STAGES = [
       t.sg = '++--------+---+-+--+-+++-+++-+++++++++++'; t.P.set(0, 62, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(24).chil(4).shrine(ORANGE, 1, 7).deco('sign', { text: '轨道交通', side: 1, col: '#5dff9b' });
       // the beam is a coaster rail: tail on, up, over and down
       t.railway(0, b => { b.go(8); b.rise(9, 30); b.drop(14, 36); b.rise(8, 28, { turn: -40 }); b.go(6); }).chil(18, { up: 1.2, step: 4 }); t.go(16).cp();
-      t.rise(14, 28, { turn: -80 }).chil(6, { step: 5 }); t.drop(8, 30); t.rise(12, 26); t.go(8).spinner(3, 1.1); t.go(10); t.zig(1, 38, 5, 34); t.go(12).chil(4).cp(); t.go(6); t.zig(3, 34, 6); t.go(12).chil(4).cp();
+      t.rise(14, 28, { turn: -80 }).chil(6, { step: 5 }).deco('metro', { side: 1 }); t.drop(8, 30); t.rise(12, 26); t.go(8).spinner(3, 1.1); t.go(10); t.zig(1, 38, 5, 34); t.go(12).chil(4).cp(); t.go(6); t.zig(3, 34, 6); t.go(12).chil(4).cp();
       t.go(6); t.drop(24, 42, { turn: 60 }).chil(6); t.loop(8, { side: -1 }); t.rise(9, 26, { turn: 50 }); t.go(12).cp(); t.go(8);
       // through the block: dive in, duck out
       t.railway(0, b => { b.rise(8, 26, { turn: -60 }); b.drop(12, 34, { turn: -50 }); b.go(22); b.deco('liziba', {}); b.go(52); b.rise(9, 28); b.drop(14, 38, { turn: 50 }); b.go(8); }).chil(34, { step: 5, up: 1.2 }); lantern(t, 78, 0, 4.4); t.go(18).cp();
       t.ride({ x: 0, y: 46, z: 0 }, { kind: 'lift' }); t.go(12).deco('sign', { text: '李子坝', side: -1, col: '#ffe14a' });
-      t.drop(12, 34).chil(5); t.bowl(b => { b.turn(-200, 18, { slope: -9, hold: 1, bank: 8 }).chil(10, { step: 5, wave: 3 }); lantern(b, 30, 3, 2); }); t.go(8);
+      t.deco('metro', { side: -1 }).drop(12, 34).chil(5); t.bowl(b => { b.turn(-200, 18, { slope: -9, hold: 1, bank: 8 }).chil(10, { step: 5, wave: 3 }); lantern(b, 30, 3, 2); }); t.go(8);
       t.round(150, 14, -4); t.go(6).cp(); t.go(24).shrine(METAL, -1, 8); t.rise(10, 26); t.go(14).brick(4); t.go(4); t.drop(14, 38); t.rise(5, 22); t.go(14).brick(4).cp();
       t.go(6); t.round(100, 15, 8); t.go(8); lantern(t, 44, 0, 3); t.drop(18, 30, { turn: -130, prof: 'pipe', rail: false, w: 14, q: 1.6 }).chil(9, { step: 5, wave: 2 }); t.go(8, { prof: 'pipe', rail: false, w: 14 }); t.drop(10, 36); t.cork(48); t.camel([9, 6], 28).chil(8); t.go(12); t.finish();
     },
