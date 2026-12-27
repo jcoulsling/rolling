@@ -90,3 +90,8 @@ Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagon
 - One campaign, place by place (`src/campaign.js`): Rooftops, Lantern Night, Loop Line, Hillside, Above the Fog, Night Shift, Yangtze Gorge, Dawson City, Under the Yukon, Yukon Winter, then Marble Run. The long roads are cut at checkpoints into the first stages of their places; the whole long roads are still used by cups, computer races and boards. After changing a long road, run `node _pieces.mjs` in the work folder to check every piece can be finished.
 - Free Play shows the same places, then their stages. The pictures are in `src/places-data.js`.
 - Fifteen floats that can't be bought: finish a place, win cups, earn medals, clear skate goals. The street run has three levels of five goals.
+
+## Stages and sounds
+
+- `src/shorts5.js` adds swings, wall runs, wall bounces and glides to the short stages (`PLUS` map). `src/shorts4.js` holds the later stages of Above the Fog and Dawson.
+- Background sound per place: `src/music/amb-*.mp3`, made by `ambpack.sh`.

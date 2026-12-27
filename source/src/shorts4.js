@@ -2,6 +2,11 @@
 // Dawson's set has to stay last: every set before it has exactly eight stages (see k in shorts.js).
 import { INDIGO } from './core.js';
 import { bossRoad, TAILS } from './shorts3.js';
+// second halves of their own for the two that were mostly driving
+const OWN = {
+  i2: t => { t.go(8).cp(); t.go(8); t.float(30, -3); t.go(20).chil(4); t.go(8).cp(); t.go(8); t.swings(2, 0, 32); t.go(22); },
+  j1: t => { t.go(8).cp(); t.go(8); t.jump(8, -2); t.go(22).chil(4); t.jump(8, -2); t.go(16).cp(); t.go(8); t.sail(180, 30); t.go(12); },
+};
 const lan = (t, back, lat = 0, up = 1.5) => t.item('lantern', back, lat, up), P = { prof: 'pipe', rail: false, w: 14 };
 const F = { surf: INDIGO, rail: false };
 const cable = t => { t.ride({ x: 0, y: 14, z: 60 }, { kind: 'gondola', sp: 15 }); t.go(6).cp(); };
@@ -23,4 +28,4 @@ export const SETS4 = [
     ['The Mammoth', bossRoad(12, 45)],
   ] },
 ];
-SETS4.forEach((s, a) => s.L.forEach((q, b) => { if (b === s.L.length - 1) return; const own = q[1]; q[1] = t => { own(t); TAILS[(a * 3 + b) % 7](t); }; }));
+SETS4.forEach((s, a) => s.L.forEach((q, b) => { if (b === s.L.length - 1) return; const own = q[1], tail = OWN[s.k + (b + 1)] || TAILS[(a * 3 + b) % 7]; q[1] = t => { own(t); tail(t); }; }));
