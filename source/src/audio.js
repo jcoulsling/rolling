@@ -1,6 +1,9 @@
 // The effects are recordings (see sfxpack.mjs). The roll of the ball is made on the spot, so it can follow the speed. The tunes are slow lo-fi loops (lofi.py), decoded once.
 import road from './music/road.mp3'; import night from './music/night.mp3'; import bowl from './music/bowl.mp3'; import tea from './music/tea.mp3';
 import dawson from './music/dawson.mp3'; import train from './music/train.mp3'; import stairs from './music/stairs.mp3'; import fog from './music/fog.mp3'; import neon from './music/neon.mp3'; import marble from './music/marble.mp3'; import win from './music/win.mp3';
+// the sound of each place (ambpack.sh), by theme
+import am1 from './music/amb-mist.mp3'; import am2 from './music/amb-gold.mp3'; import am3 from './music/amb-green.mp3'; import am4 from './music/amb-dusk.mp3'; import am5 from './music/amb-dawn.mp3'; import am6 from './music/amb-neon.mp3'; import am7 from './music/amb-gorge.mp3'; import am8 from './music/amb-klondike.mp3'; import am9 from './music/amb-deep.mp3'; import am10 from './music/amb-snow.mp3'; import am11 from './music/amb-toy.mp3';
+const AMB = { mist: am1, gold: am2, green: am3, dusk: am4, dawn: am5, neon: am6, gorge: am7, klondike: am8, deep: am9, snow: am10, toy: am11 };
 const TUNE = { fog: [fog, 80.0], neon: [neon, 82.2857], marble: [marble, 71.6418], dawson: [dawson, 73.8462], bowl: [bowl, 64.8649], road: [road, 84.7059], tea: [tea, 75.0], night: [night, 77.4194], train: [train, 80.0], stairs: [stairs, 72.7273], win: [win, 30.4762] }, buf = {}; let cur = null, curK = null;
 let ac, master, fx, lvM = 1, lvS = 1, mus, roll, rg, rf, timer, step = 0, next = 0, song = null, nb;
 const PENT = [0, 2, 4, 7, 9]; const N = (root, d) => root * 2 ** ((Math.floor(d / 5) * 12 + PENT[((d % 5) + 5) % 5]) / 12);
@@ -8,7 +11,7 @@ export function initAudio() {
   if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; }
   master = ac.createGain(); master.gain.value = .8; const cp = ac.createDynamicsCompressor(); master.connect(cp).connect(ac.destination); mus = ac.createGain(); mus.gain.value = .34 * lvM; mus.connect(master); fx = ac.createGain(); fx.gain.value = lvS; fx.connect(master); samples();
   nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { d[i] = Math.random() * 2 - 1; }
-  roll = ac.createBufferSource(); roll.buffer = nb; roll.loop = true; rf = ac.createBiquadFilter(); rf.type = 'bandpass'; rf.Q.value = .8; rg = ac.createGain(); rg.gain.value = 0; roll.connect(rf).connect(rg).connect(fx); roll.start();
+  roll = ac.createBufferSource(); roll.buffer = nb; roll.loop = true; rf = ac.createBiquadFilter(); rf.type = 'bandpass'; rf.Q.value = .8; rg = ac.createGain(); rg.gain.value = 0; roll.connect(rf).connect(rg).connect(fx); roll.start(); if (airK) ambience(airK);
   document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend(); else ac.resume(); }); if (song) music(song);
 }
 // music and sounds have a slider each, 0 to 1
@@ -43,7 +46,13 @@ function decode(k) { return buf[k] ||= (async () => { let b; const u = TUNE[k][0
 function hush(t = .5) { if (!cur) return; const { s, g } = cur, n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, t / 3); s.stop(n + t * 1.6); cur = null; curK = null; }
 function tune(k) { if (k === curK && cur) return; hush(); curK = k; decode(k).then(b => { if (curK !== k || cur) return; song = null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + TUNE[k][1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, k === 'win' ? .02 : .5); s.connect(g).connect(mus); s.start(0, .25 + (ac.outputLatency ? 0 : .01)); if (k !== 'win') decode('win').catch(() => { }); cur = { s, g }; }).catch(() => { curK = null; }); }
 export const playing = () => cur ? curK : null;
-let turnT = 0;
+let turnT = 0, air = null, airK = null; const airBuf = {};
+// the background sound of a place, under the music. It goes with the sounds slider. ambience(null) stops it
+export function ambience(k) {
+  airK = AMB[k] ? k : null; if (!ac) return; if (air && air.k === airK) return;
+  if (air) { const { s, g } = air; g.gain.setTargetAtTime(0, ac.currentTime, .2); s.stop(ac.currentTime + 1); air = null; } if (!airK) return;
+  const want = airK; (airBuf[want] ||= (async () => { let b; const u = AMB[want]; if (u.length < 200) { const r = await fetch(u); if (!r.ok) throw 0; b = await r.arrayBuffer(); } else { const t = atob(u), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); b = a.buffer; } return new Promise((ok, no) => ac.decodeAudioData(b, ok, no)); })()).then(b => { if (airK !== want || (air && air.k === want)) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = 24.25; g.gain.value = 0; g.gain.setTargetAtTime(.55, ac.currentTime, .6); s.connect(g).connect(fx); s.start(0, .25); air = { s, g, k: want }; }).catch(() => { delete airBuf[want]; });
+}
 // then: what to play after two rounds of this one, for a road that never ends
 export function music(s, then) { clearInterval(turnT); if (then) turnT = setInterval(() => { if (ac && ac.state === 'running' && !document.hidden) { const n = then(); if (n) tuneIn(n); } }, 112000); tuneIn(s); }
 function tuneIn(s) { song = s; if (!ac) return; if (s && s.k) tune(s.k); else { hush(); song = null; } }

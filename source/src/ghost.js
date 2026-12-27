@@ -1,7 +1,7 @@
 // Your own best run, rolled again beside you. Ten looks a second: where he is, which way is up, which way he faces, and what shape he is in.
 import * as THREE from 'three';
 const V = THREE.Vector3, HZ = 10, N = 14, MAX = 300 * HZ, cl = (v, a, b) => Math.max(a, Math.min(b, v));
-const key = (id, ch) => 'chongqing-roll-ghost-' + id + ch;
+const key = (id, ch) => 'chongqing-roll-ghost2-' + id + ch;
 export class Recorder {
   constructor() { this.b = new Int16Array(MAX * N); this.n = 0; }
   put(t, s) { const i = Math.floor(t * HZ); if (i < this.n || i >= MAX) return; const b = this.b; while (this.n <= i) { const o = this.n++ * N; b[o] = Math.round(s.p.x * 20); b[o + 1] = Math.round(s.p.y * 20); b[o + 2] = Math.round(s.p.z * 20); ['x', 'y', 'z'].forEach((k, j) => { b[o + 3 + j] = Math.round(s.up[k] * 1000); b[o + 6 + j] = Math.round(s.F[k] * 1000); b[o + 9 + j] = Math.round(cl(s.v[k], -300, 300) * 100); }); b[o + 12] = (s.ball ? 1 : 0) | (s.big ? 2 : 0) | (s.dead ? 4 : 0) | (s.flatT > 0 ? 8 : 0) | (s.airT > .2 ? 16 : 0) | (s.tumT > 0 ? 32 : 0); b[o + 13] = Math.round(s.rad * 1000); } }

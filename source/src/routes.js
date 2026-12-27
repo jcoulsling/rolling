@@ -97,6 +97,11 @@ function build(t, i0, kind, sd, C, o = {}) {
 }
 // list: [checkpoint it comes after, kind, side]. It goes wherever there is room between that checkpoint and the next one.
 export { deck, roomFor };
+// three walls, left, right, left, that bounce you up onto a deck over the street. For the short stages (shorts5.js): put at the first place it fits
+export function bounce(t, i0) {
+  t.lanterned = 1; for (const a of [i0, i0 + 6, i0 + 12]) for (const N of [200, 180, 230, 260]) for (const sd of [1, -1]) for (const h of [13, 12, 15]) { const o = { loop: 0, roll: 0, h, w: 9.5, kick: 1 }, C = deck(t, a, N, sd, o); if (roomFor(t, a, N, C, o)) { build(t, a, 'deck', sd, C, o); (t.alts ||= []).push(['bounce', N, sd, a]); return true; } }
+  return false;
+}
 export function routes(t, list) {
   t.smooth(); t.missed = 0; const used = new Set(), tail = [], M0 = t.lanes[0], taken = [];
   // first the long ones. Where they fit was worked out beforehand (bake.mjs): [after sample, length, side, loop, roll, height]

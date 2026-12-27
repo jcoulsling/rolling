@@ -1,7 +1,7 @@
 // The three later places, eight stages each: the Yangtze gorge, a Yukon winter and the bottom of the Yukon River. The eighth of each is a boss (see boss.js).
 const lan = (t, back, lat = 0, up = 1.5) => t.item('lantern', back, lat, up), P = { prof: 'pipe', rail: false, w: 14 };
 // the long wide road a boss chases over: room to dodge, gentle bends, nothing else in the way
-const bossRoad = (w, a) => t => { t.go(30, { w }).chil(6); for (let k = 0; k < 5; k++) { const s = k % 2 ? -1 : 1; t.turn(a * s, 60, { w }).chil(6, { wave: 3 }); t.go(50, { w }); lan(t, 20, s * 3); k % 2 ? t.drop(9, 40, { w }) : t.rise(7, 34, { w }); t.go(36, { w }).cp(); } t.go(60, { w }).chil(8, { wave: 3 }); t.turn(-a, 60, { w }); t.go(50, { w }); };
+export const bossRoad = (w, a) => t => { t.go(30, { w }).chil(6); for (let k = 0; k < 5; k++) { const s = k % 2 ? -1 : 1; t.turn(a * s, 60, { w }).chil(6, { wave: 3 }); t.go(50, { w }); lan(t, 20, s * 3); k % 2 ? t.drop(9, 40, { w }) : t.rise(7, 34, { w }); t.go(36, { w }).cp(); } t.go(60, { w }).chil(8, { wave: 3 }); t.turn(-a, 60, { w }); t.go(50, { w }); };
 export const SETS3 = [
   { k: 'f', tune: 'tea', name: 'Yangtze Gorge', theme: 'gorge', pic: 3, lvl: .3, gap: 52, L: [
     ['River Road', t => { t.go(12).chil(5); t.turn(70, 30); t.go(14).turn(-70, 30); t.go(10).cp(); t.rise(8, 26); t.go(8); t.jump(8, -2); t.go(20).chil(5); lan(t, 6, 2.5); t.drop(16, 36, { turn: 60 }); t.go(24); }],
@@ -35,7 +35,7 @@ export const SETS3 = [
   ] },
 ];
 // every one of these has a second half, a different one for each stage of a place
-const TAILS = [
+export const TAILS = [
   t => { t.go(8).cp(); t.turn(90, 28).chil(4); t.go(12); t.jump(8, -2); t.go(16); t.turn(-90, 28); t.drop(10, 28).chil(4); t.go(18); },
   t => { t.go(8).cp(); t.camel([7, 6], 24).chil(6); t.turn(110, 26, { slope: -4 }); lan(t, 14, 2); t.go(18, { w: 8 }).chil(4, { wave: 1 }); t.go(16); },
   t => { t.go(8).cp(); t.drop(14, 32).chil(5); t.go(10); t.go(14); t.turn(-80, 28).chil(4); t.go(12); t.sail(180, 30); t.go(12); },
