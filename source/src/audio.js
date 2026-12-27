@@ -1,7 +1,7 @@
-// The effects are recordings (see sfxpack.mjs). The roll of the ball is made on the spot, so it can follow the speed. The four tunes are short loops, decoded once; until a tune is ready the built-in band plays.
+// The effects are recordings (see sfxpack.mjs). The roll of the ball is made on the spot, so it can follow the speed. The tunes are slow lo-fi loops (lofi.py), decoded once.
 import road from './music/road.mp3'; import night from './music/night.mp3'; import bowl from './music/bowl.mp3'; import tea from './music/tea.mp3';
-import dawson from './music/dawson.mp3'; import train from './music/train.mp3'; import stairs from './music/stairs.mp3'; import fog from './music/fog.mp3'; import neon from './music/neon.mp3'; import marble from './music/marble.mp3';
-const TUNE = { dawson: [dawson, 62.6087], train: [train, 55.3846], stairs: [stairs, 54.3396], fog: [fog, 52.1739], neon: [neon, 57.3134], marble: [marble, 51.8919], road: [road, 56.4706], night: [night, 56.9492], bowl: [bowl, 38.4], tea: [tea, 45.7143] }, buf = {}; let cur = null, curK = null;
+import dawson from './music/dawson.mp3'; import train from './music/train.mp3'; import stairs from './music/stairs.mp3'; import fog from './music/fog.mp3'; import neon from './music/neon.mp3'; import marble from './music/marble.mp3'; import win from './music/win.mp3';
+const TUNE = { fog: [fog, 80.0], neon: [neon, 82.2857], marble: [marble, 71.6418], dawson: [dawson, 73.8462], bowl: [bowl, 64.8649], road: [road, 84.7059], tea: [tea, 75.0], night: [night, 77.4194], train: [train, 80.0], stairs: [stairs, 72.7273], win: [win, 30.4762] }, buf = {}; let cur = null, curK = null;
 let ac, master, fx, lvM = 1, lvS = 1, mus, roll, rg, rf, timer, step = 0, next = 0, song = null, nb;
 const PENT = [0, 2, 4, 7, 9]; const N = (root, d) => root * 2 ** ((Math.floor(d / 5) * 12 + PENT[((d % 5) + 5) % 5]) / 12);
 export function initAudio() {
@@ -39,21 +39,9 @@ export function sfx(k, v = 1) {
 export function rolling(sp, gnd, surf) { if (!ac) return; const t = ac.currentTime; rg.gain.setTargetAtTime(gnd ? Math.min(.11, sp * .0032) : 0, t, .05); rf.frequency.setTargetAtTime((surf === 5 ? 380 : 170) + sp * 14, t, .06); }
 function decode(k) { return buf[k] ||= (async () => { const s = atob(TUNE[k][0]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Promise((ok, no) => ac.decodeAudioData(u.buffer, ok, no)); })(); }
 function hush(t = .5) { if (!cur) return; const { s, g } = cur, n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, t / 3); s.stop(n + t * 1.6); cur = null; curK = null; }
-function tune(k) { if (k === curK && cur) return; hush(); curK = k; decode(k).then(b => { if (curK !== k || cur) return; song = null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + TUNE[k][1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, .12); s.connect(g).connect(mus); s.start(0, .3); cur = { s, g }; }).catch(() => { curK = null; }); }
+function tune(k) { if (k === curK && cur) return; hush(); curK = k; decode(k).then(b => { if (curK !== k || cur) return; song = null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + TUNE[k][1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, k === 'win' ? .02 : .5); s.connect(g).connect(mus); s.start(0, .25 + (ac.outputLatency ? 0 : .01)); if (k !== 'win') decode('win').catch(() => { }); cur = { s, g }; }).catch(() => { curK = null; }); }
 export const playing = () => cur ? curK : null;
 let turnT = 0;
 // then: what to play after two rounds of this one, for a road that never ends
 export function music(s, then) { clearInterval(turnT); if (then) turnT = setInterval(() => { if (ac && ac.state === 'running' && !document.hidden) { const n = then(); if (n) tuneIn(n); } }, 112000); tuneIn(s); }
-function tuneIn(s) { song = s; step = 0; if (!ac) return; if (s && s.win) { hush(.15); step = 0; next = ac.currentTime + .1; if (!timer) timer = setInterval(tick, 60); return; } if (s && s.k) { if (s.k === curK && cur) { song = null; return; } tune(s.k); } else hush(); next = ac.currentTime + .1; if (!timer) timer = setInterval(tick, 60); }
-// the winner's tune: four on the floor, a clap, a jumping bass and a bright melody of sixteen beats
-const TOP = [0, , 2, , 3, , 5, 5, , 3, , 2, 3, , , , 0, , 2, , 3, , 5, 7, , 5, , 3, 5, , , , 7, , 7, 5, , 3, , 5, , 3, 2, , 3, , , , 8, , 7, , 5, , 7, , 8, 8, 8, , 10, , , ];
-function party(i, t, sx, root) { const s = i % 16, k = i % 64, R = [0, 3, -2, 0][k >> 4], n = d => root * 2 ** ((Math.floor(d / 5) * 12 + PENT[((d % 5) + 5) % 5]) / 12); if (s % 4 === 0) { tone(150, t, .16, 'sine', .95, 42, mus); noise(t, .02, 2500, .2, mus); } if (s % 8 === 4) { noise(t, .14, 1500, .42, mus, 'bandpass'); noise(t + .012, .1, 2600, .25, mus); } if (s % 2 === 0) noise(t, .035, 8000, s % 4 === 2 ? .26 : .09, mus); if (s % 4 !== 0) tone(n(R) / 8 * (s % 4 === 2 ? 2 : 1), t, .13, 'sawtooth', .3, null, mus); if (s % 8 === 2 || s % 8 === 6) for (const d of [0, 2, 3]) tone(n(R + d) / 2, t, .12, 'square', .07, null, mus); const m = TOP[k]; if (m !== undefined) { tone(n(m), t, .26, 'square', .13, null, mus); tone(n(m) * 2, t, .2, 'triangle', .16, null, mus); } }
-function tick() {
-  if (!song || !ac || ac.state !== 'running' || document.hidden) { if (ac) next = Math.max(next, ac.currentTime + .05); return; } const { bpm, root, seed, drive } = song, sx = 60 / bpm / 4;
-  while (next < ac.currentTime + .22) {
-    if (song.win) { party(step, next, sx, song.root); step++; next += sx; continue; } const s = step % 64, bar = Math.floor(step / 16) % 8, t = next + (s % 2 ? sx * .12 : 0), R = [0, 0, -2, -1, 0, 1, -2, -1][bar]; const h = i => { const x = Math.sin(i * 127.1 + seed * 31.7) * 43758.5; return x - Math.floor(x); };
-    if (s % 8 === 0 || s % 16 === 11) tone(N(root / 4, R), t, .28, 'triangle', .5, null, mus); if (drive && s % 8 === 0) tone(130, t, .14, 'sine', .7, 44, mus); if (s % 8 === 4) noise(t, .11, 1500, .22 * (drive || .5), mus, 'bandpass'); if (s % 2 === 0) noise(t, .03, 7500, s % 4 === 2 ? .16 : .07, mus);
-    const phr = (step >> 6) % 4 === 3 ? 7 : (step >> 6) % 2; if (h(s + phr * 64) > (s % 4 === 0 ? .35 : .72)) { const d = Math.floor(h(s * 3 + phr * 64 + 9) * 7) + R; tone(N(root, d), t, .5, 'triangle', .3, null, mus); tone(N(root * 2, d), t, .16, 'square', .035, null, mus); } if (s % 16 === 0) for (const d of [0, 2, 3]) tone(N(root / 2, R + d), t, 1.5, 'sine', .11, null, mus);
-    step++; next += sx;
-  }
-}
+function tuneIn(s) { song = s; if (!ac) return; if (s && s.k) tune(s.k); else { hush(); song = null; } }
