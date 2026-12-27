@@ -15,7 +15,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **The frog jumps higher than the others, and once more in the air.** Tap to jump, tap again before he lands. He wears powers and swings like the chameleon. Slow he leaps, fast he pulls his legs in and rolls.
 
-**The hamster (in a ball) and the goldfish (in a bowl) have bionic arms.** They play like the chameleon, but the claws are a grappling hook: a claw on a chain holds on in the swings, and with the rainbow power it shoots out and fetches chillies from further away than the tongues. Both are the class `Capsule` in `capsule.js`, letters `h` and `w`; the models are packed by `ballpack.py`.
+**The hamster (in a ball) and the goldfish (in a bowl) have bionic arms.** They play like the chameleon, but the claws are a grappling hook: a claw on a chain holds on in the swings, and with the rainbow power it shoots out and fetches chillies from further away than the tongues. They do not duck under a washing line: swipe back and the claws lift it. Both are the class `Capsule` in `capsule.js`, letters `h` and `w`; the models are packed by `ballpack.py`.
 
 **Short stages.** Forty of them in five sets of eight, 30 to 60 seconds each, in Free Play beside the long roads. They are written in `shorts.js` (first half) and `shorts2.js` (second half). After changing one, run `node shorts.mjs lay` (picks the bends so no road runs through itself), then `node shorts.mjs run save` (rolls everybody down all of them without pictures, and writes the medal times). Finishing all eight of a set pays 100 chillies.
 
