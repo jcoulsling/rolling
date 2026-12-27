@@ -134,12 +134,16 @@ export class Track {
     if (o.act !== null) this.hints.push({ lane: this.lane, i: i0, act: o.act || 'jump' });
     return this;
   }
-  // a long glide: off the end of the road, whatever he floats on opens and he steers through the chillies down to a wide deck
-  sail(len = 200, drop = 30) {
-    this.runup(); this.go(8, { rail: false }); const i0 = this.L.length; this.gap(len, -drop, { arc: 7, act: null }); const n = Math.round(len);
-    for (let i = i0; i < i0 + n; i++) this.L[i].sail = 1; const back = this.L.length - 1 - i0;
-    for (let k = 0, d = 22; d < len - 16; d += 6, k++) { const lat = Math.sin(k * .42) * 8; this.item('chil', back - d, lat, 1.1); }
-    this.go(34, { w: 18, rail: true }); return this;
+  // a long glide. Nothing carries him: he has the speed he brings off the ramp and the height under him, and whatever he floats on
+  // gives lift with the square of the speed. Too slow and he drops short of the deck. Mountaintops and crows are in the way.
+  sail(len = 190, drop = 26) {
+    this.runup(); this.go(10); this.rise(-9, 34, { rail: true }); this.go(6, { rail: false }); const i0 = this.L.length; this.gap(len, -drop, { act: null }); const n = Math.round(len);
+    for (let i = i0; i < i0 + n; i++) this.L[i].sail = 1; const back = this.L.length - 1 - i0, lift = u => 4.5 * 4 * u * (1 - u), H = this.hazards ||= [];
+    for (let d = 20; d < len - 20; d += 7) this.item('chil', back - d, Math.sin(d * .06) * 7, 1.1 + lift(d / len));
+    const put = (kind, u, lat, up, o) => { const q = this.L[i0 + Math.round(u * n)]; H.push({ kind, s: q.s, o: q.p.clone().addScaledVector(q.R, lat).addScaledVector(Y, up + lift(u)), R: q.R.clone(), p: new V3(), h: 0, ...o }); };
+    put('peak', .34, 2, 8); put('peak', .66, -2, 8); put('crow', .2, 0, 4, { ph: 0 }); put('crow', .5, 0, 4, { ph: 2.1 }); put('crow', .82, 0, 3, { ph: 4.2 });
+    for (const h of H) birdAt(h, 0);
+    this.go(50, { w: 18, rail: true }); return this;
   }
   jump(len = 9, dy = 0) { this.runup(); const i0 = this.L.length; this.gap(len, dy); return this; }
   mega(len = 26, dy = 3) { return this.float(len, Math.min(dy, 3)); }
@@ -332,6 +336,8 @@ function closest(p, a, b, c, o) {
   const dn = 1 / (va + vb + vc); return o.copy(a).addScaledVector(ab, vb * dn).addScaledVector(ac, vc * dn);
 }
 
+// where a mountaintop or a crow is at time t
+export function birdAt(h, t) { if (h.kind === 'peak') return h.p.copy(h.o); const a = t * 1.1 + h.ph; h.h = Math.atan2(h.R.x * Math.cos(a), h.R.z * Math.cos(a)); return h.p.copy(h.o).addScaledVector(h.R, Math.sin(a) * 8); }
 export const G = 30, RAD = 1, CURL = 26, GECKO = 62;
 // Turn f round the axis up towards to, by the share k of what is left. Unlike a straight blend this also works when they point opposite ways.
 const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.addScaledVector(up, -f.dot(up)); _t1.copy(to).addScaledVector(up, -to.dot(up)); if (_t1.lengthSq() < 1e-4) return f.lengthSq() > 1e-6 ? f.normalize() : f; _t1.normalize(); if (f.lengthSq() < 1e-4) return f.copy(_t1); f.normalize(); const an = Math.atan2(_t2.crossVectors(f, _t1).dot(up), f.dot(_t1)); return f.applyAxisAngle(up, an * Math.min(1, k)); }
@@ -402,18 +408,26 @@ export class Sim {
     for (let i = this.cpi + 1; i < this.tr.cps.length; i++) if (!this.tr.cps[i].lane && this.idx >= this.tr.cps[i].i) { this.cpi = i; this.cpCol = this.color; this.emit('cp', i); }
   }
   soar(dt, inp) {
-    const z = this.sail, L = this.tr.lanes[this.lane]; this.t += dt; z.v += (22 - z.v) * Math.min(1, dt * 1.5); z.d += z.v * dt;
-    const sw = inp.slash || inp.flick; if (sw) { z.lv += (sw.x || 0) * 12; if (sw.y > 0 && z.h < 2) z.vh = 7; } z.lv += (inp.x || 0) * 45 * dt; z.lv *= Math.exp(-2.4 * dt); z.lat = Math.max(-12, Math.min(12, z.lat + z.lv * dt)); z.vh -= 7 * dt; z.h = Math.max(0, Math.min(6, z.h + z.vh * dt)); if (!z.h) z.vh = 0;
-    let i = this.idx; while (i < L.length - 2 && L[i + 1].s <= z.d) i++; this.idx = i; const q = L[i], q2 = L[i + 1], u = Math.max(0, Math.min(1, (z.d - q.s) / Math.max(.01, q2.s - q.s))), k = Math.min(1, (z.d - z.d0) / 10, Math.max(0, z.d1 - z.d) / 10);
-    _d.copy(this.p); this.p.lerpVectors(q.p, q2.p, u).addScaledVector(q.R, z.lat); this.p.y += 1.1 + z.h * k; this.v.subVectors(this.p, _d).divideScalar(dt); this.airT = .3; this.ground = 0; this.ball = !this.puff; this.up.lerp(Y, Math.min(1, dt * 8)).normalize(); this.F.copy(q.T); this.Rt.copy(q.R);
-    for (const it of this.tr.items) if (!it.got && it.kind !== 'orb' && it.p.distanceToSquared(this.p) < 9) { it.got = true; this.emit('item', it); }
-    if (z.d >= z.d1) { this.sail = null; this.v.copy(q.T).multiplyScalar(18); this.airT = 0; this.roofT = 0; this.maxProg = Math.max(this.maxProg, q.s); }
+    const z = this.sail, L = this.tr.lanes[this.lane], GL = 14; this.t += dt;
+    const sw = inp.slash || inp.flick; if (sw) { z.lv += (sw.x || 0) * 13; if (Math.abs(sw.y || 0) > .35) z.pitch = Math.max(-1, Math.min(1, sw.y * 1.4)); } z.lv += (inp.x || 0) * 45 * dt; z.lv *= Math.exp(-2.4 * dt); z.lat = Math.max(-13, Math.min(13, z.lat + z.lv * dt)); z.pitch *= Math.exp(-1.1 * dt);
+    if (z.d > z.d1 - 30 && Math.abs(z.lat) > 6.5) { z.lat += (Math.sign(z.lat) * 6.5 - z.lat) * Math.min(1, dt * 6); z.lv *= .9; }
+    const over = z.d > z.d1 - 8, lift = Math.min(1.25, (z.vf / 18) ** 2 * (1 + .5 * z.pitch)) * .9 * GL;
+    z.vy += (lift - GL - z.vy * .9) * dt; z.vf = Math.max(6, z.vf - (.0015 * z.vf * z.vf * (1 + .7 * Math.abs(z.pitch)) + GL * z.vy / Math.max(12, z.vf) * (z.vy < 0 ? .22 : .7)) * dt); if (z.d > z.d1 - 8 && z.y > z.deck + 1.1) z.vy = Math.min(z.vy, -(z.y - z.deck) * 1.8); z.y += z.vy * dt; z.d += z.vf * dt;
+    let i = this.idx; while (i < L.length - 2 && L[i + 1].s <= z.d) i++; this.idx = i; const q = L[i], q2 = L[i + 1], u = Math.max(0, Math.min(1, (z.d - q.s) / Math.max(.01, q2.s - q.s)));
+    if (this.baby) { const k = (z.d - z.d0) / (z.d1 - z.d0), want = z.y0 + (z.deck - z.y0) * Math.min(1, k) + 3; z.vf = Math.max(z.vf, 20); if (z.y < want && !over) { z.y = want; z.vy = 0; } }
+    _d.copy(this.p); this.p.lerpVectors(q.p, q2.p, u).addScaledVector(q.R, z.lat); this.p.y = z.y; this.v.subVectors(this.p, _d).divideScalar(dt); this.airT = .3; this.ground = 0; this.ball = !this.puff; this.up.lerp(Y, Math.min(1, dt * 8)).normalize(); this.F.copy(q.T); this.Rt.copy(q.R);
+    for (const it of this.tr.items) if (!it.got && it.kind !== 'orb' && it.p.distanceToSquared(this.p) < 10) { it.got = true; this.emit('item', it); }
+    z.hit = Math.max(0, z.hit - dt); if (!z.hit && !this.baby) for (const h of this.tr.hazards || []) { if (Math.abs(h.s - z.d) > 14) continue; birdAt(h, this.t); const dx = this.p.x - h.p.x, dz = this.p.z - h.p.z, on = h.kind === 'peak' ? this.p.y < h.o.y && Math.hypot(dx, dz) < Math.min(7, 1.4 + (h.o.y - this.p.y) * .16) : dx * dx + dz * dz + (this.p.y - h.p.y) ** 2 < 7.5; if (on) { z.hit = 1.2; z.vf *= h.kind === 'peak' ? .75 : .85; z.vy = h.kind === 'peak' ? 5 : -3; z.lv = (dx * q.R.x + dz * q.R.z >= 0 ? 1 : -1) * 16; this.emit('bump', h); break; } }
+    const low = z.y - z.deck;
+    if (over && low <= 1.1 && low > -1.6 && z.d < z.d1 + .5) { z.y = this.p.y = z.deck + 1.1; z.vy = 0; return; } // nearly there: the deck starts a few metres on
+    if (over && low <= 1.1 && low > -1.6 && z.vy <= 0) { this.sail = null; this.p.y = z.deck + 1.1; this.v.copy(q.T).multiplyScalar(Math.min(22, z.vf)); this.airT = 0; this.roofT = 0; this.maxProg = Math.max(this.maxProg, q.s); return; }
+    if (low < (over ? -1.6 : -7)) { this.sail = null; if (this.baby) this.rescue(); else this.fail('short'); }
   }
   step(dt, inp) {
     if (this.baby) { if (this.fly) { this.t += dt; if (inp.slash || inp.flick) this.go = 2.2; this.glide(dt); return; } inp = this.nanny(dt, inp); }
     if (this.color === RAINBOW && !this.puff) this.rainbow = Math.max(this.rainbow, .4); this.t += dt; const tr = this.tr, rb = this.rainbow > 0; if (rb) { this.rainbow -= dt; if (this.rainbow <= 0) this.emit('rainbowEnd'); }
     if (this.dead) { this.v.y -= G * dt; _d3.copy(this.p); this.p.addScaledVector(this.v, dt * .6); if (this.why !== 'spicy') { this.dead = 0; this.floor(_d3); this.dead = 1; } /* even then the road stays solid */ return; }
-    if (!this.sail && !this.lane) { const L = this.tr.lanes[0]; let j = this.idx; if (!L[j].sail && L[j + 2] && L[j + 2].sail) j += 2; if (L[j].sail) { let a = j, b = j; while (L[a - 1] && L[a - 1].sail) a--; while (L[b + 1] && L[b + 1].sail) b++; if (b - this.idx > 12) { const d = L[this.idx].s, R = L[a].R; this.sail = { d, d0: d, d1: L[b].s + 2, v: Math.max(14, this.v.length()), lat: Math.max(-6, Math.min(6, _d.subVectors(this.p, L[this.idx].p).dot(R))), lv: 0, h: 0, vh: 0 }; this.emit('sail'); } } }
+    if (!this.sail && !this.lane) { const L = this.tr.lanes[0]; let j = this.idx; if (!L[j].sail && L[j + 2] && L[j + 2].sail) j += 2; if (L[j].sail) { let a = j, b = j; while (L[a - 1] && L[a - 1].sail) a--; while (L[b + 1] && L[b + 1].sail) b++; if (b - this.idx > 12) { const d = L[this.idx].s, q = L[a], vf = Math.max(8, this.v.dot(q.T)); this.sail = { d, d0: d, d1: L[b].s + 1, deck: L[b].p.y, y: this.p.y, y0: this.p.y, vf, vy: 6, lat: Math.max(-6, Math.min(6, _d.subVectors(this.p, L[this.idx].p).dot(q.R))), lv: 0, pitch: 0, hit: 0 }; this.emit('sail'); } } }
     if (this.sail) { this.soar(dt, inp); return; }
     if (this.sl) { this.sl.q ? this.tube(dt, inp) : this.whirl(dt, inp); return; } this.eye = null; if (this.smush) { this.squash(dt); this.eye = this.sample().U; return; } if (tr.funnels && !this.lane) for (const f of tr.funnels) if (this.idx >= f.i0 - 5 && this.idx <= f.i1 + 2) { const dx = this.p.x - f.c.x, dz = this.p.z - f.c.z, d = Math.hypot(dx, dz); if (d < f.R - .2 && Math.abs(this.p.y - f.c.y) < 7) { const l = this.v.dot(f.S), sg = Math.abs(l) > .6 ? Math.sign(l) : dx * f.S.x + dz * f.S.z > 0 ? 1 : -1; this.sl = { f, k: 0, t: 0, u: 0, sg, r0: d, a: Math.atan2(dx * f.S.x + dz * f.S.z, dx * f.T.x + dz * f.T.z), y0: this.p.y }; this.tet = null; this.launchT = 0; this.tumT = this.flatT = 0; this.emit('funnel', f); this.whirl(dt, inp); return; } }
     const s = this.locate(); if (tr.tubes && s.air && s.tube && this.tubeIn()) { this.tube(dt, inp); return; } const lanes = tr.lanes[this.lane], s2 = lanes[Math.min(lanes.length - 1, this.idx + 1)];
@@ -754,6 +768,7 @@ export function chamBot(sim, mem) {
   if (a.m > 2) { const k = Math.min(1.1, a.m / 8.5) / a.m; cut(a.x * k, a.y * k); } return o;
 }
 export function puffBot(sim, mem) {
+  if (sim.sail) return soarBot(sim);
   const o = baseBot(sim, mem), jump = o.jump, sp = sim.v.length(), out = { x: o.x, y: o.y, toggle: false, flick: null }; if (sim.ground > 0 && waits(sim)) { if (sp > 1.6 && !(mem.wf > sim.t)) { mem.wf = sim.t + .12; out.slash = { x: 0, y: -.7 }; } return out; } const near = tightSoon(sim, Math.ceil(sp * .12));
   mem.f = (mem.f || 0) - 1 / 120; mem.tg = (mem.tg || 0) - 1 / 120; const s = sim.sample();
   if (mem.pop && sim.t > mem.pop) { mem.pop = 0; if (!sim.big) out.toggle = true; return out; }
@@ -763,7 +778,10 @@ export function puffBot(sim, mem) {
   if (mem.f <= 0 && sim.big && s.ride !== 1) { const a = aim(sim, mem); if (a.m > 2) { const k = Math.min(1.1, a.m / 7.8) / a.m; out.slash = { x: a.x * k, y: a.y * k }; } mem.f = .2; } else if (mem.f <= 0) { const slow = s.ride === 1; if (!slow || Math.hypot(o.x, o.y) > .5) { if (sp < 30 || o.y < 0) { out.flick = { x: o.x, y: slow ? o.y : o.y < 0 ? (sp > 21 ? -.5 : .4) : 1, s: slow ? .35 : 1 }; mem.f = sim.big ? .28 : .3; } } }
   return out;
 }
+// gliding: keep the nose level and go round whatever is coming
+function soarBot(sim) { const z = sim.sail; let want = 0; for (const h of sim.tr.hazards || []) { const d = h.s - z.d; if (d < -2 || d > 42) continue; birdAt(h, sim.t + d / z.vf); const R = sim.Rt, l = sim.sample(), lat = (h.p.x - l.p.x) * R.x + (h.p.z - l.p.z) * R.z; want = lat > 0 ? lat - 10 : lat + 10; break; } return { x: Math.max(-1, Math.min(1, (want - z.lat) * .3)), y: 0, jump: false, power: false, powerHeld: false }; }
 function baseBot(sim, mem) {
+  if (sim.sail) return soarBot(sim);
   const L = sim.tr.lanes[sim.lane], i = sim.idx, s = L[i], sp = sim.v.length(), out = { x: 0, y: 1, jump: false, power: false, powerHeld: false };
   const look = Math.min(L.length - 1, i + Math.round(6 + sp * .28)); let tgt = L[look];
   for (let k = i; k <= look; k++) if (L[k].stick) tgt = L[Math.min(look, k + 2)];

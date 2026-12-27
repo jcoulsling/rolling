@@ -80,5 +80,6 @@ Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagon
 ## Three later places, glides and earned things
 - Yangtze Gorge, Yukon Winter and Under the River: eight stages each (`src/shorts3.js`, scenery in `src/nature.js`, models in `src/nature-data.js` from `naturepack.py`, Polyfork, CC BY 4.0).
 - The eighth stage of each is a boss (`src/boss.js`). Red rings show where its drops land. Grab the glowing shapes to hit it. Cross the finish with health left and it gets away.
-- Long glides (`t.sail(len, drop)` in `src/core.js`): whatever you float on opens and you steer through chillies.
+- Long glides (`t.sail(len, drop)` in `src/core.js`): flown on real speed and height. Leave the ramp too slowly and you fall short. Swipe to steer, up to lift, down to dive. Mountaintops and crows are in the way.
+- Free Play picks a place first, then one of its eight stages. The pictures are in `src/places-data.js`.
 - Fifteen floats that can't be bought: finish a place, win cups, earn medals, clear skate goals. The street run has three levels of five goals.

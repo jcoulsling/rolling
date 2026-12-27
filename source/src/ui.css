@@ -309,11 +309,8 @@ html[data-big]{--z:1.14}body[data-calm] *,body[data-calm] *::before,body[data-ca
 .scr>.bar{z-index:3}@media (orientation:landscape) and (max-height:480px){html[data-big]{--z:1.03}}
 html[data-big] .tri button{padding:0 .5rem}
 
-#stabs{margin:.5rem 0 .55rem}#stabs button{min-height:2.75rem;font-size:1.02rem;padding:0 .7rem;white-space:nowrap}.card.num b{font:900 1.35rem/1 var(--big);background:var(--ink)!important}.card.num.md1 b{border-color:#c98a56}.card.num.md2 b{border-color:#cfd8dc}.card.num.md3 b{border-color:var(--gold)}.card.num.md0 b,.card.num.md1 b,.card.num.md2 b,.card.num.md3 b{background:var(--ink2)!important}.card.num.sel b{background:var(--white)!important;color:var(--ink)}
 #vrr.gp{flex-direction:column;gap:.3rem}#vrr.gp div{display:flex;align-items:center;justify-content:space-between;border-top:0;border-left:.45rem solid var(--k);background:rgba(23,54,60,.75);padding:.3rem .7rem}#vrr.gp dt{color:var(--white);font-size:1.1rem;gap:.5rem}#vrr.gp dt b{font:900 1.3rem/1 var(--big);width:1.2rem;color:var(--mute)}#vrr.gp dd{font-size:1.6rem}#vrr.gp dd small{font:700 1rem/1 SC;color:var(--mute);margin-right:.8rem}#vrr.gp .me{background:var(--white)}#vrr.gp .me dt,#vrr.gp .me dd{color:var(--ink)}#vrr.gp .me dt b,#vrr.gp .me small{color:#46646a}.gpay{display:flex;align-items:center;gap:.4rem;font:900 1.3rem/1 var(--big);margin-top:.3rem}.gpay .i{width:1.5rem;height:1.5rem}
 .win.cup2 .i,.vc em.cup2{color:#cfd8dc}.win.cup3 .i,.vc em.cup3{color:#c98a56}.vc em{position:absolute;right:.35rem;top:.35rem;z-index:1;color:var(--gold);--cut:#0b2126}.vc em .i{width:1.7rem;height:1.7rem;filter:drop-shadow(0 1px 2px #000)}
-@media (orientation:landscape) and (max-height:560px){#stages #stabs{margin:.2rem 0 .3rem}#stages #stabs button{min-height:2.4rem;font-size:.95rem}#stages .prof{height:2.1rem;margin:.1rem 0 0}#stages .marks{margin:.2rem 0 .1rem}#stages #cards{height:4.2rem;margin-bottom:.3rem}#stages #stabs{position:relative}#stages .sign{min-height:3.5rem}#stages #info .ttl{font-size:2.3rem}#stages .bar h2{display:none}}
-#stabs{position:relative}
 /* six characters in a row */
 @media (max-width:560px){#menu>.whos{gap:.25rem}#menu>.whos .who{font-size:.8rem!important;padding:.25rem .05rem .45rem!important}#och{gap:.3rem}#och .who{font-size:.86rem;padding:.3rem .05rem .4rem;overflow:hidden}#tbl th,#tbl td{padding:.6rem .1rem;font-size:.95rem}#tbl th:first-child{font-size:1rem}#tbl thead .pic{width:2.3rem;height:2.3rem}}
 /* the menu: the character, play, and where to go. Everything else is behind More, clothes are in the shop */
@@ -340,3 +337,15 @@ html[data-big] .tri button{padding:0 .5rem}
 @media (orientation:landscape){#phow{left:auto;right:calc(.8rem + var(--sar));transform:none;top:28%;font-size:1rem}#phow p,#pipe #phow li{margin:.25rem 0}}
 #boss{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 92px);transform:translateX(-50%);width:min(240px,60vw);text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000a;pointer-events:none;z-index:4}
 #boss i{display:block;height:10px;margin-top:4px;background:#0008;border-radius:6px;overflow:hidden}#boss u{display:block;height:100%;width:100%;background:#ff4a2a;transition:width .25s}
+
+/* Free Play: pick a place, then a stage */
+#places{display:none}
+#stages.pick{justify-content:flex-start}#stages.pick #info,#stages.pick #cards,#stages.pick #stgo{display:none}
+#stages.pick #places{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;width:100%;max-width:32rem;margin:auto;overflow-y:auto}
+#places button{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem .25rem .45rem;border:2px solid rgba(255,255,255,.25);border-radius:14px;background:var(--ink);color:#fff;font:inherit;min-width:0}
+#places button.sel,#places button:focus-visible{border-color:#fff}
+#places img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block}
+#places b{display:flex;align-items:center;justify-content:center;gap:.25rem;font-size:.82rem;line-height:1.15;text-align:center;min-height:2.3em}
+#places b svg{width:.95rem;height:.95rem;flex:none}
+#places small{font-size:.75rem;opacity:.75}
+@media (orientation:landscape) and (max-height:560px){#stages.pick #places{grid-template-columns:repeat(5,1fr);max-width:44rem}#places img{aspect-ratio:4/3}}
