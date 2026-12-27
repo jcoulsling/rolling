@@ -325,3 +325,9 @@ html[data-big] .tri button{padding:0 .5rem}
 @media (orientation:landscape) and (max-height:560px){#more .trial{grid-template-columns:repeat(3,1fr)}#more .trial button{min-height:4.6rem}#more #all{min-height:2.6rem}#menu>.whos{margin:0 0 .7rem}#menu>.whos .who{min-height:3.6rem!important}#menu>.whos .who .pic{width:2.3rem!important;height:2.3rem!important}#menu>.whos .who.sel .pic{width:2.7rem!important;height:2.7rem!important}}
 #menu>.whos .who .pic{opacity:.9;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 @media (orientation:landscape) and (max-height:560px){#menu{background:linear-gradient(90deg,rgba(8,24,28,.9),rgba(8,24,28,.72) 36%,transparent 60%)}}
+
+.toks{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;grid-column:1/-1}.toks div{background:var(--ink2);padding:.8rem .3rem;text-align:center;border-bottom:.28rem solid var(--gold)}.toks .i{width:2.2rem;height:2.2rem;color:var(--gold)}.toks b{display:block;font:900 1.2rem/1.1 var(--big);margin-top:.3rem}.toks small{font:500 .85rem/1.2 SC;color:var(--mute)}.tokp{grid-column:1/-1;color:var(--mute);text-align:center}
+/* setup: six in two rows of three */
+.vp1 .whos{display:grid!important;grid-template-columns:repeat(3,1fr);gap:.3rem!important}@media (orientation:portrait){#phow{top:auto!important;bottom:calc(6rem + var(--sab))}}
+.bonus #pwear,.bonus #pmus{display:none}
+.toks span{display:flex;justify-content:center}.toks .i{margin:0 auto}

@@ -1,6 +1,7 @@
 // The win. The camera swings round to his face, he stands up on his back legs and dances to the beat, real dances (mocap.js), on a floor that lights up, in falling paper.
 import * as THREE from 'three';
 import { Dancer } from './mocap.js';
+import { HandDrum } from './handdrum.js';
 const V = THREE.Vector3, cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
 export const BPM = 126;
 const a = new V(), b = new V(), c = new V(), F = new V(), S = new V(), Y = new V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler();
@@ -19,7 +20,7 @@ export class Party {
   }
   // a gatepost or a pillar can stand right where the camera wants to be: turn him, and the camera with him, to the nearest side with a free view
   aim() { if (!this.o.clear) return; const F0 = this.F.clone(), h = this.sim.p.clone().addScaledVector(this.U, .6 * this.sim.rad), z = Math.max(1, this.sim.rad), at = new V(); for (const y of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 2.8]) { F.copy(F0).applyAxisAngle(this.U, y); S.crossVectors(this.U, F); let ok = true; for (const an of [0, -.32, .32]) { at.copy(h).addScaledVector(F, Math.cos(an) * 9.5 * z).addScaledVector(S, Math.sin(an) * 9.5 * z); if (!this.o.clear(at, h, 1.5 * z)) { ok = false; break; } } if (ok) { this.F.copy(F); this.R.crossVectors(this.U, F); return; } } }
-  stop() { if (!this.on) return; this.on = false; Party.live--; this.scene.remove(this.g); this.fl.material.dispose(); this.im.material.dispose(); this.im.dispose(); if (this.lastCam) this.lastCam.clearViewOffset(); this.lastCam = null; }
+  stop() { if (!this.on) return; this.on = false; Party.live--; this.scene.remove(this.g); if (this.hd) this.scene.remove(this.hd.g); this.fl.material.dispose(); this.im.material.dispose(); this.im.dispose(); if (this.lastCam) this.lastCam.clearViewOffset(); this.lastCam = null; }
   // after the usual update of the hero: takes over his bones
   pose(dt) {
     const { sim, hero } = this; this.t += dt; this.ground = this.ground || 0; const slow = sim.v.length() < 3.5 || this.t > 1; if (slow) this.k = Math.min(1, this.k + dt * 2.6); if (this.k <= 0) { this.g.visible = false; return; } if (!this.aimed) { this.aimed = 1; this.aim(); }
@@ -27,7 +28,7 @@ export class Party {
     if (n !== this.beat) { this.beat = n; if (this.paint) hero.setColor(PAPER[n % 7]); if (n % 4 === 2) for (const s of [-1, 1]) this.o.burst(a.copy(sim.p).addScaledVector(this.R, s * (4.5 + Math.random() * 2)).addScaledVector(this.F, -5 - Math.random() * 4).addScaledVector(this.U, 4.5 + Math.random() * 3), [PAPER[(n + s + 8) % 7], '#ffffff'], 44, 9, .55, 1.5, 1.2); }
     const lap = Math.floor((bt + .4) / 16); if (lap > this.fired) { this.fired = lap; this.o.burst(a.copy(sim.p).addScaledVector(this.U, .6), PAPER, 90, 13, .6, 6, 1.1); this.o.pop && this.o.pop(); }
     const z = this.dn.at(bt, dt);
-    M.makeBasis(this.R, this.U, this.F); Q.setFromRotationMatrix(M); hero.party(z, k, Q, sim.rad, bt);
+    M.makeBasis(this.R, this.U, this.F); Q.setFromRotationMatrix(M); hero.party(z, k, Q, sim.rad, bt); if (z.drum) { if (!this.hd) { this.hd = new HandDrum(); } if (this.hd.g.parent !== this.scene) this.scene.add(this.hd.g); this.hd.update(hero, Q, sim.rad, bt, z.drum[0] * k); if (this.hd.beat !== n && k > .5) { this.hd.beat = n; this.o.drum && this.o.drum(); } } else if (this.hd) this.hd.g.visible = false;
     const g = this.g; g.visible = true; g.position.copy(sim.p).addScaledVector(this.U, -sim.rad + .06); g.quaternion.copy(Q); this.fl.material.uniforms.b.value = bt; this.fl.material.uniforms.k.value = k;
     this.pp.forEach((p, i) => { p.y -= p.v * dt; p.a += p.w * dt; if (p.y < .04) { p.y = 7.5 + Math.random() * 2; p.x = (Math.random() - .5) * 9; } E.set(p.a, p.a * .7 + i, Math.sin(p.a * .6) * .8); Q2.setFromEuler(E); this.im.setMatrixAt(i, M.compose(a.set(p.x + Math.sin(p.a * .5) * .35, p.y, p.z), Q2, b.setScalar(p.s))); }); this.im.instanceMatrix.needsUpdate = true;
   }

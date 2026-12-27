@@ -19,6 +19,12 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Short stages.** Forty of them in five sets of eight, 30 to 60 seconds each, in Free Play beside the long roads. They are written in `shorts.js` (first half) and `shorts2.js` (second half). After changing one, run `node shorts.mjs lay` (picks the bends so no road runs through itself), then `node shorts.mjs run save` (rolls everybody down all of them without pictures, and writes the medal times). Finishing all eight of a set pays 100 chillies.
 
+**Hand drum.** The victory dance `drum` is made by hand in `mocap.js` (`DRUM`), the drum and stick are in `handdrum.js`.
+
+**The skateboard on the road.** The Mountain City (`DECKAT` in `game.js`) has a skateboard about halfway, once a day for each character. It lifts him to a half pipe for 45 seconds and pays 10 chillies and one more for every 600 points, 100 at most. Then he goes on from where he was.
+
+**Chillies.** Prices are in `price` in `game.js`. The gecko gets one for every two he picks up. The daily drop is three balls a day: 25 or 13 chillies, or a token for a hat, float, dance or board. Three tokens alike turn into a new one of that kind (`give`). At 30 minutes a day everything takes about a week for one character and about six weeks for all six (an estimate from test runs).
+
 **Grand Prix.** Five cups of three or four races against three of the other characters, 10, 7, 5 and 3 points a race. The cups are the list `CUPS` in `vs.js`. A computer racer that gets too far in front eases off.
 
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.

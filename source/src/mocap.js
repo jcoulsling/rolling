@@ -2,9 +2,13 @@
 // The recording says where hips, chest, head, arms and feet go, never how a bone is turned. Here it is made bigger, given to his own short limbs, and kept out of his belly, his head and the floor.
 import * as THREE from 'three';
 import DATA, { PB, Q16 } from './mocap-data.js';
+import { swing } from './handdrum.js';
 const V = THREE.Vector3, QT = THREE.Quaternion, PI = Math.PI, cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
-export const CLIPS = Object.keys(DATA), LEN = 8; const CACHE = {}; // LEN: beats of one dance before the next
-function load(id) { if (CACHE[id]) return CACHE[id]; const s = atob(DATA[id].d), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); const d = new Int16Array(u.buffer), A = new Float32Array(d.length); for (let i = 0; i < d.length; i++) A[i] = d[i] / Q16; return CACHE[id] = { A, n: DATA[id].n, f: DATA[id].b * PB }; }
+// the drum dance was made by hand: he stands easy, his knees give on every beat and his feet mark it in turn, and he looks round at the others. It is a loop of eight beats
+const DRUM = () => { const f = 8 * PB, A = new Float32Array(f * 30), S = Math.sin; for (let i = 0; i < f; i++) { const t = i / PB, u = t % 1, dip = Math.pow(Math.cos(u * PI), 2), w = swing(t), o = i * 30, tu = S(t * PI / 4), foot = Math.floor(t) % 2, up = Math.max(0, S((u - .35) / .65 * PI)) * (u > .35 ? 1 : 0), put = (k, ...v) => v.forEach((x, j) => A[o + k + j] = x);
+  put(0, S(t * PI) * .035, .97 - .1 * dip, 0, .1 + .05 * dip, tu * .22, S(t * PI) * .05, .1 + .14 * dip, tu * .35, 0, tu * .12); put(10, .5, -.25, .8, -.05, .8, .6); put(16, -.55 - .2 * w, -.3 + .15 * w, .75 - .2 * w, .55 - .55 * w, .35 + .4 * w, .75 - .15 * w); put(22, .12, foot ? 0 : up * .11, foot ? 0 : up * .05, -.12, foot ? up * .11 : 0, foot ? up * .05 : 0); put(28, foot || up < .05 ? 1 : 0, !foot || up < .05 ? 1 : 0); } return { A, n: 30, f }; };
+export const CLIPS = [...Object.keys(DATA), 'drum'], LEN = 8; const CACHE = {}; // LEN: beats of one dance before the next
+function load(id) { if (CACHE[id]) return CACHE[id]; if (id === 'drum') return CACHE[id] = DRUM(); const s = atob(DATA[id].d), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); const d = new Int16Array(u.buffer), A = new Float32Array(d.length); for (let i = 0; i < d.length; i++) A[i] = d[i] / Q16; return CACHE[id] = { A, n: DATA[id].n, f: DATA[id].b * PB }; }
 const NC = 30, NEG = [0, 4, 5, 7, 8, 9]; // left and right changed over
 function sample(id, bt, mir, o) {
   const { A, n, f } = load(id), x = ((bt * PB) % f + f) % f, i = Math.floor(x) * n, j = (Math.floor(x) + 1) % f * n, u = x % 1; for (let c = 0; c < NC; c++) o[c] = A[i + c] + (A[j + c] - A[i + c]) * u; o[28] = Math.min(A[i + 28], A[j + 28]); o[29] = Math.min(A[i + 29], A[j + 29]);
@@ -14,13 +18,13 @@ function sample(id, bt, mir, o) {
 export class Dancer {
   constructor(only) { this.o = new Float32Array(NC); this.p = new Float32Array(NC); this.only = only; this.list = []; this.z = { lat: 0, y: 0, yaw: 0, roll: 0, pit: 0, spin: 0, hip: 0, sq: 0, nod: 0, legs: .2, curl: 0, star: 0, m: 0, L: [0, .5], R: [0, .5], o: this.o, hop: 0, pose: (h, k, fq, big) => this.rig(h).set(this.z, k, fq, big) }; }
   // every dance once, in a new order each time, never the same one twice running
-  get(n) { while (this.list.length <= n) { if (this.only) { this.list.push([this.only, 0]); continue; } const c = CLIPS.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [c[i], c[j]] = [c[j], c[i]]; } const l = this.list[this.list.length - 1]; if (l && l[0] === c[0]) c.push(c.shift()); for (const id of c) this.list.push([id, Math.random() < .5 ? 1 : 0]); } return this.list[n]; }
+  get(n) { while (this.list.length <= n) { if (this.only) { this.list.push([this.only, 0]); continue; } const c = CLIPS.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [c[i], c[j]] = [c[j], c[i]]; } const l = this.list[this.list.length - 1]; if (l && l[0] === c[0]) c.push(c.shift()); for (const id of c) this.list.push([id, id !== 'drum' && Math.random() < .5 ? 1 : 0]); } return this.list[n]; }
   rig(h) { return this.r && this.r.h === h ? this.r : this.r = new Rig(h); }
   at(bt, dt) {
     const n = Math.floor(bt / LEN), u = bt - n * LEN, z = this.z, o = this.o, [id, mi] = this.get(n); sample(id, u, mi, o); let j = 0; z.hop = z.spin = z.m = 0;
     if (u > LEN - 1 && !this.only) { j = cl((u - LEN + 1) / .92, 0, 1); const [id2, m2] = this.get(n + 1), p = sample(id2, u - LEN, m2, this.p), e = sm(j); for (let c = 0; c < NC; c++) o[c] += (p[c] - o[c]) * e; if (j > .02 && j < .98) o[28] = o[29] = 0; z.hop = 4 * j * (1 - j); if (n % 2) z.spin = (n % 4 === 1 ? 1 : -1) * sm(j) * 2 * PI; else z.m = 8 + j * 1.8; }
     const arm = i => (o[i + 1] + o[i + 4]) * .5; z.hopping = j > 0 && j < 1; const f = 1 - (bt % 1), lift = Math.min(o[23], o[26]);
-    z.lat = o[0] * 1.25; z.yaw = o[4] * .8; z.roll = o[5] * 1.1; z.pit = cl(o[3] * .7, -.35, .4); z.hip = o[9]; z.sq = f * f * f * .13 + cl(.86 - o[1], -.05, .3) * .5; z.y = z.hop * .75 + (4 * f * (1 - f)) * .2 + lift * .6; z.L[0] = -1.5 * arm(10) - .5; z.R[0] = -1.5 * arm(16) - .5; z.star = 0; if (z.hopping) { z.L[0] = z.R[0] = -1.6 * z.hop + z.L[0] * (1 - z.hop); } z.bt = bt; z.dt = dt; return z;
+    z.lat = o[0] * 1.25; z.yaw = o[4] * .8; z.roll = o[5] * 1.1; z.pit = cl(o[3] * .7, -.35, .4); z.hip = o[9]; z.sq = f * f * f * .13 + cl(.86 - o[1], -.05, .3) * .5; z.y = z.hop * .75 + (4 * f * (1 - f)) * .2 + lift * .6; z.L[0] = -1.5 * arm(10) - .5; z.R[0] = -1.5 * arm(16) - .5; z.star = 0; if (z.hopping) { z.L[0] = z.R[0] = -1.6 * z.hop + z.L[0] * (1 - z.hop); } { /* the drum is in his hands only while he drums: it comes and goes with the jump */ const k2 = this.only ? 1 : id === 'drum' ? 1 - j : j > 0 && this.get(n + 1)[0] === 'drum' ? j : 0; z.drum = k2 > .02 ? [k2, swing(bt)] : null; if (z.drum && this.only !== 'drum' && this.only) z.drum = null; } z.bt = bt; z.dt = dt; return z;
   }
 }
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1), a = new V(), b = new V(), c = new V(), d = new V(), q = new QT(), q2 = new QT(), E3 = new THREE.Euler(), m4 = new THREE.Matrix4();

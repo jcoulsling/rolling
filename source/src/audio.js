@@ -32,6 +32,7 @@ export function sfx(k, v = 1) {
   else if (k === 'dash' || k === 'boost') play('air', .55, k === 'boost' ? .85 : 1.1); else if (k === 'float') play('gust', .35, .9); else if (k === 'bub') play('bub', .6); else if (k === 'blink') play('blink', .5); else if (k === 'tongue') play('tongue', .5);
   else if (k === 'howl') { play('howl', .5 * v, 1); play('howl', .3 * v, 1.16, .9); } else if (k === 'slap') { play('slap', .8); play('splash', .4, 1, .05); } else if (k === 'flap') for (let i = 0; i < 4; i++) play('flap', .3 * (1 - i / 5), 1.2, i * .12);
   else if (k === 'pop') play('pop', .7, .85); else if (k === 'deflate') play('hiss', .4, 1.5); else if (k === 'flick') play('flick', .3 * v, 1.1 + v * .15); else if (k === 'flop') play('soft', .6, .9);
+  else if (k === 'drum') play('drum', .75, 1);
   else if (k === 'thud') { play('thud', Math.min(.9, .18 + v * .022), v > 30 ? .8 : 1.05); if (v > 28) play('slam', .5, .85); } else if (k === 'tile') play('tile', .5);
   else if (k === 'clang') play('clang', .5); else if (k === 'bump') play('bell', .5, 1.2); else if (k === 'smash') { play('plank', .7, .9); play('boom', .5); play('glass', .3, .9, .03); } else if (k === 'launch') { play('boom', .5, 1.1); play('gust', .5, 1.15); }
   else if (k === 'bad') play('bad', .35, .9); else if (k === 'fall') play('fall', .6, .8); else if (k === 'splash') play('splash', .8); else if (k === 'cp') play('ding', .5, 1, 0, 1); else if (k === 'ui') play('ui', .35); else if (k === 'chute') { play('flap', .7, .7); play('pop', .5, .6); }

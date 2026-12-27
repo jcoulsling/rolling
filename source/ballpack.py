@@ -1,5 +1,5 @@
 # Packs the hamster, the goldfish, his bowl, the clear ball and the bionic arms into src/ball-data.js. python3 ballpack.py <folder with the models>
-# Hamster and Goldfish: Poly by Google, CC BY. Fishbowl: Skywolf Game Studios, CC BY 4.0. Glass marble, clockwork finger rod and gripper, chain: Polyfork, CC BY 4.0.
+# Hamster and Goldfish: Poly by Google, CC BY. Fishbowl: Skywolf Game Studios, CC BY 4.0. Glass marble, clockwork finger rod and gripper, chain, concert bass drum, war drum: Polyfork, CC BY 4.0.
 import json,struct,sys,base64,io,os,numpy as np
 from PIL import Image
 D=sys.argv[1]
@@ -68,4 +68,7 @@ put('bowl',(p-mid)/h,c);print(' max r',np.linalg.norm((p-mid)/h,axis=1).max());p
 p,c=tris('glass-marble.glb',['glass']);p/=np.linalg.norm(p,axis=1).max();put('ball',p,c)
 p,c=tris('chain-segment.glb');p-=(p.min(0)+p.max(0))/2;put('chain',np.stack([p[:,1],p[:,2],p[:,0]],1),c)
 for k,f in(('rod','mechanical-finger-extender-rod-124d5d.glb'),('grip','mechanical-finger-extender-gripper-a7c16b.glb')):p,c=level(*tris(f));put(k,p*20,c)
+# the hand drum: the body of the concert bass drum without its hardware, made as thin as a frame drum, and one of the plain wooden sticks of the war drum
+p,c=tris('concert-bass-drum-88ee8e.glb',['drum-body']);p/=.4721;p[:,2]*=.3;put('drum',p,c)
+p,c=tris('war-drum-on-stand-cbb91a.glb',['bachi-pair']);k=p[:,0]>0;p,c=p[k],c[k];p-=(p.min(0)+p.max(0))/2;p/=.67;put('stick',p,c)
 open('src/ball-data.js','w').write('// Hamster and Goldfish: Poly by Google, CC BY. Fishbowl: Skywolf Game Studios, CC BY 4.0. Glass ball, arms and chain: Polyfork, CC BY 4.0. Written by ballpack.py\nexport default '+json.dumps(out,separators=(',',':')));print(os.path.getsize('src/ball-data.js'))
