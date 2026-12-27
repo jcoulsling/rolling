@@ -11,8 +11,8 @@ export const PLACES = [
   { name: 'Above the Fog', icon: 'bolt', li: 4, img: 10, road: 4, names: ['Boarding', 'Over the River', 'Into the Fog', 'Far Bank'] },
   { name: 'Night Shift', icon: 'bolt', li: 5, img: 5, road: 5, names: ['On Ramp', 'Five Levels', 'Neon Loop', 'Raffles City'], set: 'e' },
   { name: 'Yangtze Gorge', icon: 'hill', li: 7, img: 6, set: 'f' },
-  { name: 'Under the River', icon: 'down', li: 4, img: 8, set: 'h' },
   { name: 'Dawson City', icon: 'nug', li: 6, img: 9, road: 6, names: ['Midnight Dome', 'Crocus Bluff', 'Bonanza Creek', 'King Street', 'Front Street', 'Top of the World'] },
+  { name: 'Under the Yukon', icon: 'down', li: 4, img: 8, set: 'h' },
   { name: 'Yukon Winter', icon: 'nug', li: 4, img: 7, set: 'g' },
   { name: 'Marble Run', icon: 'loop', li: 6, img: 0, road: 7, whole: true, names: ['Three Laps'] },
 ];
@@ -25,6 +25,12 @@ PLACES.forEach((P, p) => {
   if (P.road !== undefined) P.names.forEach((n, k) => add({ id: 'r' + P.road + '.' + (k + 1), n, road: P.road, piece: k, of: P.names.length, whole: P.whole, par: PIECEPAR['r' + P.road + '.' + (k + 1)] || 45 }));
   if (P.set) { const a = SETS.findIndex(s => s.k === P.set); SHORTS.filter(q => q.set === a).forEach(q => add({ id: q.id, n: q.n, k: q.k, get par() { return q.par; } })); }
 });
+
+// the last stage of a place has its boss (boss.js). The gorge, the winter and the Yukon River have theirs built into shorts.js
+for (const [name, key] of [['Rooftops', 'a'], ['Lantern Night', 'b'], ['Loop Line', 'c'], ['Hillside', 'd'], ['Above the Fog', 'fog'], ['Night Shift', 'e'], ['Dawson City', 'dc']]) PLACES.find(P => P.name === name).stages.at(-1).boss = key;
+
+// gold times where the road goes round until the boss is beaten, from the test roller (node _boss.mjs)
+for (const [name, t] of Object.entries({ 'Lantern Night': 55, 'Loop Line': 50, Hillside: 46, 'Above the Fog': 40, 'Night Shift': 44, 'Yangtze Gorge': 60, 'Dawson City': 55 })) Object.defineProperty(PLACES.find(P => P.name === name).stages.at(-1), 'par', { value: t });
 
 // cut piece `at` of `of` out of a built road: it starts at one checkpoint and finishes at a later one
 export function cut(t, at, of) {

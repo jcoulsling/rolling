@@ -21,6 +21,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Hills.** A ball speeds up going down and keeps the speed for a while on the flat (`level()`, `move()` and `swim()` in `core.js`). The pufferfish always rolls when he is puffed up, and he has the highest top speed. The hamster and goldfish roll on any hill, the frog once he has some speed, the chameleon only when he is curled up.
 
+**Pufferfish mouth.** `src/puffmouth.js`: muzzle, lips and beak plates. `set(0)` rest, `1` wide, `2` hurt.
+
 **Hand drum.** The victory dance `drum` is made by hand in `mocap.js` (`DRUM`), the drum and stick are in `handdrum.js`.
 
 **The skateboard on the road.** The Mountain City (`DECKAT` in `game.js`) has a skateboard about halfway, once a day for each character. It lifts him to a half pipe for 45 seconds and pays 10 chillies and one more for every 600 points, 100 at most. Then he goes on from where he was.
@@ -79,8 +81,10 @@ Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagon
 
 ## Three later places, glides and earned things
 - Yangtze Gorge, Yukon Winter and Under the River: eight stages each (`src/shorts3.js`, scenery in `src/nature.js`, models in `src/nature-data.js` from `naturepack.py`, Polyfork, CC BY 4.0).
-- The eighth stage of each is a boss (`src/boss.js`). Red rings show where its drops land. Grab the glowing shapes to hit it. Cross the finish with health left and it gets away.
+- The last stage of every place but the Marble Run is a boss (`src/boss.js`, models packed by `bosspack.py` and `naturepack.py`). Red rings show where its drops land. Grab the glowing shapes to hit it. The road goes round again until the boss is beaten. Gold times for the ones that take more than one lap are in `campaign.js`.
+- Under the Yukon is the bottom of the Yukon River. Salmon and pike swim there as soon as a pack has models named `salmon` and `pike` (facing +z); none are in yet.
+- Each place has a trophy: bronze for finishing every stage, silver and gold for medals on all of them. It pays chillies once per level.
 - Long glides (`t.sail(len, drop)` in `src/core.js`): flown on real speed and height. Leave the ramp too slowly and you fall short. Swipe to steer, up to lift, down to dive. Mountaintops and crows are in the way.
-- One campaign, place by place (`src/campaign.js`): Rooftops, Lantern Night, Loop Line, Hillside, Above the Fog, Night Shift, Yangtze Gorge, Under the River, Dawson City, Yukon Winter, then Marble Run. The long roads are cut at checkpoints into the first stages of their places; the whole long roads are still used by cups, computer races and boards. After changing a long road, run `node _pieces.mjs` in the work folder to check every piece can be finished.
+- One campaign, place by place (`src/campaign.js`): Rooftops, Lantern Night, Loop Line, Hillside, Above the Fog, Night Shift, Yangtze Gorge, Dawson City, Under the Yukon, Yukon Winter, then Marble Run. The long roads are cut at checkpoints into the first stages of their places; the whole long roads are still used by cups, computer races and boards. After changing a long road, run `node _pieces.mjs` in the work folder to check every piece can be finished.
 - Free Play shows the same places, then their stages. The pictures are in `src/places-data.js`.
 - Fifteen floats that can't be bought: finish a place, win cups, earn medals, clear skate goals. The street run has three levels of five goals.

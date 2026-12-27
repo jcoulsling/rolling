@@ -1,7 +1,7 @@
 // Photo materials, lighting, haze and post-processing.
 import * as THREE from 'three';
 import P from './photos.js';
-import KIT0 from './kit.js'; import CITY from './city-data.js'; import NAT from './nature-data.js'; const KIT = { ...KIT0, ...CITY, ...NAT };
+import KIT0 from './kit.js'; import CITY from './city-data.js'; import NAT from './nature-data.js'; import BOSSES from './boss-data.js'; const KIT = { ...KIT0, ...CITY, ...NAT, ...BOSSES };
 import SC from './sculpt.js';
 import GK from './gecko.js'; SC.gwalk = GK.walk; SC.gcurl = GK.curl;
 export const LY = { conc: 0, tile: 1, beige: 2, plaster: 3, wood: 4, roof: 5, paint: 6, rust: 7, cliff: 8, plate: 9, floor: 10, clay: 11, wtile: 12, grass: 13, moss: 14, plank: 15, brick: 16, canyon: 17, gravel: 18, glass: 20, leaf: 21, lamp: 22, car: 23, rubber: 24, pane: 25, wall: 30 };
@@ -88,6 +88,7 @@ export const layAttr = (g, l) => { const n = g.attributes.position.count, a = ne
 
 // ---- imported models
 const bin = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }; const KG = {};
+export const has = k => !!KIT[k];
 export function kit(k) {
   if (KG[k]) return KG[k]; const d = KIT[k], p = new Int16Array(bin(d.p)), c = new Uint8Array(bin(d.c)), n = d.n * 3, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), lay = new Float32Array(n), t = new THREE.Color(); for (let i = 0; i < n * 3; i++) pos[i] = p[i] / 32767 * d.m; for (let i = 0; i < d.n; i++) { t.setRGB(c[i * 4] / 255, c[i * 4 + 1] / 255, c[i * 4 + 2] / 255, THREE.SRGBColorSpace); for (let j = 0; j < 3; j++) { const q = (i * 3 + j) * 3; col[q] = t.r; col[q + 1] = t.g; col[q + 2] = t.b; lay[i * 3 + j] = c[i * 4 + 3]; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aLay', new THREE.BufferAttribute(lay, 1)); g.computeVertexNormals(); g.userData.keep = 1; g.userData.b = d.b;

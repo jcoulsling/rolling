@@ -351,3 +351,4 @@ html[data-big] .tri button{padding:0 .5rem}
 #places button.nowide{grid-column:1/-1;flex-direction:row;gap:.7rem;padding:.35rem}#places button.wide img{width:45%;aspect-ratio:16/7}#places button.wide b{min-height:0;font-size:1.05rem}#places button.wide small{margin-left:auto;padding-right:.6rem}
 @media (orientation:landscape) and (max-height:560px){#places button.wide img{width:20%}#stages.pick #places{grid-template-columns:repeat(6,1fr);max-width:48rem}#places img{aspect-ratio:3/2}}
 #cards.many{display:grid;grid-template-columns:repeat(6,1fr);height:auto;row-gap:.45rem}#cards.many .card{min-height:2.9rem}
+#places .tro{display:inline-flex;vertical-align:-.15rem;margin-right:.25rem}#places .tro svg{width:.95rem;height:.95rem}#places .t1{color:#d8894a}#places .t2{color:#dfe6ea}#places .t3{color:#ffd23a}#places small{opacity:1}
