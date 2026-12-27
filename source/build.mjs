@@ -18,7 +18,7 @@ if(!web){
   const V=crypto.createHash('sha1').update(Object.keys(all).join()+css+html).digest('hex').slice(0,12),first=P2.al.concat([P2.day,P2.night,P2.water]).concat(P2.road.cobblestone_floor_08);
   const boot=`(${(async function(core,late,game,ver){
     const $=s=>document.querySelector(s),sum=Object.values(core).reduce((a,c)=>a+c[1],0)+game[1];let got=0;window.CR={};for(const k in late)window.CR[k]={};
-    const show=()=>{const f=1+13*Math.min(1,got/sum),k=Math.floor(f);$('#fl').firstChild.nodeValue=k;$('#bar').style.setProperty('--v',(f-1)/21);window.CRP=f;};
+    const show=()=>{const f=1+13*Math.min(1,got/sum),k=Math.floor(f);$('#fl').firstChild.nodeValue=k;$('#bar').style.setProperty('--v',(f-1)/21);window.CRP=f;};try{$('#dio').dataset.r=JSON.parse(localStorage.getItem('chongqing-roll-2')).ch||'c'}catch(e){}
     const grab=async(u,count)=>{for(let k=0;;k++){let mine=0;try{const r=await fetch(u);if(!r.ok)throw 0;if(!r.body||!count)return await r.blob();const rd=r.body.getReader(),c=[];for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);mine+=value.length;got+=value.length;show();}return new Blob(c);}catch(e){got-=mine;if(k>4)throw e;await new Promise(r=>setTimeout(r,500*2**k));}}};
     window.CRL=()=>Promise.all(Object.keys(late).map(async k=>Object.assign(window.CR[k],JSON.parse(await(await grab(late[k])).text()))));window.CRV=ver;
     try{const js=grab(game[0],1);js.catch(()=>{});await Promise.all(Object.keys(core).map(async k=>{window.CR[k]=JSON.parse(await(await grab(core[k][0],1)).text());}));const s=document.createElement('script');s.src=URL.createObjectURL(new Blob([await js],{type:'text/javascript'}));s.onerror=()=>{throw 0;};document.body.append(s);}
