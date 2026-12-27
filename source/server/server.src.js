@@ -10,14 +10,24 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Bowl, pack, ballot } from '../src/bowl.js';
 import padPage from '../src/pad.html';
+import { api } from './api.js';
+import { open, flush, ready as boards } from './store.js';
 
 const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 11, ROADS = 8; /* courses 0 to 7 are the eight levels, then the short race roads */
-const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
+const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+// everything else that is handed out: a/ never changes (each name holds a hash), text in there is stored packed
+const KIND = { js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', webmanifest: 'application/manifest+json' }, files = new Map(), offer = (url, f, keep) => { try { const zip = f.endsWith('.gz'), u = zip ? url.slice(0, -3) : url; files.set(u, { f, zip, keep, type: KIND[u.split('.').pop()] || 'application/octet-stream', size: fs.statSync(f).size }); } catch { } };
+try { for (const f of fs.readdirSync(path.join(dir, 'a'))) offer('/a/' + f, path.join(dir, 'a', f), true); } catch { } for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-mask.png', 'share.png']) offer('/' + f, path.join(dir, f), false);
+// the page names its own address in the picture it shows when somebody shares it
+const pages = new Map(), pageFor = q => { const host = String(q.headers['x-forwarded-host'] || q.headers.host || ''), o = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? (q.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http') + '://' + host : ''; let p = pages.get(o); if (!p) { const b = Buffer.from(html.replaceAll('__ORIGIN__', o)); p = { b, gz: zlib.gzipSync(b, { level: 6 }), tag: '"' + crypto.createHash('sha1').update(b).digest('hex').slice(0, 16) + '"' }; if (pages.size > 8) pages.clear(); pages.set(o, p); } return p; };
 const server = http.createServer((q, r) => {
-  const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size })); return; }
-  if (url === '/pad') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); r.end(padPage); return; } if (url === '/favicon.ico') { r.writeHead(204); r.end(); return; } if (url !== '/' && url !== '/index.html') { r.writeHead(404); r.end('Not found'); return; } if (q.headers['if-none-match'] === tag) { r.writeHead(304, { etag: tag }); r.end(); return; }
-  const zip = /\bgzip\b/.test(q.headers['accept-encoding'] || ''), body = zip ? gz : html; r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': body.length, 'cache-control': 'no-cache', etag: tag, vary: 'accept-encoding', ...(zip ? { 'content-encoding': 'gzip' } : {}) }); r.end(q.method === 'HEAD' ? undefined : body);
+  const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size, boards: boards() })); return; }
+  if (url.startsWith('/api/')) { api(q, r, q.url, String(q.headers['x-forwarded-for'] || q.socket.remoteAddress || '').split(',')[0].trim()); return; }
+  const F = files.get(url); if (F) { if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405); r.end(); return; } r.writeHead(200, { 'content-type': F.type, 'content-length': F.size, 'cache-control': F.keep ? 'public, max-age=31536000, immutable' : 'no-cache', 'x-content-type-options': 'nosniff', ...(F.zip ? { 'content-encoding': 'gzip' } : {}) }); if (q.method === 'HEAD') r.end(); else fs.createReadStream(F.f).on('error', () => r.destroy()).pipe(r); return; }
+  if (url === '/pad') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); r.end(padPage); return; } if (url === '/favicon.ico') { r.writeHead(204); r.end(); return; } if (url !== '/' && url !== '/index.html') { r.writeHead(404); r.end('Not found'); return; }
+  const G = pageFor(q); if (q.headers['if-none-match'] === G.tag) { r.writeHead(304, { etag: G.tag }); r.end(); return; } const zip = /\bgzip\b/.test(q.headers['accept-encoding'] || ''), body = zip ? G.gz : G.b; r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': body.length, 'cache-control': 'no-cache', etag: G.tag, vary: 'accept-encoding', ...(zip ? { 'content-encoding': 'gzip' } : {}) }); r.end(q.method === 'HEAD' ? undefined : body);
 });
+open().catch(() => { }); setInterval(flush, 45000); for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { flush().finally(() => process.exit(0)); setTimeout(() => process.exit(0), 8000).unref(); });
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 }), rooms = new Set();
 const send = (w, m) => { if (w.readyState === 1 && w.bufferedAmount < 200000) w.send(typeof m === 'string' ? m : JSON.stringify(m)); }, all = (R, m, but) => { const s = JSON.stringify(m); for (const p of R.p) if (p && p !== but) send(p, s); };
 const live = R => R.p.filter(Boolean), num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;

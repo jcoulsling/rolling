@@ -3,7 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
-import crypto from "node:crypto";
+import crypto2 from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 
@@ -19,9 +19,9 @@ var rng = (s) => () => {
   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };
-var wise = (B, t) => {
+var wise = (B2, t) => {
   let e = null, bd = 1e9;
-  for (const q of B.tops) if (q !== t && !q.out) {
+  for (const q of B2.tops) if (q !== t && !q.out) {
     const d = Math.hypot(q.x - t.x, q.z - t.z);
     if (d < bd) {
       bd = d;
@@ -34,7 +34,7 @@ var wise = (B, t) => {
     x = e.x + e.vx * 0.3 - t.x - t.vx * 0.25;
     z = e.z + e.vz * 0.3 - t.z - t.vz * 0.25;
   }
-  for (const k of B.obs) {
+  for (const k of B2.obs) {
     const dx = t.x + t.vx * 0.35 - k.x, dz = t.z + t.vz * 0.35 - k.z, d = Math.hypot(dx, dz) || 1;
     if (d < 4.2) {
       x += dx / d * 14;
@@ -146,9 +146,9 @@ var ARENAS = [
     }
   }
 ];
-var heightIn = (A, r) => A.dep * Math.pow(Math.min(r, R + 3) / R, A.pow);
-var slopeIn = (A, r) => r >= R + 3 ? 0 : A.dep * A.pow / R * Math.pow(r / R, A.pow - 1);
-var gapIn = (A, a) => A.gaps.some(([g, w]) => {
+var heightIn = (A2, r) => A2.dep * Math.pow(Math.min(r, R + 3) / R, A2.pow);
+var slopeIn = (A2, r) => r >= R + 3 ? 0 : A2.dep * A2.pow / R * Math.pow(r / R, A2.pow - 1);
+var gapIn = (A2, a) => A2.gaps.some(([g, w]) => {
   const d = ((a - g) % PI2 + PI2 * 1.5) % PI2 - Math.PI;
   return Math.abs(d) < w;
 });
@@ -472,10 +472,10 @@ var Bowl = class {
   }
 };
 var f1 = (v) => Math.round(v * 100) / 100;
-function pack(B, full) {
-  const o = { T: B.tops.map((t) => [f1(t.x), f1(t.y), f1(t.z), f1(t.vx), f1(t.vy), f1(t.vz), f1(t.spin), t.color, f1(t.colT), f1(Math.max(0, t.puff)), t.out === "fell" ? 1 : t.out ? 2 : 0, f1(t.outT || 0)]), D: [f1(B.devil.a), f1(B.t), f1(B.devil.on), f1(B.devil.x), f1(B.devil.z)], I: B.items.map((i) => [f1(i.x), f1(i.z), i.color, f1(i.t)]), v: B.over ? f1(B.over) : 0, w: B.winner, W: B.wins, r: B.round };
-  if (full) o.O = B.obs.map((b) => [f1(b.x), f1(b.z), b.r, b.k, f1(b.s)]);
-  o.e = B.ev.filter((e) => ["clash", "obst", "wall", "devil", "erupt", "wear", "drop", "out", "round", "hop", "puff", "land"].includes(e.t)).map(({ t, d }) => t === "clash" ? [t, f1(d.x), f1(d.y), f1(d.z), f1(d.v)] : t === "obst" ? [t, d.t.i, B.obs.indexOf(d.o), f1(d.v)] : t === "wall" ? [t, d.t.i, f1(d.v)] : t === "erupt" ? [t, f1(d.x), f1(d.z)] : typeof d === "number" ? [t, d] : [t, d.i]);
+function pack(B2, full) {
+  const o = { T: B2.tops.map((t) => [f1(t.x), f1(t.y), f1(t.z), f1(t.vx), f1(t.vy), f1(t.vz), f1(t.spin), t.color, f1(t.colT), f1(Math.max(0, t.puff)), t.out === "fell" ? 1 : t.out ? 2 : 0, f1(t.outT || 0)]), D: [f1(B2.devil.a), f1(B2.t), f1(B2.devil.on), f1(B2.devil.x), f1(B2.devil.z)], I: B2.items.map((i) => [f1(i.x), f1(i.z), i.color, f1(i.t)]), v: B2.over ? f1(B2.over) : 0, w: B2.winner, W: B2.wins, r: B2.round };
+  if (full) o.O = B2.obs.map((b) => [f1(b.x), f1(b.z), b.r, b.k, f1(b.s)]);
+  o.e = B2.ev.filter((e) => ["clash", "obst", "wall", "devil", "erupt", "wear", "drop", "out", "round", "hop", "puff", "land"].includes(e.t)).map(({ t, d }) => t === "clash" ? [t, f1(d.x), f1(d.y), f1(d.z), f1(d.v)] : t === "obst" ? [t, d.t.i, B2.obs.indexOf(d.o), f1(d.v)] : t === "wall" ? [t, d.t.i, f1(d.v)] : t === "erupt" ? [t, f1(d.x), f1(d.z)] : typeof d === "number" ? [t, d] : [t, d.i]);
   return o;
 }
 
@@ -504,6 +504,382 @@ addEventListener('contextmenu',e=>e.preventDefault());code.length===4?open():ask
 </script></body></html>
 `;
 
+// server/api.js
+import crypto from "node:crypto";
+
+// server/store.js
+var TOKEN = process.env.GITHUB_TOKEN || "";
+var REPO = process.env.GITHUB_REPO || "jcoulsling/rolling";
+var API = process.env.GITHUB_API || "https://api.github.com";
+var BRANCH = "data";
+var FILE = "data.json";
+var ready = () => state.ok;
+var canReport = () => !!TOKEN;
+var state = { ok: false, sha: null, dirty: false, busy: false };
+var data = { day: {}, lv: {}, tracks: [] };
+var call = async (path2, o = {}) => {
+  const r = await fetch(`${API}/repos/${REPO}${path2}`, { ...o, headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github+json", "user-agent": "chongqing-roll", ...o.body ? { "content-type": "application/json" } : {} }, signal: AbortSignal.timeout(15e3) });
+  return r;
+};
+async function read() {
+  const r = await call(`/contents/${FILE}?ref=${BRANCH}`, {});
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  const j = await r.json();
+  state.sha = j.sha;
+  return JSON.parse(Buffer.from(j.content, "base64").toString("utf8"));
+}
+async function open() {
+  if (!TOKEN) return;
+  for (let k = 0; k < 6 && !state.ok; k++) try {
+    let d = await read();
+    if (!d) {
+      const b = await call(`/git/ref/heads/${BRANCH}`);
+      if (b.status === 404) {
+        const t = await (await call("/git/trees", { method: "POST", body: JSON.stringify({ tree: [{ path: FILE, mode: "100644", type: "blob", content: JSON.stringify(data) }] }) })).json(), c = await (await call("/git/commits", { method: "POST", body: JSON.stringify({ message: "Boards and shared tracks", tree: t.sha, parents: [] }) })).json(), q = await call("/git/refs", { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + BRANCH, sha: c.sha }) });
+        if (!q.ok) throw new Error("GitHub " + q.status);
+      } else if (!b.ok) throw new Error("GitHub " + b.status);
+      else state.sha = void 0;
+      d = await read();
+    }
+    if (d && typeof d === "object") {
+      if (d.day) data.day = d.day;
+      if (d.lv) data.lv = d.lv;
+      if (Array.isArray(d.tracks)) data.tracks = d.tracks;
+    }
+    state.ok = true;
+    console.log("boards are open");
+  } catch (e) {
+    console.log("boards: " + e.message);
+    await new Promise((r) => setTimeout(r, 4e3 * (k + 1)));
+  }
+}
+var touch = () => {
+  state.dirty = true;
+};
+async function flush() {
+  if (!state.ok || !state.dirty || state.busy) return;
+  state.busy = true;
+  state.dirty = false;
+  try {
+    const body2 = { message: "Boards", branch: BRANCH, content: Buffer.from(JSON.stringify(data)).toString("base64"), ...state.sha ? { sha: state.sha } : {} };
+    let r = await call(`/contents/${FILE}`, { method: "PUT", body: JSON.stringify(body2) });
+    if (r.status === 409 || r.status === 422) {
+      await read();
+      if (state.sha) body2.sha = state.sha;
+      r = await call(`/contents/${FILE}`, { method: "PUT", body: JSON.stringify(body2) });
+    }
+    if (!r.ok) throw new Error("GitHub " + r.status);
+    state.sha = (await r.json()).content.sha;
+  } catch (e) {
+    state.dirty = true;
+    console.log("boards: " + e.message);
+  }
+  state.busy = false;
+}
+async function issue(title, body2) {
+  if (!TOKEN) return false;
+  try {
+    const r = await call("/issues", { method: "POST", body: JSON.stringify({ title, body: body2, labels: ["from a player"] }) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+// src/names.js
+var A = ["Spicy", "Sleepy", "Lucky", "Tiny", "Brave", "Dizzy", "Foggy", "Golden", "Jolly", "Speedy", "Bouncy", "Rusty", "Salty", "Sunny", "Wobbly", "Mighty", "Quiet", "Sneaky", "Fuzzy", "Royal", "Neon", "Crunchy", "Gentle", "Curly"];
+var B = ["Lantern", "Dumpling", "Noodle", "Gecko", "Puffer", "Chilli", "Teapot", "Pagoda", "Pigeon", "Marble", "Rooftop", "Tram", "Moose", "Raven", "Salmon", "Nugget", "Umbrella", "Balloon", "Skater", "Panda", "Crane", "Ferry", "Drum", "Mango"];
+var NAMES = A.length * B.length;
+
+// src/track-code.js
+var LOOKS = [["mist", "Rooftops"], ["gold", "Old town"], ["green", "Monorail"], ["dusk", "Red tiles"], ["dawn", "Hill stairs"], ["neon", "Highway"]];
+var LIGHTS = [["mist", "Day"], ["dawn", "Morning"], ["dusk", "Sunset"], ["neon", "Neon night"], ["gold", "Lantern night"], ["dust", "Hot haze"]];
+var THINGS = [{ k: "chil", n: "Chillies", ic: "chil" }, { k: "lan", n: "Lantern", ic: "lan" }, { k: "boost", n: "Boost", ic: "bolt", len: 22 }, { k: "pad", n: "Jump pad", ic: "pad", len: 56 }, { k: "gap", n: "Gap", ic: "gap", len: 40 }, { k: "loop", n: "Loop", ic: "loop", len: 60 }, { k: "swing", n: "Swing", ic: "tongue", len: 72 }, { k: "crate", n: "Crate", ic: "crate" }, { k: "spin", n: "Spinner", ic: "again" }, { k: "wall", n: "Brick wall", ic: "wall", len: 34 }, { k: "cp", n: "Checkpoint", ic: "flag" }];
+var MAXLEN = 2600;
+var D2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+var R1 = (v) => Math.round(v * 10) / 10;
+function space(p, d = 4) {
+  if (p.length < 2) return p;
+  const o = [p[0]];
+  let need2 = d;
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], l = D2(a, b);
+    let u = 0;
+    while (l - u >= need2) {
+      u += need2;
+      need2 = d;
+      const f = u / l;
+      o.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
+    }
+    need2 -= l - u;
+  }
+  if (D2(o[o.length - 1], p[p.length - 1]) > d * 0.5) o.push(p[p.length - 1]);
+  return o.map((q) => q.map(R1));
+}
+var span = (p) => {
+  let l = 0;
+  for (let i = 1; i < p.length; i++) l += D2(p[i], p[i - 1]);
+  return l;
+};
+var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var dec = (s) => {
+  const o = [];
+  for (let i = 0; i < s.length; i += 4) {
+    const c = [0, 1, 2, 3].map((k) => B64.indexOf(s[i + k] || "A"));
+    if (c.some((v2) => v2 < 0)) throw 0;
+    const v = c[0] << 18 | c[1] << 12 | c[2] << 6 | c[3];
+    o.push(v >> 16);
+    if (i + 2 < s.length) o.push(v >> 8 & 255);
+    if (i + 3 < s.length) o.push(v & 255);
+  }
+  return o;
+};
+function unpack(s) {
+  try {
+    if (s.length > 9e3) return null;
+    const b = dec(s);
+    if (b[0] !== 1) return null;
+    const look = LOOKS[b[1]], light = LIGHTS[b[2]], n = b[4] << 8 | b[5];
+    if (!look || !light || b[3] > 2 || n < 2 || n > 420 || b.length < 7 + n * 3) return null;
+    const p = [];
+    let x = 0, z = 0, y = 100, k = 6;
+    for (let i = 0; i < n; i++, k += 3) {
+      x += (b[k] - 128) / 2;
+      z += (b[k + 1] - 128) / 2;
+      y += (b[k + 2] - 128) / 8;
+      p.push([x, z, y]);
+    }
+    const m = b[k++], o = [];
+    if (b.length < k + m * 4) return null;
+    for (let i = 0; i < m; i++, k += 4) if (THINGS[b[k]]) o.push([THINGS[b[k]].k, (b[k + 1] << 8 | b[k + 2]) * 2, (b[k + 3] - 128) / 20]);
+    const q = space(p);
+    if (span(q) > MAXLEN + 60) return null;
+    return { n: new TextDecoder().decode(new Uint8Array(b.slice(k, k + 72))).slice(0, 24) || "Track", look: look[0], light: light[0], tr: b[3], p: q, o };
+  } catch {
+    return null;
+  }
+}
+
+// server/check.js
+var check = (s) => {
+  if (typeof s !== "string" || s.length > 4e3) return false;
+  const t = unpack(s);
+  return !!t && t.n === "Track" && t.p.length > 20;
+};
+
+// server/api.js
+var int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+var TOP = 50;
+var near = (d) => {
+  const t = Date.parse(d + "T12:00:00Z");
+  return /^\d{4}-\d\d-\d\d$/.test(d) && Math.abs(t - Date.now()) < 36 * 36e5;
+};
+var hits = /* @__PURE__ */ new Map();
+setInterval(() => hits.clear(), 6e5).unref();
+var many = (ip, k, n) => {
+  const q = ip + k, c = (hits.get(q) || 0) + 1;
+  hits.set(q, c);
+  return c > n;
+};
+var LEVELS = [
+  /* the shortest time anybody could need, in seconds, for each level */
+  20,
+  25,
+  30,
+  30,
+  30,
+  35,
+  40,
+  40
+];
+var who = (id) => crypto.createHash("sha1").update("cr" + id).digest("hex").slice(0, 12);
+var okId = (id) => typeof id === "string" && /^[0-9a-f]{24,40}$/.test(id);
+function put(board, e) {
+  const o = board.findIndex((q) => q.w === e.w);
+  if (o >= 0) {
+    if (board[o].t <= e.t) {
+      board[o].n = e.n;
+      return;
+    }
+    board.splice(o, 1);
+  }
+  board.push(e);
+  board.sort((a, b) => a.t - b.t);
+  board.length = Math.min(board.length, TOP);
+}
+var view = (L, me) => ({ top: (L || []).slice(0, 20).map((q) => ({ n: q.n, t: q.t, ...q.w === me ? { me: 1 } : {} })), at: me ? (L || []).findIndex((q) => q.w === me) + 1 : 0 });
+var body = (q) => new Promise((ok, no) => {
+  let s = "";
+  q.on("data", (c) => {
+    s += c;
+    if (s.length > 12e3) {
+      no(new Error("big"));
+      q.destroy();
+    }
+  });
+  q.on("end", () => {
+    try {
+      ok(JSON.parse(s));
+    } catch (e) {
+      no(e);
+    }
+  });
+  q.on("error", no);
+});
+async function api(q, r, url, ip) {
+  const send2 = (c, o) => {
+    r.writeHead(c, { "content-type": "application/json", "cache-control": "no-store" });
+    r.end(JSON.stringify(o));
+  }, u = new URL(url, "http://x"), P = u.pathname, me = okId(u.searchParams.get("id")) ? who(u.searchParams.get("id")) : "";
+  try {
+    if (P === "/api/what") {
+      send2(200, { boards: ready(), reports: canReport() });
+      return;
+    }
+    if (many(ip, "all", 400)) {
+      send2(429, { no: "slow down" });
+      return;
+    }
+    if (q.method === "POST" && P === "/api/report") {
+      if (!canReport()) {
+        send2(503, { no: "off" });
+        return;
+      }
+      if (many(ip, "rep", 4)) {
+        send2(429, { no: "many" });
+        return;
+      }
+      const m = await body(q), cut = (v, n) => String(v ?? "").slice(0, n).replace(/@/g, "(at)").replace(/`/g, "'"), text = cut(m.text, 1500).trim();
+      if (text.length < 3) {
+        send2(400, { no: "empty" });
+        return;
+      }
+      const ok = await issue("Player: " + text.replace(/\s+/g, " ").slice(0, 70), text.split("\n").map((l) => "> " + l).join("\n") + "\n\n```\n" + cut(m.about, 2500) + "\n```");
+      send2(ok ? 200 : 502, { ok });
+      return;
+    }
+    if (!ready()) {
+      send2(503, { no: "off" });
+      return;
+    }
+    if (q.method === "GET" && P === "/api/board") {
+      const k = u.searchParams.get("k") || "", c = u.searchParams.get("c");
+      if (!["c", "p", "g"].includes(c)) {
+        send2(400, {});
+        return;
+      }
+      if (near(k)) send2(200, view((data.day[k] || {})[c], me));
+      else if (int(+k, 0, LEVELS.length - 1)) send2(200, view((data.lv[k] || {})[c], me));
+      else send2(400, {});
+      return;
+    }
+    if (q.method === "POST" && P === "/api/time") {
+      if (many(ip, "time", 90)) {
+        send2(429, {});
+        return;
+      }
+      const m = await body(q);
+      if (!okId(m.id) || !int(m.n, 0, NAMES - 1) || !["c", "p", "g"].includes(m.c) || typeof m.t !== "number" || !(m.t > 0 && m.t < 3600)) {
+        send2(400, {});
+        return;
+      }
+      const e = { w: who(m.id), n: m.n, t: Math.round(m.t * 100) / 100 };
+      let L;
+      if (typeof m.k === "string" && near(m.k)) {
+        if (m.t < 12) {
+          send2(400, {});
+          return;
+        }
+        L = (data.day[m.k] ||= {})[m.c] ||= [];
+        for (const d of Object.keys(data.day)) if (Date.parse(d) < Date.now() - 8 * 864e5) delete data.day[d];
+      } else if (int(m.k, 0, LEVELS.length - 1)) {
+        if (m.t < LEVELS[m.k]) {
+          send2(400, {});
+          return;
+        }
+        L = (data.lv[m.k] ||= {})[m.c] ||= [];
+      } else {
+        send2(400, {});
+        return;
+      }
+      put(L, e);
+      touch();
+      send2(200, view(L, e.w));
+      return;
+    }
+    if (q.method === "GET" && P === "/api/tracks") {
+      const by = u.searchParams.get("by") === "new" ? "new" : "liked", L = data.tracks.filter((t) => (t.bad || []).length < 3);
+      const o = by === "new" ? [...L].reverse() : [...L].sort((a, b) => (b.like || []).length - (a.like || []).length || b.at - a.at), p = Math.max(0, Math.min(40, +u.searchParams.get("p") | 0));
+      send2(200, { more: o.length > (p + 1) * 12, list: o.slice(p * 12, p * 12 + 12).map((t) => ({ i: t.i, n: t.n, d: t.d, likes: (t.like || []).length, liked: !!me && (t.like || []).includes(me), mine: t.w === me, best: t.best || null })) });
+      return;
+    }
+    if (q.method === "POST" && P === "/api/track") {
+      if (many(ip, "track", 12)) {
+        send2(429, { no: "many" });
+        return;
+      }
+      const m = await body(q);
+      if (!okId(m.id) || !int(m.n, 0, NAMES - 1) || !check(m.d)) {
+        send2(400, { no: "track" });
+        return;
+      }
+      const w = who(m.id), T = data.tracks;
+      if (T.some((t) => t.d === m.d)) {
+        send2(200, { ok: 1, same: 1 });
+        return;
+      }
+      if (T.filter((t) => t.w === w).length >= 20) {
+        send2(400, { no: "full" });
+        return;
+      }
+      T.push({ i: crypto.randomBytes(5).toString("hex"), n: m.n, d: m.d, w, at: Date.now() });
+      if (T.length > 400) {
+        let k = 0;
+        T.forEach((t, i) => {
+          if ((t.like || []).length < (T[k].like || []).length) k = i;
+        });
+        T.splice(k, 1);
+      }
+      touch();
+      send2(200, { ok: 1 });
+      return;
+    }
+    const X = q.method === "POST" && /^\/api\/track\/([0-9a-f]{10})\/(like|bad|gone|time)$/.exec(P);
+    if (X) {
+      if (many(ip, "vote", 80)) {
+        send2(429, {});
+        return;
+      }
+      const m = await body(q), t = data.tracks.find((t2) => t2.i === X[1]);
+      if (!okId(m.id) || !t) {
+        send2(404, {});
+        return;
+      }
+      const w = who(m.id);
+      if (X[2] === "gone") {
+        if (t.w === w) data.tracks.splice(data.tracks.indexOf(t), 1);
+      } else if (X[2] === "time") {
+        if (int(m.n, 0, NAMES - 1) && typeof m.t === "number" && m.t > 3 && m.t < 3600 && (!t.best || m.t < t.best.t)) t.best = { n: m.n, t: Math.round(m.t * 100) / 100 };
+      } else {
+        const L = t[X[2]] ||= [], k = L.indexOf(w);
+        if (k < 0) L.push(w);
+        else if (X[2] === "like") L.splice(k, 1);
+        if (L.length > 500) L.length = 500;
+      }
+      touch();
+      send2(200, { ok: 1, likes: (t.like || []).length });
+      return;
+    }
+    send2(404, {});
+  } catch {
+    try {
+      send2(400, {});
+    } catch {
+    }
+  }
+}
+
 // server/server.src.js
 var PORT = process.env.PORT || 3e3;
 var MAX = 4;
@@ -511,14 +887,54 @@ var WAIT = +(process.env.LOBBY_SECONDS || 45);
 var COURSES = 11;
 var ROADS = 8;
 var dir = path.dirname(fileURLToPath(import.meta.url));
-var html = fs.readFileSync(path.join(dir, "index.html"));
-var gz = zlib.gzipSync(html, { level: 6 });
-var tag = '"' + crypto.createHash("sha1").update(html).digest("hex").slice(0, 16) + '"';
+var html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+var KIND = { js: "text/javascript", json: "application/json", webp: "image/webp", jpg: "image/jpeg", png: "image/png", mp3: "audio/mpeg", webmanifest: "application/manifest+json" };
+var files = /* @__PURE__ */ new Map();
+var offer = (url, f, keep) => {
+  try {
+    const zip = f.endsWith(".gz"), u = zip ? url.slice(0, -3) : url;
+    files.set(u, { f, zip, keep, type: KIND[u.split(".").pop()] || "application/octet-stream", size: fs.statSync(f).size });
+  } catch {
+  }
+};
+try {
+  for (const f of fs.readdirSync(path.join(dir, "a"))) offer("/a/" + f, path.join(dir, "a", f), true);
+} catch {
+}
+for (const f of ["sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-mask.png", "share.png"]) offer("/" + f, path.join(dir, f), false);
+var pages = /* @__PURE__ */ new Map();
+var pageFor = (q) => {
+  const host = String(q.headers["x-forwarded-host"] || q.headers.host || ""), o = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? (q.headers["x-forwarded-proto"] === "https" ? "https" : "http") + "://" + host : "";
+  let p = pages.get(o);
+  if (!p) {
+    const b = Buffer.from(html.replaceAll("__ORIGIN__", o));
+    p = { b, gz: zlib.gzipSync(b, { level: 6 }), tag: '"' + crypto2.createHash("sha1").update(b).digest("hex").slice(0, 16) + '"' };
+    if (pages.size > 8) pages.clear();
+    pages.set(o, p);
+  }
+  return p;
+};
 var server = http.createServer((q, r) => {
   const url = (q.url || "/").split("?")[0];
   if (url === "/health") {
     r.writeHead(200, { "content-type": "application/json" });
-    r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size }));
+    r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size, boards: ready() }));
+    return;
+  }
+  if (url.startsWith("/api/")) {
+    api(q, r, q.url, String(q.headers["x-forwarded-for"] || q.socket.remoteAddress || "").split(",")[0].trim());
+    return;
+  }
+  const F = files.get(url);
+  if (F) {
+    if (q.method !== "GET" && q.method !== "HEAD") {
+      r.writeHead(405);
+      r.end();
+      return;
+    }
+    r.writeHead(200, { "content-type": F.type, "content-length": F.size, "cache-control": F.keep ? "public, max-age=31536000, immutable" : "no-cache", "x-content-type-options": "nosniff", ...F.zip ? { "content-encoding": "gzip" } : {} });
+    if (q.method === "HEAD") r.end();
+    else fs.createReadStream(F.f).on("error", () => r.destroy()).pipe(r);
     return;
   }
   if (url === "/pad") {
@@ -536,14 +952,22 @@ var server = http.createServer((q, r) => {
     r.end("Not found");
     return;
   }
-  if (q.headers["if-none-match"] === tag) {
-    r.writeHead(304, { etag: tag });
+  const G = pageFor(q);
+  if (q.headers["if-none-match"] === G.tag) {
+    r.writeHead(304, { etag: G.tag });
     r.end();
     return;
   }
-  const zip = /\bgzip\b/.test(q.headers["accept-encoding"] || ""), body = zip ? gz : html;
-  r.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": body.length, "cache-control": "no-cache", etag: tag, vary: "accept-encoding", ...zip ? { "content-encoding": "gzip" } : {} });
-  r.end(q.method === "HEAD" ? void 0 : body);
+  const zip = /\bgzip\b/.test(q.headers["accept-encoding"] || ""), body2 = zip ? G.gz : G.b;
+  r.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-length": body2.length, "cache-control": "no-cache", etag: G.tag, vary: "accept-encoding", ...zip ? { "content-encoding": "gzip" } : {} });
+  r.end(q.method === "HEAD" ? void 0 : body2);
+});
+open().catch(() => {
+});
+setInterval(flush, 45e3);
+for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => {
+  flush().finally(() => process.exit(0));
+  setTimeout(() => process.exit(0), 8e3).unref();
 });
 var wss = new WebSocketServer({ server, path: "/ws", maxPayload: 2048 });
 var rooms = /* @__PURE__ */ new Set();
@@ -574,7 +998,7 @@ var deal = () => {
   if (!bag.length) {
     bag = Array.from({ length: ARENAS2 }, (_, i) => i);
     for (let i = bag.length - 1; i > 0; i--) {
-      const j = crypto.randomInt(0, i + 1);
+      const j = crypto2.randomInt(0, i + 1);
       [bag[i], bag[j]] = [bag[j], bag[i]];
     }
   }
@@ -624,8 +1048,8 @@ function join(w, m) {
   w.want = hue(m.col) ? m.col : 0;
   w.hat = hat(m.hat);
   w.fl = hat(m.fl);
-  const mode = m.mode === "bowl" ? "bowl" : "race", open = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
-  let R2 = open.find((R3) => R3.mode === mode) || open[0];
+  const mode = m.mode === "bowl" ? "bowl" : "race", open2 = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
+  let R2 = open2.find((R3) => R3.mode === mode) || open2[0];
   if (!R2) {
     R2 = { mode, state: "wait", p: [], left: 0, made: Date.now() };
     rooms.add(R2);
@@ -679,7 +1103,7 @@ function leave(w) {
     const t = R2.B.tops[i];
     if (t && !t.out) R2.B.lose(t, "spent");
   }
-  if (R2.state === "load") ready(R2);
+  if (R2.state === "load") ready2(R2);
   else if (R2.mode === "race") raceOver(R2);
   if (live(R2).length < 2 && R2.state !== "end" && R2.mode === "bowl") end(R2, [live(R2)[0] ? R2.p.indexOf(live(R2)[0]) : 0]);
 }
@@ -688,9 +1112,9 @@ function start(R2) {
   R2.state = "load";
   R2.wait = 25;
   R2.done = [];
-  R2.seed = crypto.randomInt(1, 1e6);
-  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl";
-  R2.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick;
+  R2.seed = crypto2.randomInt(1, 1e6);
+  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto2.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl";
+  R2.course = bowl || pick < 0 ? crypto2.randomInt(0, COURSES) : pick;
   R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
   R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), f: R2.p.map((q) => q.fl), seed: R2.seed, course: R2.course, arena: R2.arena };
   R2.p.forEach((p, i) => {
@@ -699,7 +1123,7 @@ function start(R2) {
   });
 }
 var OPEN = [0, 17.355, 18.266, 21.078, 23.889];
-function ready(R2) {
+function ready2(R2) {
   if (R2.state !== "load" || !live(R2).every((p) => p.ready) && R2.wait > 0) return;
   R2.state = "play";
   R2.t = 0;
@@ -736,7 +1160,7 @@ var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 var letters = () => {
   for (let k = 0; k < 50; k++) {
     let c = "";
-    for (let i = 0; i < 4; i++) c += ABC[crypto.randomInt(0, ABC.length)];
+    for (let i = 0; i < 4; i++) c += ABC[crypto2.randomInt(0, ABC.length)];
     if (!hosts.has(c)) return c;
   }
   return "";
@@ -802,11 +1226,11 @@ wss.on("connection", (w) => {
       all(R2, { t: "away", i: R2.p.indexOf(w) }, w);
     } else leave(w);
   });
-  w.on("message", (data, bin) => {
+  w.on("message", (data2, bin) => {
     if (bin || (w.tok -= 1) < 0) return;
     let m;
     try {
-      m = JSON.parse(data);
+      m = JSON.parse(data2);
     } catch {
       return;
     }
@@ -855,7 +1279,7 @@ wss.on("connection", (w) => {
       if (R2.state === "play") {
         R2.n = 0;
         send(w, { t: "go", cd: R2.B ? Math.max(0, R2.cd) : Math.max(0.01, R2.cd - R2.t), at: R2.t - R2.off, s: w.s || (R2.B ? null : Array(21).fill(0)), done: R2.done });
-      } else ready(R2);
+      } else ready2(R2);
     } else if (m.t === "s" && R2.mode === "race" && R2.state === "play") {
       if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return;
       w.at = m.s[18];
@@ -898,44 +1322,44 @@ setInterval(() => {
       }
     } else if (R2.state === "load") {
       R2.wait -= dt;
-      if (R2.wait <= 0) ready(R2);
+      if (R2.wait <= 0) ready2(R2);
     } else if (R2.state === "play") {
       R2.t += dt;
       if (R2.mode === "race") {
         if (R2.done.length || R2.t > 900) R2.t > 900 ? end(R2, live(R2).map((p) => R2.p.indexOf(p)), []) : raceOver(R2);
         continue;
       }
-      const B = R2.B;
+      const B2 = R2.B;
       if (R2.cd > 0) R2.cd -= dt;
       R2.acc = Math.min(0.1, R2.acc + dt);
       while (R2.acc >= 1 / 120) {
         R2.acc -= 1 / 120;
         if (R2.cd > 0.6) continue;
-        B.step(1 / 120, R2.in.map((q) => {
-          const o = B.over ? {} : { slash: q.x || q.y ? { x: q.x, y: q.y } : null, tap: q.tap };
+        B2.step(1 / 120, R2.in.map((q) => {
+          const o = B2.over ? {} : { slash: q.x || q.y ? { x: q.x, y: q.y } : null, tap: q.tap };
           q.x = q.y = 0;
           q.tap = false;
           return o;
         }));
       }
-      if (B.over > 2.6) {
-        if (B.wins.some((w) => w >= 2)) {
-          const o = B.wins.map((w, i) => i).sort((a, b) => B.wins[b] - B.wins[a]);
-          all(R2, { t: "b", ...pack(B), cd: 0 });
+      if (B2.over > 2.6) {
+        if (B2.wins.some((w) => w >= 2)) {
+          const o = B2.wins.map((w, i) => i).sort((a, b) => B2.wins[b] - B2.wins[a]);
+          all(R2, { t: "b", ...pack(B2), cd: 0 });
           end(R2, o);
           continue;
         }
-        B.next();
+        B2.next();
         R2.p.forEach((p, i) => {
-          if (!p) B.lose(B.tops[i], "spent");
+          if (!p) B2.lose(B2.tops[i], "spent");
         });
-        B.ev.length = 0;
+        B2.ev.length = 0;
         R2.cd = 3;
         R2.n = 0;
       }
       if (R2.n++ % 2 === 0) {
-        all(R2, { t: "b", ...pack(B, R2.n < 4 || R2.n % 60 === 1), cd: Math.max(0, Math.round(R2.cd * 100) / 100) });
-        B.ev.length = 0;
+        all(R2, { t: "b", ...pack(B2, R2.n < 4 || R2.n % 60 === 1), cd: Math.max(0, Math.round(R2.cd * 100) / 100) });
+        B2.ev.length = 0;
       }
     }
   }

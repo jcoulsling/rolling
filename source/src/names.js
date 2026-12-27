@@ -1,0 +1,4 @@
+// Names on the online boards are put together from these, never typed, so nobody can write anything nasty and nobody gives away who they are.
+export const A = ['Spicy', 'Sleepy', 'Lucky', 'Tiny', 'Brave', 'Dizzy', 'Foggy', 'Golden', 'Jolly', 'Speedy', 'Bouncy', 'Rusty', 'Salty', 'Sunny', 'Wobbly', 'Mighty', 'Quiet', 'Sneaky', 'Fuzzy', 'Royal', 'Neon', 'Crunchy', 'Gentle', 'Curly'];
+export const B = ['Lantern', 'Dumpling', 'Noodle', 'Gecko', 'Puffer', 'Chilli', 'Teapot', 'Pagoda', 'Pigeon', 'Marble', 'Rooftop', 'Tram', 'Moose', 'Raven', 'Salmon', 'Nugget', 'Umbrella', 'Balloon', 'Skater', 'Panda', 'Crane', 'Ferry', 'Drum', 'Mango'];
+export const nameOf = n => Number.isInteger(n) && n >= 0 && n < A.length * B.length ? A[n / B.length | 0] + ' ' + B[n % B.length] : 'Somebody', NAMES = A.length * B.length;

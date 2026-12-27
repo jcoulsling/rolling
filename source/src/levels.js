@@ -123,7 +123,7 @@ export const STAGES = [
       t.rise(9, 28); t.go(4); t.drop(30, 48).chil(8); t.loop(9.5, { side: -1 }); t.immel(6, 1); lantern(t, 6, 0, 3); t.bowl(b => { b.drop(12, 32, { turn: -60, q: 1.8 }).chil(7, { step: 4, wave: 3 }); b.rise(6, 24, { q: 1.8 }).chil(4, { step: 4, wave: 3 }); }); t.go(14).cp();
       t.ride({ x: 0, y: 44, z: 10 }, { kind: 'lift' }); t.deco('sign', { text: '来福士', side: -1, col: '#7ff0ff' }); t.go(6).cp(); t.go(24).shrine(RAINBOW, 1, 9);
       // The Crystal: a rainbow coaster in the sky
-      t.deco('raffles', {}); t.go(6); const cs = [RED, ORANGE, BLUE, INDIGO, VIOLET, RED, BLUE, VIOLET], hs = [-9, 7, -13, 9, -9, 11, -16, 6], tn = [0, 30, 0, -40, 0, 40, 0, 0]; cs.forEach((c, k) => { const a = t.L.length; if (c !== ORANGE) { t.rise(hs[k], 30, { surf: c, rail: false, w: 10, turn: tn[k] }).need(c, a - 40, t.L.length - 1, a).chil(4, { wave: 3 }); t.go(5); } else { t.rise(hs[k], 26, { turn: tn[k] }); t.go(4); } }); lantern(t, 50, 0, 1.6);
+      t.deco('raffles', {}); t.go(6); const cs = [RED, ORANGE, BLUE, INDIGO, VIOLET, RED, BLUE, VIOLET], hs = [-9, 7, -13, 9, -9, 11, -16, 6], tn = [0, 30, 0, -40, 0, 40, 0, 0]; cs.forEach((c, k) => { const a = t.L.length; if (c !== ORANGE) { t.rise(hs[k], 30, { surf: c, rail: true, w: 10, turn: tn[k] }).need(c, a - 40, t.L.length - 1, a).chil(4, { wave: 3 }); t.go(5); } else { t.rise(hs[k], 26, { turn: tn[k] }); t.go(4); } }); lantern(t, 50, 0, 1.6);
       t.go(18).chil(5); t.finish();
     },
   },
