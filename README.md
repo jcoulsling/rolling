@@ -17,7 +17,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **The hamster (in a ball) and the goldfish (in a bowl) have bionic arms.** They play like the chameleon, but the claws are a grappling hook: a claw on a chain holds on in the swings, and with the rainbow power it shoots out and fetches chillies from further away than the tongues. They do not duck under a washing line: swipe back and the claws lift it. Both are the class `Capsule` in `capsule.js`, letters `h` and `w`; the models are packed by `ballpack.py`.
 
-**Short stages.** Forty of them in five sets of eight, 30 to 60 seconds each, in Free Play beside the long roads. They are written in `shorts.js` (first half) and `shorts2.js` (second half). After changing one, run `node shorts.mjs lay` (picks the bends so no road runs through itself), then `node shorts.mjs run save` (rolls everybody down all of them without pictures, and writes the medal times). Finishing all eight of a set pays 100 chillies.
+**Short stages.** Forty of them in five sets of eight, 30 to 60 seconds each, in the campaign and in Free Play. They are written in `shorts.js` (first half) and `shorts2.js` (second half). After changing one, run `node shorts.mjs lay` (picks the bends so no road runs through itself), then `node shorts.mjs run save` (rolls everybody down all of them without pictures, and writes the medal times). Finishing all eight of a set pays 100 chillies.
 
 **Hills.** A ball speeds up going down and keeps the speed for a while on the flat (`level()`, `move()` and `swim()` in `core.js`). The pufferfish always rolls when he is puffed up, and he has the highest top speed. The hamster and goldfish roll on any hill, the frog once he has some speed, the chameleon only when he is curled up.
 
@@ -81,5 +81,6 @@ Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagon
 - Yangtze Gorge, Yukon Winter and Under the River: eight stages each (`src/shorts3.js`, scenery in `src/nature.js`, models in `src/nature-data.js` from `naturepack.py`, Polyfork, CC BY 4.0).
 - The eighth stage of each is a boss (`src/boss.js`). Red rings show where its drops land. Grab the glowing shapes to hit it. Cross the finish with health left and it gets away.
 - Long glides (`t.sail(len, drop)` in `src/core.js`): flown on real speed and height. Leave the ramp too slowly and you fall short. Swipe to steer, up to lift, down to dive. Mountaintops and crows are in the way.
-- Free Play picks a place first, then one of its eight stages. The pictures are in `src/places-data.js`.
+- One campaign, place by place (`src/campaign.js`): Rooftops, Lantern Night, Loop Line, Hillside, Above the Fog, Night Shift, Yangtze Gorge, Under the River, Dawson City, Yukon Winter, then Marble Run. The long roads are cut at checkpoints into the first stages of their places; the whole long roads are still used by cups, computer races and boards. After changing a long road, run `node _pieces.mjs` in the work folder to check every piece can be finished.
+- Free Play shows the same places, then their stages. The pictures are in `src/places-data.js`.
 - Fifteen floats that can't be bought: finish a place, win cups, earn medals, clear skate goals. The street run has three levels of five goals.

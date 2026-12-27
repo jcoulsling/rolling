@@ -341,12 +341,13 @@ html[data-big] .tri button{padding:0 .5rem}
 /* Free Play: pick a place, then a stage */
 #places{display:none}
 #stages.pick{justify-content:flex-start}#stages.pick #info,#stages.pick #cards,#stages.pick #stgo{display:none}
-#stages.pick #places{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;width:100%;max-width:32rem;margin:auto;overflow-y:auto}
+#stages.pick #places{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;width:100%;max-width:32rem;margin:3.4rem auto 0;padding-bottom:.6rem;overflow-y:auto;flex:0 1 auto;min-height:0;align-content:start}
 #places button{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem .25rem .45rem;border:2px solid rgba(255,255,255,.25);border-radius:14px;background:var(--ink);color:#fff;font:inherit;min-width:0}
 #places button.sel,#places button:focus-visible{border-color:#fff}
-#places img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block}
+#places img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;display:block}
 #places b{display:flex;align-items:center;justify-content:center;gap:.25rem;font-size:.82rem;line-height:1.15;text-align:center;min-height:2.3em}
 #places b svg{width:.95rem;height:.95rem;flex:none}
 #places small{font-size:.75rem;opacity:.75}
-#places button.wide{grid-column:1/-1;flex-direction:row;gap:.7rem;padding:.35rem}#places button.wide img{width:45%;aspect-ratio:16/7}#places button.wide b{min-height:0;font-size:1.05rem}#places button.wide small{margin-left:auto;padding-right:.6rem}
-@media (orientation:landscape) and (max-height:560px){#places button.wide img{width:20%}#stages.pick #places{grid-template-columns:repeat(5,1fr);max-width:44rem}#places img{aspect-ratio:4/3}}
+#places button.nowide{grid-column:1/-1;flex-direction:row;gap:.7rem;padding:.35rem}#places button.wide img{width:45%;aspect-ratio:16/7}#places button.wide b{min-height:0;font-size:1.05rem}#places button.wide small{margin-left:auto;padding-right:.6rem}
+@media (orientation:landscape) and (max-height:560px){#places button.wide img{width:20%}#stages.pick #places{grid-template-columns:repeat(6,1fr);max-width:48rem}#places img{aspect-ratio:3/2}}
+#cards.many{display:grid;grid-template-columns:repeat(6,1fr);height:auto;row-gap:.45rem}#cards.many .card{min-height:2.9rem}

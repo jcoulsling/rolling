@@ -101,9 +101,9 @@ export const LINE = ['#f0522f', '#f0a01e', '#17a267', '#e2467a', '#2f86d6', '#9a
 
 // ---------- the road's real shape, start to finish: distance across, height up
 const prof = {};
-export function route(i, w = 340, h = 84) {
-  if (!prof[i]) { const t = typeof i === 'string' ? lay(+i.slice(1)) : buildStage(i), L = t.lanes[0], n = L.length, pts = []; for (let k = 0; k < n; k += 3) pts.push([L[k].s, L[k].p.y]); const near = p => { let b = 0, d = 1e9; for (let k = 0; k < n; k += 2) { const q = L[k].p.distanceToSquared(p); if (q < d) { d = q; b = k; } } return [L[b].s, L[b].p.y]; };
-    prof[i] = { pts, len: L[n - 1].s, lan: t.items.filter(o => o.kind === 'lantern').map(o => near(o.p)), cps: t.cps.slice(1).map(c => [L[c.i].s, L[c.i].p.y]) }; }
+export function route(i, w = 340, h = 84, make) {
+  if (!prof[i]) { const t = make ? make() : typeof i === 'string' ? lay(+i.slice(1)) : buildStage(i), L = t.lanes[0], n = L.length, pts = []; for (let k = 0; k < n; k += 3) pts.push([L[k].s, L[k].p.y]); const near = p => { let b = 0, d = 1e9; for (let k = 0; k < n; k += 2) { const q = L[k].p.distanceToSquared(p); if (q < d) { d = q; b = k; } } return [L[b].s, L[b].p.y]; };
+    const a0 = t.piece ? t.piece.from : 0, a1 = t.piece ? t.piece.to : L[n - 1].s; prof[i] = { pts: pts.filter(q => q[0] >= a0 && q[0] <= a1).map(q => [q[0] - a0, q[1]]), len: a1 - a0, lan: t.items.filter(o => o.kind === 'lantern').map(o => near(o.p)).map(q => [q[0] - a0, q[1]]), cps: t.cps.slice(1).filter(c => !c.lane).map(c => [L[c.i].s - a0, L[c.i].p.y]) }; }
   const p = prof[i], ys = p.pts.map(q => q[1]), lo = Math.min(...ys), hi = Math.max(...ys), m = 7, X = s => (m + s / p.len * (w - 2 * m)).toFixed(1), Y = y => (h - m - (y - lo) / Math.max(30, hi - lo) * (h - 2 * m)).toFixed(1);
   const d = 'M' + p.pts.map(q => X(q[0]) + ' ' + Y(q[1])).join('L'), end = p.pts[p.pts.length - 1];
   return { len: Math.round(p.len), climb: Math.round(end[1] - p.pts[0][1]), n: p.lan.length, svg: got => `<svg class="prof" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="cas" d="${d}"/><path class="lin" d="${d}"/>${p.cps.map(c => `<circle class="cp" cx="${X(c[0])}" cy="${Y(c[1])}" r="2.600"/>`).join('')}<circle class="st" cx="${X(0)}" cy="${Y(p.pts[0][1])}" r="5"/><circle class="st" cx="${X(end[0])}" cy="${Y(end[1])}" r="5"/>${p.lan.map((c, k) => `<g class="ln${got && got.includes(k) ? ' got' : ''}" transform="translate(${X(c[0])} ${Math.max(9, Y(c[1]) - 11)})"><path d="M0-6.500L6.500 0 0 6.500-6.500 0z"/></g>`).join('')}</svg>` };
