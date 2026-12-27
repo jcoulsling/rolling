@@ -545,9 +545,11 @@ function hopStage(d) { if (!inPlace()) return; if (stab < 0) { const k = cl(sel 
 // Free Play asks where first, then which of its eight
 function places() {
   show('stages'); $('#stages').classList.add('pick'); $('#stages h2').textContent = 'Free Play'; line(stab < 0 ? sel : SETS[stab].pic - 1);
+  const DW = STAGES.findIndex(q => q.id === 'dawson'), dw = bests(DW).length;
   const L = [['Long roads', 'map', STAGES.length, STAGES.filter(q => bests(STAGES.indexOf(q)).length).length], ...SETS.map((q, i) => [q.name, SIC[i], 8, q.L.filter((_, j) => save.sh[q.k + (j + 1)]).length])], g = $('#places');
-  g.innerHTML = L.map(([n, ic, of, done], i) => `<button class="${i === stab + 1 ? 'sel' : ''}" aria-label="${n}, ${done} of ${of} done"><img alt="" src="${PLACES[i]}"><b>${icon(ic)}${n}</b><small>${done} of ${of}</small></button>`).join('');
-  [...g.children].forEach((e, i) => e.addEventListener('click', () => { Au.initAudio(); Au.sfx('ui'); stab = i - 1; if (stab >= 0) { const q = SETS[stab], j = q.L.findIndex((_, k) => !save.sh[q.k + (k + 1)]); ssel[stab] = Math.max(0, j); } stages(); }));
+  g.innerHTML = `<button class="wide" id="dawsonb" aria-label="Dawson City${dw ? ', done' : ''}"><img alt="" src="${PLACES[9]}"><b>${icon('nug')}Dawson City</b><small>${dw ? 'Done' : 'Yukon'}</small></button>` + L.map(([n, ic, of, done], i) => `<button class="${i === stab + 1 ? 'sel' : ''}" aria-label="${n}, ${done} of ${of} done"><img alt="" src="${PLACES[i]}"><b>${icon(ic)}${n}</b><small>${done} of ${of}</small></button>`).join('');
+  $('#dawsonb').addEventListener('click', () => { Au.initAudio(); Au.sfx('ui'); stab = -1; stages(DW); $('#stages h2').textContent = 'Dawson City'; });
+  [...g.children].slice(1).forEach((e, i) => e.addEventListener('click', () => { Au.initAudio(); Au.sfx('ui'); stab = i - 1; if (stab >= 0) { const q = SETS[stab], j = q.L.findIndex((_, k) => !save.sh[q.k + (k + 1)]); ssel[stab] = Math.max(0, j); } stages(); }));
 }
 const inPlace = () => !$('#stages').classList.contains('pick'), picked = () => { $('#stages').classList.remove('pick'); $('#stages h2').textContent = stab < 0 ? 'Long roads' : SETS[stab].name; };
 function shorts() {
