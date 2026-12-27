@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation as Rot
 from scipy.ndimage import gaussian_filter1d
 SRC, OUT = sys.argv[1], sys.argv[2]; PB = 12; Q16 = 8000; FPS = 60
 # id, take, start s, length s, beats, turn (deg, so that kicks do not point straight at the camera), what lands on the beat
-CLIPS = [('charleston', '93_03', 1.17, 1.97, 4, 38, 'foot'), ('kicks', '90_31', 3.47, 2.13, 4, 0, 'hip'), ('twist', '15_04', 110.77, 3.03, 8, 0, 'yaw'), ('wide', '94_01', 16.9, 3.53, 8, 0, 'foot'), ('knees', '94_05', 27.5, 4.1, 8, 0, 'foot')]
+CLIPS = [('charleston', '93_03', 1.17, 1.97, 4, 38, 'foot'), ('kicks', '90_31', 3.47, 2.13, 4, 0, 'hip'), ('twist', '15_04', 110.77, 3.03, 8, 0, 'yaw'), ('patch', '15_04', 118.2, 4.77, 8, 0, 'hand')]
 def bvh(n, step=2):
     a, b = open('%s/data/%03d/%s.bvh' % (SRC, int(n.split('_')[0]), n)).read().split('MOTION'); N, par, off, ch, st, cur = [], [], [], [], [], 0
     for l in a.splitlines():
@@ -57,6 +57,8 @@ def clip(id, take, t0, L, beats, turn, key):
     for s in ft: v = np.linalg.norm(np.gradient(gaussian_filter1d(ft[s], 2, axis=0), axis=0), axis=1) * FPS; con[s] = (ft[s][:, 1] < .05) & (v < (9 if id == 'kicks' else .75))
     # beat: where in the bar do the accents fall, and what must be stretched so that they fall on it
     if key == 'foot': ev = [i for s in con for i in range(i0, i1) if con[s][i] and not con[s][i - 1]]
+    elif key == 'hand':  # both fists go round together: the beat is where they are furthest to one side
+        x = P['LeftArm'] - P['RightArm']; y = gaussian_filter1d(((P['LeftHand'] + P['RightHand']) / 2 * x).sum(1) - (P['Neck'] * x).sum(1), 4); ev = [i for i in range(i0, i1) if (y[i] - y[i - 1]) * (y[i + 1] - y[i]) <= 0]
     elif key == 'hip': y = gaussian_filter1d(hip[:, 1], 3); ev = [i for i in range(i0, i1) if y[i] < y[i - 1] and y[i] <= y[i + 1]]
     else: y = gaussian_filter1d(np.unwrap(D['Hips'].as_euler('YXZ')[:, 0]), 4); ev = [i for i in range(i0, i1) if (y[i] - y[i - 1]) * (y[i + 1] - y[i]) <= 0]
     ev = np.array(sorted(ev)); b = (ev - i0) / (i1 - i0) * beats; ph = max(np.linspace(0, 1, 60, endpoint=False), key=lambda p: np.cos(2 * np.pi * (b + p)).sum() + .4 * np.cos(4 * np.pi * (b + p)).sum()); b = b + ph
@@ -107,6 +109,28 @@ def clip(id, take, t0, L, beats, turn, key):
         ch.append(g); C.append(c.astype(float)); print('   %s planted %.0f%%, lift %.2f, x %.2f..%.2f z %.2f..%.2f' % (s, c.mean() * 100, g[:, 1].max(), g[:, 0].min(), g[:, 0].max(), g[:, 2].min(), g[:, 2].max()))
     A = np.concatenate(ch + [np.array(C).T], axis=1); print('   hip y %.2f..%.2f x %.2f..%.2f' % (H[:, 1].min(), H[:, 1].max(), H[:, 0].min(), H[:, 0].max()), A.shape, 'biggest step', np.abs(np.diff(A[:, :22], axis=0, append=A[:1, :22])).max(0).round(2)[[0, 1, 2, 3, 4, 5]])
     return A
+def yangge():
+    """Not a recording: the Yangge, a folk dance of northern China for New Year and harvest, written down from its basic step. Four steps to a cross (forward, forward, back, back), a bounce on every one,
+    hips and arms sweeping from side to side, one hand high and one across the chest as if swinging a handkerchief, and a heel kick in the second half."""
+    from scipy.interpolate import CubicSpline
+    n = 8 * PB; b = np.arange(n) / PB; per = lambda k, v: CubicSpline(np.append(k, 8.), np.array(list(v) + [v[0]], float), bc_type='periodic')(b); u = lambda d: d / np.linalg.norm(d, axis=1)[:, None]; M = np.array([-1, 1, 1.])
+    HI, HL, AC, AL, LO, LL = (.72, .5, .3), (.4, .88, .25), (.35, -.5, .7), (-.82, .2, .5), (.62, -.62, .42), (.55, -.35, .75)
+    # half beats: 1 left hand high, -1 right hand high, 2 both high
+    S = [1, 0, -1, 0, 1, 0, -1, 0, 2, 2, 2, 0, 1, 0, -1, 0]; k = np.arange(16) / 2
+    L = [HI if s in (1, 2) else AC if s == -1 else LO for s in S]; l = [HL if s in (1, 2) else AL if s == -1 else LL for s in S]; Rr = [HI if s in (-1, 2) else AC if s == 1 else LO for s in S]; r = [HL if s in (-1, 2) else AL if s == 1 else LL for s in S]
+    arms = [u(per(k, L)), u(per(k, l)), u(per(k, np.array(Rr) * M)), u(per(k, np.array(r) * M))]
+    side = per(np.arange(8), [1, -1, 1, -1, .6, -.6, 1, -1]); y = .9 - .1 * np.cos(2 * np.pi * b) * .5 - .03
+    foot = {'Left': [(0, .07, .30, 0), (2, .24, -.10, 0), (4, .07, .28, 0), (7, .22, -.10, 0)], 'Right': [(1, -.07, .34, 0), (3, -.24, -.10, 0), (5, -.08, .52, .34), (6, -.22, -.10, 0)]}; G, C = [], []
+    for s in ('Left', 'Right'):
+        f = foot[s]; g = np.zeros((n, 3)); c = np.ones(n)
+        for q, (t0, x0, z0, h0) in enumerate(f):
+            t1, x1, z1, h1 = f[(q + 1) % len(f)]; t1 += 8 * (q == len(f) - 1); go = t1 - (.95 if h0 or h1 else .62)
+            for i in range(int(np.ceil(t0 * PB)), int(np.ceil(t1 * PB))):
+                e = np.clip((i / PB - go) / (t1 - go), 0, 1); m = e * e * (3 - 2 * e); g[i % n] = [x0 + (x1 - x0) * m, h0 + (h1 - h0) * m + np.sin(np.pi * e) * (.13 if not (h0 or h1) else .05), z0 + (z1 - z0) * m]; c[i % n] = float(e == 0 and h0 == 0)
+        G.append(g); C.append(c)
+    z = (G[0][:, 2] + G[1][:, 2]) / 2; H = np.stack([side * .13, y, gaussian_filter1d(z, 5, mode='wrap') * .8], 1); body = np.stack([.10 + .05 * np.cos(2 * np.pi * b), side * -.38, side * -.2], 1); head = np.stack([-.05 + 0 * b, side * .3, side * .24], 1)
+    return np.concatenate([H, body, head, (side * .5)[:, None]] + arms + G + [np.array(C).T], axis=1)
 res = {}
 for c in CLIPS: A = clip(*c); res[c[0]] = {'t': c[1], 'b': c[4], 'n': A.shape[1], 'd': base64.b64encode(np.clip(np.round(A * Q16), -32767, 32767).astype('<i2').tobytes()).decode()}
+A = yangge(); res['yangge'] = {'t': 'written by hand', 'b': 8, 'n': A.shape[1], 'd': base64.b64encode(np.clip(np.round(A * Q16), -32767, 32767).astype('<i2').tobytes()).decode()}
 s = '// Made by mocappack.py from the CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (free for research and commercial projects). t: the take. b: beats. %d frames to a beat, 16 bit, /%d.\n// hip xyz, body turn xyz, head turn xyz, hips against chest, left arm upper and lower, right arm upper and lower (directions seen from the chest), left foot xyz, right foot xyz, left and right planted\nexport const PB = %d, Q16 = %d;\nexport default %s;\n' % (PB, Q16, PB, Q16, json.dumps(res)); open(OUT, 'w').write(s); print(len(s) // 1024, 'KB')
