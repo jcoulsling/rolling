@@ -87,7 +87,7 @@ export function route(i, w = 340, h = 84) {
 export const pic = (k, c = '') => `<span class="pic ${c} t-${k}"></span>`;
 export const sign = (label, name = '', zh = '', ic = 'play') => `<span class="si">${icon(ic)}</span><span class="sg"><small>${label}</small><b>${name}</b>${zh ? `<i lang="zh">${zh}</i>` : ''}</span><span class="ln"></span>`;
 // what a stage has paid out so far. Three marks: finished, all lanterns, under the star time
-export function marks(i, save, tot = 3) { const s = STAGES[i], b = ['c', 'p', 'g'].map(k => save.best[s.id + k]).filter(Boolean); return [(save.stars[s.id] || 0) > 0, (save.lan[s.id] || []).length >= tot, b.length ? medalOf(i, Math.min(...b)) : 0]; }
+export function marks(i, save, tot = 3) { const s = STAGES[i], b = [save.best[s.id + save.ch]].filter(Boolean); return [(save.stars[s.id] || 0) > 0, (save.lan[s.id] || []).length >= tot, b.length ? medalOf(i, Math.min(...b)) : 0]; }
 // medal times: gold, silver (the star time) and bronze. 3, 2, 1, or 0 for none
 export const MEDAL = ['', 'Bronze', 'Silver', 'Gold'], goalOf = (i, m) => STAGES[i].par * [0, 1.3, 1, .87][m], medalOf = (i, t) => t <= goalOf(i, 3) ? 3 : t <= goalOf(i, 2) ? 2 : t <= goalOf(i, 1) ? 1 : 0;
 

@@ -563,7 +563,7 @@ function back(w, m) {
     if (R2.state !== "load" && R2.state !== "play") break;
     const o = R2.p[i];
     if (o === w) return;
-    for (const k of ["key", "ch", "want", "hat", "col", "map", "vote", "at", "s"]) w[k] = o[k];
+    for (const k of ["key", "ch", "want", "hat", "fl", "col", "map", "vote", "at", "s"]) w[k] = o[k];
     w.gap = o.away ? (Date.now() - o.away) / 1e3 + 12 : 15;
     w.away = 0;
     w.ready = m.fresh ? false : o.ready;
@@ -593,6 +593,7 @@ function join(w, m) {
   w.ch = m.ch === "p" || m.ch === "g" ? m.ch : "c";
   w.want = hue(m.col) ? m.col : 0;
   w.hat = hat(m.hat);
+  w.fl = hat(m.fl);
   const mode = m.mode === "bowl" ? "bowl" : "race", open = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
   let R2 = open.find((R3) => R3.mode === mode) || open[0];
   if (!R2) {
@@ -625,7 +626,7 @@ function poll(R2) {
 }
 function tell(R2) {
   poll(R2);
-  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), h: R2.p.map((q) => q ? q.hat : 0), v: R2.p.map((q) => q && q.vote ? 1 : 0), k: R2.p.map((q) => q ? q.map : -1), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
+  for (const [i, p] of R2.p.entries()) if (p) send(p, { t: "lobby", mode: R2.mode, you: i, p: R2.p.map((q) => q ? q.ch : 0), left: live(R2).length > 1 ? Math.ceil(R2.left) : 0, max: MAX, c: R2.p.map((q) => q ? q.col : -1), h: R2.p.map((q) => q ? q.hat : 0), f: R2.p.map((q) => q ? q.fl : 0), v: R2.p.map((q) => q && q.vote ? 1 : 0), k: R2.p.map((q) => q ? q.map : -1), need: need(R2), go: R2.go || R2.left <= 3 ? 1 : 0 });
 }
 function leave(w) {
   const R2 = w.room;
@@ -661,7 +662,7 @@ function start(R2) {
   const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl";
   R2.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick;
   R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
-  R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), seed: R2.seed, course: R2.course, arena: R2.arena };
+  R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), f: R2.p.map((q) => q.fl), seed: R2.seed, course: R2.course, arena: R2.arena };
   R2.p.forEach((p, i) => {
     p.ready = false;
     send(p, { ...R2.start, you: i, tie: tied.length > 1 ? tied : 0 });
@@ -749,6 +750,7 @@ wss.on("connection", (w) => {
       }
     } else if (m.t === "hat" && R2.state === "wait") {
       w.hat = hat(m.h);
+      w.fl = hat(m.f);
       tell(R2);
     } else if (m.t === "ready") {
       w.ready = true;

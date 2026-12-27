@@ -38,7 +38,7 @@ The eighth stage is Marble Run: three laps of a real marble run, measured piece 
 
 Every stage has other ways round. Pink arrow roads peel off the street and run along a wall, or right over the top so you ride upside down above the main road. Jump into a wall with pink arrows and it kicks you to the next one, up to a sky road. The orange grip power lets you run on tiled walls and hop along them; tap again in the air to let go. Some tongue swings go off at an angle, and some whip you round a tower and out in a new direction. Missing a side road drops you back on the main one.
 
-Hats are earned: finish a level, find all its lanterns, or collect silver and gold medal times. Your best run on each level rolls beside you as a ghost. A run you leave half way is kept from the last checkpoint. Music, sounds, steering help, the ghost, screen shake and vibration are in Settings.
+Every character has its own progress: levels, lanterns, medals, chillies, powers and hats. Go over the edge and he floats down under a paper umbrella, a bunch of balloons, a kite or something else you have earned. Hats are earned: finish a level, find all its lanterns, or collect silver and gold medal times. Your best run on each level rolls beside you as a ghost. A run you leave half way is kept from the last checkpoint. Music, sounds, steering help, the ghost, screen shake and vibration are in Settings.
 
 ## What is here
 
@@ -49,4 +49,4 @@ Hats are earned: finish a level, find all its lanterns, or collect silver and go
 
 ## Credits
 
-Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagons, pickup, steamer, trees and mining gear in Dawson City, and the animals (the moose is remodelled from the reindeer, the pigeons from the crow, the salmon from the koi): models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License. Sound effects: recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors, all CC0, from the npm package game-sound-effects.
+Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagons, pickup, steamer, trees and mining gear in Dawson City, and the animals (the moose is remodelled from the reindeer, the pigeons from the crow, the salmon from the koi): and the umbrellas, balloons, dandelion seed, hot air balloon, kite and scrap plane: models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License. Sound effects: recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors, all CC0, from the npm package game-sound-effects.

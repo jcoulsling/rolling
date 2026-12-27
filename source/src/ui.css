@@ -234,3 +234,13 @@ body[data-op] #big{top:9%}
 #cards{height:4.5rem;overflow:visible}#settings{padding-top:calc(3.6rem + var(--sat))}#settings #sets{width:auto!important;max-width:none!important;display:grid;grid-template-columns:1fr 1fr;column-gap:2.4rem;padding-right:1rem}.row{min-height:4.3rem}#story #stt{font-size:2rem}#credits>p{width:auto!important;max-width:46rem!important}
 #face{top:calc(4rem + 104px + var(--sat));width:66px;height:66px;left:calc(1rem + 6px + var(--sal))}#net{top:calc(5.6rem + var(--sat))}#rh{flex-direction:row}}
 @media (min-width:1000px) and (min-height:600px){#face{left:2rem;top:calc(5rem + 118px)}}
+
+/* the map sits under his face. On its side the phone has no room there, so the dial moves to the right */
+#mapw{left:calc(1rem + var(--sal));top:calc(4rem + 200px + var(--sat));width:78px}#mapw #map{width:112px;height:112px;margin:0 0 0 -17px;display:block}
+#face{border-radius:14px;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(8,24,28,.75);overflow:hidden}
+.wear{display:flex;gap:.5rem}.wear>div{flex:1;min-width:0}.wear .hats{max-width:none}.wear .hats .ha,.wear .hats .fa{width:2.2rem;height:4.6rem}.hats .fa{color:#fff}.wear .hats .hv{flex-direction:column;gap:0;text-align:center;font-size:1rem;padding-bottom:.35rem}.wear .hats .hv img{width:3.6rem;height:3.3rem}.wear .hats .hv b{min-height:2.1em;display:flex;flex-direction:column;justify-content:center;align-items:center}.wear .hats .hv small{font-size:.76rem;gap:.15rem}
+.vp1 .hats.fl .fa{width:2.4rem;height:5.4rem}
+@media (orientation:landscape) and (max-height:480px){#menu .wear .hats{margin:.3rem 0 .45rem}#menu .wear .hats .hv,#online .wear .hats .hv{flex-direction:row;text-align:left;font-size:.86rem;padding:0;gap:.25rem}.wear .hats .ha,.wear .hats .fa,#menu .wear .hats .fa{width:1.7rem!important;height:3rem!important}#menu .wear .hats .hv img,#online .wear .hats .hv img{width:2.5rem!important;height:2.7rem!important}#online>.wear{grid-column:2;grid-row:3}
+#dial{left:auto;right:calc(1rem + var(--sar))}#momw{left:auto!important;right:calc(1.8rem + 128px + var(--sar))}#mapw{top:calc(4rem + 178px + var(--sat));left:calc(1rem + 6px + var(--sal));width:66px}#mapw #map{width:104px;height:104px;margin-left:-19px}}
+@media (min-width:1000px) and (min-height:600px){#mapw{left:2rem;top:calc(5rem + 206px)}#mapw #map{width:130px;height:130px;margin-left:-26px}}
+.vbig.low{top:auto!important;bottom:calc(1rem + var(--sab));transform:none!important}.vbig.low b{display:inline-block;font-size:2.6rem}.vbig.low .i{display:inline-block;width:2.2rem;height:2.2rem;color:var(--gold);margin-right:.5rem;vertical-align:-.2rem}
