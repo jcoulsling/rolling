@@ -12,7 +12,7 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 export function makePlinko(X) {
   const $ = s => document.querySelector(s), el = $('#plk'), P = { on: false }; let O, root, hero, sim, face, st, x, d, t, glow, pegs, gifts, party, dressed, seen, won, camP;
   const a = new V(), b = new V(), M = new THREE.Matrix4(), q = new Q(), col = new THREE.Color();
-  P.ready = () => X.save().all || X.save().plk !== today();
+  P.ready = () => X.save().all || X.save().plk !== today() || X.save().plx > 0;
   function build() {
     const W = X.W(); O = new V(0, X.roof(), -90); root = new THREE.Group(); root.position.copy(O); X.scene().add(root); MAT ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide, emissive: '#ffb070', emissiveIntensity: .1 });
     const put = (k, list, mat = MAT) => { const m = new THREE.InstancedMesh(geo(k), mat, list.length); list.forEach(([px, py, pz, s, ry = 0], i) => m.setMatrixAt(i, M.compose(a.set(px, py, pz), q.setFromAxisAngle(Y, ry), b.set(s * (k === 'post' ? .62 : 1), s, s)))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); return m; };
@@ -27,8 +27,8 @@ export function makePlinko(X) {
   };
   function reset() { if (party && party.on) party.stop(); st = P.ready() ? 'aim' : 'wait'; x = 0; t = 0; d = null; won = null; draw(); }
   P.quit = () => { if (!P.on) return; if (party && party.on) party.stop(); X.scene().remove(root); P.on = false; el.classList.remove('on'); X.menu(); };
-  function draw() { $('#plh').innerHTML = st === 'aim' ? 'Slide him where you want, then let go' : st === 'wait' ? 'He has had his drop today. Come back tomorrow' : ''; $('#plgo').style.display = st === 'aim' ? '' : 'none'; $('#plw').className = st === 'won' ? 'on' : ''; }
-  function go() { if (st !== 'aim') return; d = new Drop(x); st = 'fall'; t = 0; const s = X.save(); if (!s.all) s.plk = today(); X.store(); X.Au.sfx('jump'); draw(); }
+  function draw() { $('#plh').innerHTML = st === 'aim' ? 'Slide him where you want, then let go' : st === 'wait' ? 'He has had his free drop today. Come back tomorrow, or get another one in the shop' : ''; $('#plgo').style.display = st === 'aim' ? '' : 'none'; $('#plw').className = st === 'won' ? 'on' : ''; }
+  function go() { if (st !== 'aim') return; d = new Drop(x); st = 'fall'; t = 0; const s = X.save(); if (!s.all) { if (s.plk !== today()) s.plk = today(); else s.plx = Math.max(0, (s.plx || 0) - 1); } X.store(); X.Au.sfx('jump'); draw(); }
   function win() { st = 'won'; t = 0; won = X.give(PRIZE[d.done]); X.Au.sfx('goal'); X.buzz(60); X.burst(b.copy(O).add(a.set(d.x, 1.4, .4)), ['#ffd23e', '#ff4a33', '#fff', '#3fd66b'], 90, 11, .6, 6, 1.1); $('#plw').innerHTML = `${won.img ? `<img alt="" src="${won.img}">` : `<span>${icon(won.icon)}</span>`}<div><small>${won.k}</small><b>${won.n}</b><small>${won.who}</small></div>`; draw(); }
   P.frame = dt => {
     if (!P.on) return; t += dt; let k = dt; if (st === 'fall') { while (k > 0 && d.done < 0) { d.step(Math.min(k, 1 / 120)); k -= 1 / 120; } for (const [i, h] of d.hits) { glow[i] = 1; X.Au.sfx('chil'); X.buzz(8); if (h > 3) X.burst(b.copy(O).add(a.set(PEGS[i][0], PEGS[i][1], .5)), ['#ffd98a', '#fff'], 4, 4, .2, 2, .35); } d.hits.length = 0; if (d.done >= 0) win(); }
