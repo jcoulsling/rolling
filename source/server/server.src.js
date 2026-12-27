@@ -45,7 +45,7 @@ function back(w, m) {
   send(w, { t: 'lost' });
 }
 function join(w, m) {
-  leave(w); w.key = okKey(m.key) ? m.key : ''; w.at = 0; w.s = null; w.gap = 0; w.ch = m.ch === 'p' || m.ch === 'g' || m.ch === 'f' ? m.ch : 'c'; w.want = hue(m.col) ? m.col : 0; w.hat = hat(m.hat); w.fl = hat(m.fl); const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
+  leave(w); w.key = okKey(m.key) ? m.key : ''; w.at = 0; w.s = null; w.gap = 0; w.ch = ['p', 'g', 'f', 'h', 'w'].includes(m.ch) ? m.ch : 'c'; w.want = hue(m.col) ? m.col : 0; w.hat = hat(m.hat); w.fl = hat(m.fl); const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
   let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; w.vote = false; w.map = -1; w.col = -1; paint(R, w, w.want); if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
 }
 // Everybody waiting can vote to start. More than half of the lobby is enough; the clock is only there in case nobody presses it.

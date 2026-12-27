@@ -330,7 +330,7 @@ export const G = 30, RAD = 1, CURL = 26, GECKO = 62;
 const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.addScaledVector(up, -f.dot(up)); _t1.copy(to).addScaledVector(up, -to.dot(up)); if (_t1.lengthSq() < 1e-4) return f.lengthSq() > 1e-6 ? f.normalize() : f; _t1.normalize(); if (f.lengthSq() < 1e-4) return f.copy(_t1); f.normalize(); const an = Math.atan2(_t2.crossVectors(f, _t1).dot(up), f.dot(_t1)); return f.applyAxisAngle(up, an * Math.min(1, k)); }
 export class Sim {
   constructor(track, o = {}) {
-    this.frog = !!o.frog;
+    this.frog = !!o.frog; this.arms = !!o.arms;
     this.tr = track; this.p = new V3(); this.v = new V3(); this.up = new V3(0, 1, 0); this.F = new V3(0, 0, 1); this.Rt = new V3(-1, 0, 0);
     this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.own = o.own || 0; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.baby = !!o.baby; this.go = 0; this.bm = {}; this.fly = null; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
     this.spin = new Q(); this.maxProg = 0; this.reset(true);
@@ -460,8 +460,8 @@ export class Sim {
     else for (const l of tr.launchers) if (this.launchT <= 0 && l.p.distanceToSquared(this.p) < (l.w * l.w * .25 + 5) && Math.abs(_c.subVectors(this.p, l.p).dot(s.T)) < Math.max(2.2, l.w * .3) && this.p.y - l.p.y < this.rad + .9 && this.p.y > l.p.y - 1) { if (!l.color || this.has(l.color)) { this.pad = { l, t: 0, d: 0, y0: this.p.y, dip: cl(.42 - this.v.y * .01, .42, .55) }; this.tumT = 0; this.emit('land', .5); break; } else if (!this.runner) { if (this.v.y < 4) { this.v.y = 9; this.emit('wrong', l.color); } } }
     if (tr.kicks && !this.tet && !this.stuck && !this.baby) for (const k of tr.kicks) { _c.subVectors(this.p, k.p); const d = _c.dot(k.n); if (d < (k.low ? -1.2 : -.4) || d > this.rad + .55 || (this.airT <= .08 && !k.low) || Math.abs(_c.dot(k.T)) > k.hw + (k.low ? 1.6 : .7) || Math.abs(_c.dot(k.U)) > k.hh + .8 || (this.lk === k && this.t - this.lkT < .5) || this.v.dot(k.n) > 3 || this.v.dot(k.T) < (k.low ? -1 : 2)) continue; this.lk = k; this.lkT = this.t; this.launchT = 0; this.ballistic(k.to, k.t); this.line = null; this.emit('kick', k); break; }
     // pickups
-    const rch = 1 + this.rad + (this.rainbow > 0 ? 5 : this.baby ? 4 : 0);
-    for (const it of tr.items) { if (it.got) continue; if (it.kind === 'orb') { if (this.baby) continue; if ((this.shared ? !(it.off > this.t) : !this.puff) && it.p.distanceToSquared(this.p) < (1.8 + this.rad) ** 2) { if (this.color !== it.color) { it.off = this.t + (this.shared ? it.toll ? 3.4 : 5 : 1.6); this.wear(it.color); this.emit('item', it); } } continue; } const d = it.p.distanceToSquared(this.p); if (d < (it.kind === 'chil' ? rch * rch : this.baby ? 100 : 6.5)) { it.got = true; this.emit('item', it); } }
+    const rch = 1 + this.rad + (this.rainbow > 0 ? this.arms ? 8 : 5 : this.baby ? 4 : 0);
+    for (const it of tr.items) { if (it.got) continue; if (it.kind === 'orb') { if (this.baby) continue; if ((this.shared ? !(it.off > this.t) : !this.puff) && it.p.distanceToSquared(this.p) < (1.8 + this.rad) ** 2) { if (this.color !== it.color) { it.off = this.t + (this.shared ? it.toll ? 3.4 : 5 : 1.6); this.wear(it.color); this.emit('item', it); } } continue; } const d = it.p.distanceToSquared(this.p); if (d < (it.kind === 'chil' ? rch * rch : this.baby ? 100 : this.arms && this.rainbow > 0 ? 64 : 6.5)) { it.got = true; this.emit('item', it); } }
     if (tr.sal) this.hop(dt);
     if (tr.mb) { this.meet(dt); this.postHit(); } if (tr.toy) { const q = this.sample(); if (this.ground > 0 && !q.stick && !q.air) { const L = tr.lanes[0]; let ok = q.safe || !q.brk; for (let k = 1; k < 9 && ok; k++) if (L[this.idx + k].air || L[this.idx + k].stick) ok = false; if (ok && this.v.length() < 60 && Math.abs(_a.subVectors(this.p, q.p).dot(q.R)) < q.w * .4) this.rs = this.idx + 1; } this.lip(q); if (this.astray || (this.p.y < q.p.y - 12 && this.airT > .3) || this.p.distanceToSquared(q.p) > 900) { this.astray = 0; return this.fail('fall'); } }
     // checkpoints, goal, falling
@@ -637,7 +637,7 @@ export class Sim {
     m.dead = true; m.kt = 1.2; m.kv = null; this.v.multiplyScalar(fresh ? .38 : .8); this.v.addScaledVector(this.up, 3); if (this.ball) this.ball = false; return 1;
   }
   jump() {
-    this.jb = 0; this.flatT = 0; if (this.stuck === 1) return; const J = (this.has(INDIGO) ? 14 : this.color === METAL ? 11.2 : this.frog ? 15.2 : 12.6) + 1.1 * this.L(GREEN), vu = this.v.dot(this.up); this.v.addScaledVector(this.up, J - Math.min(vu, 5)); this.airT = .3; this.ground = 0; this.noStick = this.stuck === 2 ? 0 : .45; if (this.stuck === 2) this.wallHop = this.t; this.emit('jump');
+    this.jb = 0; this.flatT = 0; if (this.stuck === 1) return; const J = (this.has(INDIGO) ? 14 : this.color === METAL ? 11.2 : this.frog ? 17 : 12.6) + 1.1 * this.L(GREEN), vu = this.v.dot(this.up); this.v.addScaledVector(this.up, J - Math.min(vu, 5)); this.airT = .3; this.ground = 0; this.noStick = this.stuck === 2 ? 0 : .45; if (this.stuck === 2) this.wallHop = this.t; this.emit('jump');
   }
   nearHook() { let b = null, bd = 37; for (const h of this.tr.hooks) { if (h.sling) continue; _c.subVectors(h.pos, this.p); const d = _c.length(); if (d < bd && _c.dot(this.F) > 1) { bd = d; b = h; } } return b; }
   solid(f) { return f === BLUE || f === INDIGO || f === VIOLET ? this.baby || this.has(f) : true; }

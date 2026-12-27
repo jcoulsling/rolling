@@ -765,7 +765,7 @@ async function api(q, r, url, ip) {
     }
     if (q.method === "GET" && P === "/api/board") {
       const k = u.searchParams.get("k") || "", c = u.searchParams.get("c");
-      if (!["c", "p", "g", "f"].includes(c)) {
+      if (!["c", "p", "g", "f", "h", "w"].includes(c)) {
         send2(400, {});
         return;
       }
@@ -780,7 +780,7 @@ async function api(q, r, url, ip) {
         return;
       }
       const m = await body(q);
-      if (!okId(m.id) || !int(m.n, 0, NAMES - 1) || !["c", "p", "g", "f"].includes(m.c) || typeof m.t !== "number" || !(m.t > 0 && m.t < 3600)) {
+      if (!okId(m.id) || !int(m.n, 0, NAMES - 1) || !["c", "p", "g", "f", "h", "w"].includes(m.c) || typeof m.t !== "number" || !(m.t > 0 && m.t < 3600)) {
         send2(400, {});
         return;
       }
@@ -1044,7 +1044,7 @@ function join(w, m) {
   w.at = 0;
   w.s = null;
   w.gap = 0;
-  w.ch = m.ch === "p" || m.ch === "g" || m.ch === "f" ? m.ch : "c";
+  w.ch = ["p", "g", "f", "h", "w"].includes(m.ch) ? m.ch : "c";
   w.want = hue(m.col) ? m.col : 0;
   w.hat = hat(m.hat);
   w.fl = hat(m.fl);
