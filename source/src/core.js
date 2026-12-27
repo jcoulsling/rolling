@@ -481,20 +481,23 @@ export class Sim {
   }
   // The chameleon has two bodies. Curled up he is a ball: momentum, slopes, no engine to speak of. On his feet he has claws: slow, sure, climbs what the ball cannot.
   // Neither of them moves by itself: every bit of speed is a slash or a slope.
+  // 1 on the flat and uphill, 0 going down a real hill: a ball that nobody pushes runs out on the flat, but never on the way down
+  level() { const q = this.v.length(); return q < .5 ? 1 : cl(1 + (this.v.y / q + .02) / .12, 0, 1); }
   move(dt, inp, s, gnd, stuck, lat, or) {
     if (gnd) this.dj = 0;
-    const n = this.cn, cv = gnd && this.carry; if (cv) this.v.sub(cv); const sp = this.v.length(), climb = sp > .5 ? this.v.y / sp : 0, steep = gnd && !stuck && n.y < .55, red = this.has(RED) ? 4 : 0;
+    const n = this.cn, cv = gnd && this.carry; if (cv) this.v.sub(cv); const sp = this.v.length(), climb = sp > .5 ? this.v.y / sp : 0, steep = gnd && !stuck && n.y < .55, red = this.has(RED) ? 4 : 0, rolly = this.arms ? sp > 2 : this.frog && sp > 7;
     if (stuck > 1) this.ball = false;
     else if (stuck === 1) { if (!this.ball) { this.ball = true; this.emit('curl'); } }
-    else if (this.ball) { if (gnd && !steep && (sp < 9 || (climb > .12 && sp < 12)) && !(climb < -.2 && sp > 6 && this.slowT <= 0)) { this.ball = false; this.emit('uncurl'); } }
-    else if (this.flatT > 0 || this.tumT > 0) { /* flat, or head over heels */ } else if (steep || sp > CURL + red || (gnd && climb < -.22 && sp > 16 && this.slowT <= 0)) { this.ball = true; this.emit('curl'); }
+    /* the frog rolls once he has speed, and the hamster and the goldfish are in a ball: any hill takes them along. On the flat and uphill they stop like the others */
+    else if (this.ball) { if (gnd && !steep && (sp < 9 || (climb > .12 && sp < 12)) && !(climb < -.2 && sp > 6 && this.slowT <= 0) && !(rolly && climb < -.03 && n.y < .998 && sp > 1)) { this.ball = false; this.emit('uncurl'); } }
+    else if (this.flatT > 0 || this.tumT > 0) { /* flat, or head over heels */ } else if (steep || sp > CURL + red || (gnd && climb < -.22 && sp > 16 && this.slowT <= 0) || (rolly && gnd && climb < -.03 && n.y < .998 && this.slowT <= 0)) { this.ball = true; this.emit('curl'); }
     if (stuck > 1) { // claws on tiles, tail round the rail
       const T = s.T, vr = this.v.dot(s.R), vt = this.v.dot(T); this.v.addScaledVector(T, -G * .42 * T.y * dt - vt * .3 * dt); if (Math.abs(vt) < 3 && Math.abs(T.y) < .5) this.v.addScaledVector(T, -vt * Math.min(1, dt * 4)); if (stuck === 3) this.v.addScaledVector(s.R, -(lat * 60 + vr * 14) * dt); else { this.v.addScaledVector(s.R, -vr * Math.min(1, dt * 3)); const ov = Math.abs(lat) - Math.max(2, s.w / 2 - 2.4); if (ov > 0) this.v.addScaledVector(s.R, -Math.sign(lat) * Math.min(60, ov * 34) * dt); } // his claws catch before the edge does
     } else if (!this.ball && gnd) { // running: a slash is a burst of steps, and he slows down when it is spent
       const vu = this.v.dot(n); _d.copy(this.v).addScaledVector(n, -vu); const q = _d.length(), dec = (3.2 + q * .42 + Math.max(0, climb) * 7) * dt * (this.flatT > 0 ? .3 : this.has(RED) ? .7 : 1); if (q > 1e-4) this.v.addScaledVector(_d, -Math.min(1, dec / q));
       this.v.y += G * dt; this.v.addScaledVector(n, -G * n.y * dt); // claws hold him on the slope
     } else { // rolling: the slope does what slopes do, the flat wears him down
-      this.idle = (this.idle || 0) + dt; let k = gnd ? .11 + .62 * cl((this.idle - .9) / 2.6, 0, 1) : .02; /* free while he is being swiped, then it runs out */ if (gnd && sp > 40 + 3 * this.L(RED) + red) k += .9; const vp = this.v.dot(this.up); this.v.multiplyScalar(Math.exp(-k * dt)); if (!gnd) this.v.addScaledVector(this.up, vp - this.v.dot(this.up));
+      this.idle = (this.idle || 0) + dt; let k = gnd ? .11 + .62 * cl((this.idle - .9) / 2.6, 0, 1) * this.level() : .02; /* free while he is being swiped, then it runs out */ if (gnd && sp > 40 + 3 * this.L(RED) + red) k += .9; const vp = this.v.dot(this.up); this.v.multiplyScalar(Math.exp(-k * dt)); if (!gnd) this.v.addScaledVector(this.up, vp - this.v.dot(this.up));
     }
     if (cv) this.v.add(cv);
   }
@@ -509,7 +512,7 @@ export class Sim {
     }
     if (this.row > 0 && this.t - this.slT > 1.1) this.row = Math.max(0, this.row - dt * 2.2);
     this.mom = Math.max(0, this.mom - dt * .45);
-    let k = gnd ? (this.big ? .16 + .5 * cl(((this.idle = (this.idle || 0) + dt) - .9) / 2.6, 0, 1) - .03 * this.L(13) : 1.25) : .04; const rv = this.carry; if (gnd && this.v.length() > 40) k += .8;
+    let k = gnd ? (this.big ? .16 - .06 * (1 - this.level()) + .5 * cl(((this.idle = (this.idle || 0) + dt) - .9) / 2.6, 0, 1) * this.level() - .03 * this.L(13) : 1.25) : .04; const rv = this.carry; if (gnd && this.v.length() > 46) k += .8; /* the pufferfish gets more out of a hill than anybody: he is all momentum */
     const vp = this.v.dot(this.up); if (rv && gnd) this.v.sub(rv); this.v.multiplyScalar(Math.exp(-k * dt)); if (rv && gnd) this.v.add(rv); this.v.addScaledVector(this.up, vp - this.v.dot(this.up));
     const T = _b.copy(s.T).addScaledVector(this.up, -s.T.dot(this.up)).normalize(), R = _c.crossVectors(T, this.up), vt = this.v.dot(T), vr = this.v.dot(R);
     if (stuck > 1) { if (vt < 20 && vt > -2) this.v.addScaledVector(T, Math.min(20 - vt, 60 * dt)); this.v.addScaledVector(R, -lat * 3 * dt); }

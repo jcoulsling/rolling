@@ -19,6 +19,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Short stages.** Forty of them in five sets of eight, 30 to 60 seconds each, in Free Play beside the long roads. They are written in `shorts.js` (first half) and `shorts2.js` (second half). After changing one, run `node shorts.mjs lay` (picks the bends so no road runs through itself), then `node shorts.mjs run save` (rolls everybody down all of them without pictures, and writes the medal times). Finishing all eight of a set pays 100 chillies.
 
+**Hills.** A ball speeds up going down and keeps the speed for a while on the flat (`level()`, `move()` and `swim()` in `core.js`). The pufferfish always rolls when he is puffed up, and he has the highest top speed. The hamster and goldfish roll on any hill, the frog once he has some speed, the chameleon only when he is curled up.
+
 **Hand drum.** The victory dance `drum` is made by hand in `mocap.js` (`DRUM`), the drum and stick are in `handdrum.js`.
 
 **The skateboard on the road.** The Mountain City (`DECKAT` in `game.js`) has a skateboard about halfway, once a day for each character. It lifts him to a half pipe for 45 seconds and pays 10 chillies and one more for every 600 points, 100 at most. Then he goes on from where he was.
