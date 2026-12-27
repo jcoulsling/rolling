@@ -9,6 +9,7 @@ import { SETS3 } from './shorts3.js';
 import { SETS4 } from './shorts4.js';
 import { plus } from './shorts5.js';
 import { bounce } from './routes.js';
+import { ARENAS } from './arena.js';
 import { SG, PAR } from './shorts-data.js';
 const lan = (t, back, lat = 0, up = 1.5) => t.item('lantern', back, lat, up), P = { prof: 'pipe', rail: false, w: 14 };
 const boost = (t, n = 14) => t.go(n, { surf: BOOST, rail: false });
@@ -68,9 +69,9 @@ SETS.push(...SETS3, ...SETS4);
 export const SHORTS = SETS.flatMap((s, a) => s.L.map((q, b) => ({ id: s.k + (b + 1), n: q[0], set: a, at: b, k: a * 8 + b, make: q[1], boss: b === 7 && a > 4 && a < 8 ? s.k : 0, par: PAR[a * 8 + b] || 40, theme: s.theme })));
 // lay the road; sg only while looking for a good pattern
 export function lay(k, ch = 'c', sg = SG[k], bare) {
-  const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201, ch === 'p'); if (ch === 'g') t.race = true; t.sg = '+' + (sg || ''); t.P.set(0, 120, 0); t.w = 11.5; t.start(); t.go(6).cp(); t.go(14); s.make(t); MORE[s.id]?.(t); plus(t, s.id); t.finish(); if (bare) return t;
+  const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201, ch === 'p'); if (ch === 'g') t.race = true; t.sg = '+' + (sg || ''); t.P.set(0, 120, 0); t.w = 11.5; t.start(); t.go(6).cp(); t.go(14); if (ARENAS[s.id]) ARENAS[s.id](t); else { s.make(t); MORE[s.id]?.(t); plus(t, s.id); } t.finish(); if (bare) return t;
   if (ch === 'g') t.items = t.items.filter(q => q.kind !== 'orb'); closer(t); dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); for (const i of t.bounces || []) { if (!t.smoothed) { t.smooth(); t.smoothed = 1; } bounce(t, i); } t.build(); return t;
 }
 const GOLD = 1, SILVER = 1.25, BRONZE = 1.6; export const shortGoal = (k, m) => SHORTS[k].par * [0, BRONZE, SILVER, GOLD][m], shortMedal = (k, t) => t <= shortGoal(k, 3) ? 3 : t <= shortGoal(k, 2) ? 2 : t <= shortGoal(k, 1) ? 1 : 0;
 // the same road for a race: nothing on it that only one player can pass
-export function layRace(k) { const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201); t.race = true; t.sg = '+' + SG[k]; t.P.set(0, 120, 0); t.w = 14; t.start(); t.go(6).cp(); t.go(14); s.make(t); MORE[s.id]?.(t); plus(t, s.id); t.finish(); t.smooth(); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; closer(t); dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); t.build(); return t; }
+export function layRace(k) { const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201); t.race = true; t.sg = '+' + SG[k]; t.P.set(0, 120, 0); t.w = 14; t.start(); t.go(6).cp(); t.go(14); if (ARENAS[s.id]) ARENAS[s.id](t); else { s.make(t); MORE[s.id]?.(t); plus(t, s.id); } t.finish(); t.smooth(); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; closer(t); dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); t.build(); return t; }

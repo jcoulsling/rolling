@@ -20,13 +20,15 @@ export const STAGES = [
       // first big drop feeds the first loop
       t.go(6); t.drop(27, 42).chil(8); t.loop(8, { side: 1 }).chil(8, { off: 8, step: 5 }); t.rise(12, 28); t.go(5);
       // corkscrew parking ramp down to the "ground" floor, two decks stacked
-      t.turn(-450, 21, { slope: -11, hold: 1, bank: 8 }).chil(20, { step: 6 }); lantern(t, 60, -3, 1.4); t.go(12).cp();
+      t.turn(-90, 21, { slope: -11, hold: 1, bank: 8 }).chil(6, { step: 5 }); lantern(t, 12, -3, 1.4); t.go(6);
+      // the parking ramp is broken off: swing down the rest of it
+      t.swings(3, -9, 32); t.go(14).chil(5).cp();
       t.rise(9, 26); t.drop(7, 28).chil(4); t.go(26).deco('sign', { text: '麻将', side: -1, col: '#63ffb1' });
       t.mahjong(7, { trig: 34 }); t.go(26).shrine(METAL, 1, 8); t.rise(6, 22); t.go(16).brick(4);
       t.go(4); t.bowl(b => { b.drop(20, 36, { turn: 60, q: 1.8 }).chil(9, { step: 4, wave: 3 }); b.rise(9, 24, { turn: 40, q: 1.8 }).chil(5, { step: 4, wave: 3 }); b.go(4); }); t.go(6).cp(); t.go(8);
       t.launch(34, 24, 2.1).deco('sign', { text: '火锅', side: 1, col: '#ff5a3c' }); t.go(12).chil(4);
       // roll out over the city: a giant drop, a half loop back over your own road, and one last loop
-      t.drop(27, 46).chil(8); t.immel(6.5, 1); lantern(t, 8, 0, 3); t.bowl(b => { b.drop(22, 38, { turn: -60, q: 1.9 }).chil(9, { step: 4, wave: 3 }); }); t.go(6); t.loop(8.5, { side: -1 }).chil(8, { off: 8, step: 5 }); t.rise(8, 26); t.go(14);
+      t.drop(27, 46).chil(8); t.immel(6.5, 1); lantern(t, 8, 0, 3); t.bowl(b => { b.drop(22, 38, { turn: -60, q: 1.9 }).chil(9, { step: 4, wave: 3 }); }); t.go(6); t.loop(8.5, { side: -1 }).chil(8, { off: 8, step: 5 }); t.rail = true; t.rise(8, 26); t.go(14); t.rail = false;
       t.finish();
     },
   },

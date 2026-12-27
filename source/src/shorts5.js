@@ -11,10 +11,10 @@ const PIECE = {
   bounce: t => { t.go(10).cp(); t.go(20); (t.bounces ||= []).push(t.L.length); t.go(300, { w: 11.5 }).chil(8, { wave: 3 }); t.go(30); },
 };
 export const PLUS = {
-  a1: 'bounce', a2: 'walls', a3: 'swing', a4: 'zig', a5: 'bend', a6: 'glide', a7: 'whip',
+  a1: 'bounce', a2: 'walls', a3: 'swing', a4: 'zig walls', a5: 'bend', a6: 'glide', a7: 'whip',
   b1: 'walls', b2: 'zig', b3: 'bounce', b4: 'glide', b5: 'swing', b6: 'bend', b7: 'whip',
   c1: 'bounce', c2: 'zig', c3: 'walls', c4: 'swing', c5: 'glide', c6: 'whip', c7: 'bend',
-  d1: 'walls bounce', d2: 'zig', d4: 'whip', d5: 'bend', d6: 'swing', d7: 'glide',
+  d1: 'walls bounce', d2: 'zig', d4: 'whip bounce', d5: 'bend', d6: 'swing', d7: 'glide',
   e1: 'bounce zig', e2: 'walls', e4: 'whip', e5: 'swing', e6: 'bend', e7: 'glide',
   f1: 'zig walls', f2: 'swing bounce', f3: 'whip bend', f4: 'walls glide', f5: 'bounce zig', f6: 'bend swing', f7: 'glide whip',
   g1: 'swing walls', g2: 'bounce whip', g3: 'zig glide', g4: 'bend bounce', g5: 'zig', g6: 'walls zig', g7: 'glide bend',

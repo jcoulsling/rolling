@@ -30,7 +30,7 @@ PLACES.forEach((P, p) => {
 for (const [name, key] of [['Rooftops', 'a'], ['Lantern Night', 'b'], ['Loop Line', 'c'], ['Hillside', 'd'], ['Above the Fog', 'fog'], ['Night Shift', 'e'], ['Dawson City', 'dc']]) PLACES.find(P => P.name === name).stages.at(-1).boss = key;
 
 // gold times where the road goes round until the boss is beaten, from the test roller (node _boss.mjs)
-for (const [name, t] of Object.entries({ 'Lantern Night': 56, 'Loop Line': 50, Hillside: 47, 'Above the Fog': 49, 'Night Shift': 44, 'Yangtze Gorge': 62, 'Dawson City': 66, 'Yukon Winter': 70, 'Under the Yukon': 68 })) Object.defineProperty(PLACES.find(P => P.name === name).stages.at(-1), 'par', { value: t });
+for (const [name, t] of Object.entries({ Rooftops: 40, 'Lantern Night': 40, 'Loop Line': 68, Hillside: 68, 'Above the Fog': 70, 'Night Shift': 72, 'Yangtze Gorge': 90, 'Dawson City': 70, 'Yukon Winter': 80, 'Under the Yukon': 105 })) Object.defineProperty(PLACES.find(P => P.name === name).stages.at(-1), 'par', { value: t });
 
 // cut piece `at` of `of` out of a built road: it starts at one checkpoint and finishes at a later one
 export function cut(t, at, of) {
