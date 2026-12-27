@@ -9,7 +9,7 @@ export const SETS3 = [
     ['Three Gorges', t => { t.sail(200, 34); t.cp(); for (let k = 0; k < 3; k++) { t.drop(10, 28).chil(4); t.go(10); t.jump(8 + k, -2); t.go(18); if (k < 2) t.turn(k ? -80 : 80, 26).cp(); } lan(t, 8); t.go(18); }],
     ['Temple Steps', t => { for (let k = 0; k < 3; k++) { t.rise(6, 20); t.turn(k % 2 ? -90 : 90, 18); } t.go(12).cp(); t.go(16).swing(5, { sp: 1.4 }); lan(t, 4); t.drop(22, 46, { turn: 100 }).chil(10); t.go(14).swing(4, { sp: 1.6 }); t.go(22); }],
     ['Loose Planks', t => { t.go(12).chil(4); t.mahjong(6, { trig: 34 }); t.go(16).cp(); t.seesaw(18); t.go(12); t.turn(90, 26).chil(5); t.go(14); t.mahjong(8, { trig: 36 }); t.go(12); lan(t, 4); t.go(10).cp(); t.seesaw(20); t.go(22); }],
-    ['The Narrows', t => { t.go(10); t.go(30, { w: 6 }).chil(7); t.turn(60, 30, { w: 6.5 }); t.go(20, { w: 9 }).cp(); t.go(26).crate(10, -1.6).crate(4, 1.6); t.go(14); t.go(30, { w: 8 }).chil(7, { wave: .6 }); lan(t, 14); t.turn(-80, 28, { w: 7 }); t.go(20).cp(); t.drop(12, 30); t.go(24); }],
+    ['The Narrows', t => { t.go(10); t.go(30, { w: 6 }).chil(7); t.turn(60, 30, { w: 6.5 }); t.go(20, { w: 9 }).cp(); t.go(26).crate(10, -1.6).crate(4, 1.6); t.go(14); t.go(30, { w: 8 }).chil(7, { wave: .6 }); lan(t, 14); t.turn(-80, 34, { w: 11 }); t.go(20, { w: 11 }).cp(); t.drop(12, 30); t.go(24); }],
     ['Rapids', t => { t.camel([7, 8], 24); t.turn(80, 28, { slope: -5 }); t.camel([8, 9, 7], 24).chil(12); t.go(10).cp(); t.turn(-110, 28, { slope: -5 }).chil(8); t.drop(14, 30); t.launch(34, 4, 2); t.go(16); lan(t, 4); t.go(20); }],
     ['The Gorge Dragon', bossRoad(12, 50)],
   ] },
