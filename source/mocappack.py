@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation as Rot
 from scipy.ndimage import gaussian_filter1d
 SRC, OUT = sys.argv[1], sys.argv[2]; PB = 12; Q16 = 8000; FPS = 60
 # id, take, start s, length s, beats, turn (deg, so that kicks do not point straight at the camera), what lands on the beat
-CLIPS = [('charleston', '93_03', 1.17, 1.97, 4, 38, 'foot'), ('kicks', '90_31', 3.47, 2.13, 4, 0, 'hip'), ('twist', '15_04', 110.77, 3.03, 8, 0, 'yaw'), ('patch', '15_04', 118.2, 4.77, 8, 0, 'hand')]
+CLIPS = [('charleston', '93_03', 1.17, 1.97, 4, 38, 'foot'), ('kicks', '90_31', 3.47, 2.13, 4, 0, 'hip'), ('twist', '15_04', 110.77, 3.03, 8, 0, 'yaw'), ('patch', '15_04', 118.2, 4.77, 8, 0, 'hand'), ('toprock', '85_12', 12.05, 3.75, 8, 0, 'foot')]
 def bvh(n, step=2):
     a, b = open('%s/data/%03d/%s.bvh' % (SRC, int(n.split('_')[0]), n)).read().split('MOTION'); N, par, off, ch, st, cur = [], [], [], [], [], 0
     for l in a.splitlines():
@@ -130,7 +130,28 @@ def yangge():
         G.append(g); C.append(c)
     z = (G[0][:, 2] + G[1][:, 2]) / 2; H = np.stack([side * .13, y, gaussian_filter1d(z, 5, mode='wrap') * .8], 1); body = np.stack([.10 + .05 * np.cos(2 * np.pi * b), side * -.38, side * -.2], 1); head = np.stack([-.05 + 0 * b, side * .3, side * .24], 1)
     return np.concatenate([H, body, head, (side * .5)[:, None]] + arms + G + [np.array(C).T], axis=1)
+def hand(beats, H, body, head, tw, arms, feet, con):
+    """A dance written down by hand: every argument is a list of poses, one to each half beat, joined up smoothly. arms: left upper, left lower, right upper, right lower (x to his left). con: which foot stands, L, R, B or - """
+    from scipy.interpolate import CubicSpline, PchipInterpolator
+    n = beats * PB; b = np.arange(n) / PB; k = np.arange(beats * 2) / 2; u = lambda d: d / np.linalg.norm(d, axis=1)[:, None]
+    f = lambda v, C=CubicSpline: C(np.append(k, float(beats)), np.array(list(v) + [v[0]], float), **({'bc_type': 'periodic'} if C is CubicSpline else {}))(b)
+    c = [np.array([float(con[int(np.round(x * 2)) % len(con)] in s) for x in b]) for s in ('LB', 'RB')]; ft = [f([q[i] for q in feet], PchipInterpolator) for i in (0, 1)]
+    for g in ft: g[:, 1] = np.maximum(0, g[:, 1])
+    return np.concatenate([f(H), f(body), f(head), f([[x] for x in tw])] + [u(f([q[i] for q in arms])) for i in range(4)] + ft + [np.array(c).T], axis=1)
+mx = lambda q: (np.array(q) * [-1, 1, 1]).tolist()
+def flip(P): return [(mx(r), mx(rl), mx(l), mx(ll)) for l, ll, r, rl in P]
+def runman():
+    """The Running Man: a step down in front while the other foot slides back, then the back knee comes up. Fists chop at the chest."""
+    A = ((.25, -.75, .6), (-.1, .35, .95), (-.25, -.55, -.7), (.05, -.2, .95)); B = ((.3, -.35, .85), (-.15, .85, .5), (-.3, -.7, -.2), (.1, .3, .95)); F, K, S = (.17, 0, .3), (.17, .5, .28), (.17, 0, -.05); G = (.17, .16, -.42)
+    ar = [A, B] + flip([A, B]); fe = [(F, mx(G)), (S, mx(K)), (G, mx(F)), (K, mx(S))]
+    return hand(8, [(0, .82, .02), (0, .97, 0)] * 8, [(.3, .12, 0), (.1, 0, 0), (.3, -.12, 0), (.1, 0, 0)] * 4, [(-.1, 0, 0), (-.2, 0, 0)] * 8, [.12, 0, -.12, 0] * 4, ar * 4, fe * 4, 'LLRR')
+def cancan():
+    """The can-can: hop with the knee up, hop and kick as high as it goes, then the other leg. Both hands hold up the skirt he has not got and shake it."""
+    D = ((.75, -.6, .3), (.45, .2, .87), (-.75, -.6, .3), (-.45, .2, .87)); U = ((.8, -.15, .45), (.5, .62, .6), (-.8, -.15, .45), (-.5, .62, .6)); N, K, X = (.16, 0, 0), (.2, .52, .3), (.24, .98, .82)
+    half = [(K, mx(N)), ((.18, .05, .05), mx(N)), (X, mx(N)), ((.18, .1, .1), mx(N))]; fe = half + [(mx(b), mx(a)) for a, b in half]
+    s = lambda q: [q, 0, q * 1.3, 0, -q, 0, -q * 1.3, 0] * 2; return hand(8, [(x * .06, y, 0) for x, y in zip(s(-1), [.9, .8, .98, .8] * 4)], [(a, y * .2, z * .1) for a, y, z in zip([.1, .12, -.22, .1] * 4, s(1), s(-1))], [(-.05, y * .15, z * .16) for y, z in zip(s(1), s(1))], [x * .2 for x in s(1)], [U, D] * 8, fe * 2, 'RRRRLLLL')
 res = {}
 for c in CLIPS: A = clip(*c); res[c[0]] = {'t': c[1], 'b': c[4], 'n': A.shape[1], 'd': base64.b64encode(np.clip(np.round(A * Q16), -32767, 32767).astype('<i2').tobytes()).decode()}
 A = yangge(); res['yangge'] = {'t': 'written by hand', 'b': 8, 'n': A.shape[1], 'd': base64.b64encode(np.clip(np.round(A * Q16), -32767, 32767).astype('<i2').tobytes()).decode()}
+for k, A in (('runman', runman()), ('cancan', cancan())): res[k] = {'t': 'written by hand', 'b': 8, 'n': A.shape[1], 'd': base64.b64encode(np.clip(np.round(A * Q16), -32767, 32767).astype('<i2').tobytes()).decode()}
 s = '// Made by mocappack.py from the CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (free for research and commercial projects). t: the take. b: beats. %d frames to a beat, 16 bit, /%d.\n// hip xyz, body turn xyz, head turn xyz, hips against chest, left arm upper and lower, right arm upper and lower (directions seen from the chest), left foot xyz, right foot xyz, left and right planted\nexport const PB = %d, Q16 = %d;\nexport default %s;\n' % (PB, Q16, PB, Q16, json.dumps(res)); open(OUT, 'w').write(s); print(len(s) // 1024, 'KB')

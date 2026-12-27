@@ -13,7 +13,7 @@ export class Party {
   static live = 0;
   constructor(o) { this.o = o; this.on = false; }
   start(scene, hero, sim, ch, paint) {
-    this.stop(); Party.live++; Object.assign(this, { on: true, scene, hero, sim, ch, paint, t: 0, k: 0, aimed: 0, r: 0, res: 0, beat: -1, dn: new Dancer(Party.only), from: null, fired: 0 });
+    this.stop(); Party.live++; Object.assign(this, { on: true, scene, hero, sim, ch, paint, t: 0, k: 0, aimed: 0, r: 0, res: 0, beat: -1, dn: new Dancer(Party.pick ? Party.pick(sim) : undefined), from: null, fired: 0 });
     this.g = new THREE.Group(); this.fl = new THREE.Mesh(floorG, floorM()); this.fl.renderOrder = 2; this.g.add(this.fl); const m = this.im = new THREE.InstancedMesh(planeG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), NP); m.frustumCulled = false; const q = new THREE.Color(); this.pp = []; for (let i = 0; i < NP; i++) { m.setColorAt(i, q.set(PAPER[i % 8])); this.pp.push({ x: (Math.random() - .5) * 9, y: 5 + Math.random() * 9, z: (Math.random() - .5) * 7 - 1, v: 1.5 + Math.random() * 1.4, a: Math.random() * 6, w: 2 + Math.random() * 5, s: .7 + Math.random() * .7 }); } this.g.add(m); scene.add(this.g);
     F.copy(sim.F).addScaledVector(sim.up, -sim.F.dot(sim.up)).normalize(); this.U = sim.up.clone(); /* never with the sun straight behind him */ const sun = this.o.sun && this.o.sun(); if (sun) { S.set(-sun[0], 0, -sun[2]).normalize(); const f = F.clone(), g = f.dot(S), sg = b.crossVectors(S, f).dot(this.U) < 0 ? -1 : 1; if (g > .1) F.applyAxisAngle(this.U, sg * Math.min(1.25, g * 1.3)); } this.F = F.clone(); this.R = new V().crossVectors(this.U, this.F); /* his left */
   }
