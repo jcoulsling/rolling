@@ -1,6 +1,6 @@
 # Chongqing Roll
 
-A chameleon and a pufferfish roll through Chongqing. Play alone, two on one screen, or up to four online on phones and computers together.
+A chameleon and a pufferfish roll through Chongqing. Play alone, against the computer, or up to four online on phones and computers together.
 
 ## Put it on Render
 
@@ -15,7 +15,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.
 
-Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Two players on one screen vote the same way. Races can be run on all eight levels or on three shorter race roads. In a race no part of a level needs one certain colour, and on one screen each player gets a lift of their own. If the only open lobby is for the other game, you join that one, so nobody waits alone.
+Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Races can be run on all eight levels or on three shorter race roads. In a race no part of a level needs one certain colour. If the only open lobby is for the other game, you join that one, so nobody waits alone.
 
 If you lose the connection in the middle of a game, the game keeps trying until you are back in your own seat, also after reloading the page. The server holds the seat for 90 seconds.
 
@@ -25,8 +25,6 @@ If you lose the connection in the middle of a game, the game keeps trying until 
 |---|---|---|
 | Phone | Swipe | Tap |
 | Alone or online, on a computer | Mouse steers, W A S D push | Space or click |
-| Two on one screen: player 1 | W A S D | Space |
-| Two on one screen: player 2 | Arrow keys | ? |
 
 In Spin Battle the keys push straight up, down, left and right on the screen.
 

@@ -244,3 +244,7 @@ body[data-op] #big{top:9%}
 #dial{left:auto;right:calc(1rem + var(--sar))}#momw{left:auto!important;right:calc(1.8rem + 128px + var(--sar))}#mapw{top:calc(4rem + 178px + var(--sat));left:calc(1rem + 6px + var(--sal));width:66px}#mapw #map{width:104px;height:104px;margin-left:-19px}}
 @media (min-width:1000px) and (min-height:600px){#mapw{left:2rem;top:calc(5rem + 206px)}#mapw #map{width:130px;height:130px;margin-left:-26px}}
 .vbig.low{top:auto!important;bottom:calc(1rem + var(--sab));transform:none!important}.vbig.low b{display:inline-block;font-size:2.6rem}.vbig.low .i{display:inline-block;width:2.2rem;height:2.2rem;color:var(--gold);margin-right:.5rem;vertical-align:-.2rem}
+
+/* the title: the live city behind, the logo on top, the plates below */
+#menu{background:linear-gradient(rgba(8,24,28,.5),transparent 20%,transparent 44%,rgba(11,33,38,.7) 56%,var(--ink) 70%)}#menu #how{display:none}#menu #logo{margin-bottom:auto;max-width:15rem;width:62%}#menu>.whos{margin-top:.6rem}
+@media (orientation:landscape){#menu{background:linear-gradient(90deg,var(--ink) 34%,rgba(11,33,38,.78) 44%,transparent 60%)}}
