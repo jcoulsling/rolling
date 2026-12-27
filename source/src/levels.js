@@ -74,7 +74,7 @@ export const STAGES = [
   },
   {
     id: 'crown', name: 'The Mountain City', zh: '山城', place: 'Crown Escalator and the old hillside steps', orbs: [2, 3], par: 165, theme: 'dusk',
-    fact: 'The Crown Escalator is 112 metres long and tilts at 30 degrees. It is part of how people get to the train.',
+    fact: 'The Crown Escalator is 112 metres long and tilts at 30 degrees. People ride it to get to the train.',
     tip: 'Grip clings to tiled roofs, walls and ceilings',
     make(t) {
       t.sg = '++--+++-++-++-+-+-+++++-----++++++++++++'; t.P.set(0, 14, 0); t.w = 12; t.start(); t.go(6).cp(); t.go(18).chil(4);
@@ -157,7 +157,7 @@ export const STAGES = [
   },
   {
     id: 'marble', name: 'Marble Run', zh: '弹珠', place: 'Three laps of a giant marble run', orbs: [], par: 105, theme: 'toy', run: 1,
-    fact: 'A real marble run, measured from a video and built big enough to roll through. The splitter sends you the other way on every lap.',
+    fact: 'A real marble run, built big enough to roll through. The splitter sends you the other way on every lap.',
     tip: 'Three laps. Stay out of the way of the marbles',
   },
 ];
