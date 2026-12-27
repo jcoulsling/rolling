@@ -1,10 +1,11 @@
-// Forty short stages in five sets of eight, 30 to 60 seconds each, out of the same road pieces as the long ones. Each one is about a single idea.
+// Sixty-four short stages in eight sets of eight, 30 to 60 seconds each, out of the same road pieces as the long ones. Each one is about a single idea.
 // sg says which way every bend goes (see flip in core.js); shorts.mjs looks for a pattern where no two decks touch, and measures par with the computer player.
 import { Track, METAL, GIANT, BOOST } from './core.js';
 import { dress } from './street.js';
 import { closer } from './levels.js';
 import './race.js';
 import { MORE } from './shorts2.js';
+import { SETS3 } from './shorts3.js';
 import { SG, PAR } from './shorts-data.js';
 const lan = (t, back, lat = 0, up = 1.5) => t.item('lantern', back, lat, up), P = { prof: 'pipe', rail: false, w: 14 };
 const boost = (t, n = 14) => t.go(n, { surf: BOOST, rail: false });
@@ -52,7 +53,7 @@ export const SETS = [
   { k: 'e', name: 'Night Shift', theme: 'neon', pic: 6, lvl: .4, gap: 46, L: [
     ['Rush Hour', t => { const a = t.L.length; t.go(24).chil(5, { wave: 3 }); t.rise(6, 20); t.drop(9, 24); t.turn(80, 34); t.go(40).chil(10, { wave: 3.2 }); t.taxis(a, 5, -10); t.go(8).cp(); t.drop(12, 32); lan(t, 8, 3); t.go(26); }],
     ['Spiral Ramp', t => { t.go(8); { const a = t.L.length; t.turn(500, 28, { slope: -8, bank: 6 }).chil(20, { step: 7, wave: 3 }); lan(t, 70, -3); t.go(8); t.taxis(a, 4, -9); } t.go(10).cp(); t.rise(8, 26); t.go(10); t.jump(9, -2); t.go(24); }],
-    ['Night Flight', t => { t.go(6); t.drop(20, 38).chil(6); t.rise(6, 24); t.go(4); t.launch(44, 14, 2.4); t.go(16).cp(); t.turn(90, 28); t.go(22); t.launch(40, 6, 2.2); t.go(12).chil(4); lan(t, 5); t.drop(22, 42).chil(7); t.go(28); }],
+    ['Night Flight', t => { t.sail(200, 30); t.cp(); t.go(6); t.drop(20, 38).chil(6); t.rise(6, 24); t.go(4); t.launch(44, 14, 2.4); t.go(16).cp(); t.turn(90, 28); t.go(22); t.launch(40, 6, 2.2); t.go(12).chil(4); lan(t, 5); t.drop(22, 42).chil(7); t.go(28); }],
     ['Thread the Needle', t => { t.go(26, { w: 7 }).chil(6, { wave: .8 }); t.cork(44, { w: 8 }); t.go(20, { w: 7 }).cp(); t.turn(100, 26, { w: 8 }); t.go(24, { w: 8 }).swing(6); t.go(16).chil(4); t.jump(8, -2); t.go(16); lan(t, 5); t.go(24, { w: 7 }); t.drop(12, 32); t.go(22); }],
     ['Demolition', t => { t.go(24).shrine(METAL, 1, 8); t.go(16).brick(4); t.go(10).crate(3, -3).crate(3, 0).crate(3, 3); t.go(20).brick(4); t.go(10).cp(); t.turn(90, 28).chil(5); t.go(20).shrine(METAL, -1, 8); { const a = t.L.length; t.go(40).chil(8, { wave: 3 }); t.taxis(a, 2, -9); } t.go(12).brick(3); t.go(14); lan(t, 4); t.go(22); }],
     ['Neon Coaster', t => { t.go(4); t.drop(30, 46).chil(8); t.loop(9, { side: 1 }).chil(8, { off: 8, step: 6 }); t.go(8); t.cork(48); t.rise(12, 28); t.go(10).cp(); t.go(4); t.drop(24, 42); t.immel(6.5, 1); lan(t, 8, 0, 2); t.bowl(b => { b.drop(18, 34, { turn: 90, q: 1.8 }).chil(8, { step: 4, wave: 3 }); }); t.go(26); }],
@@ -60,12 +61,13 @@ export const SETS = [
     ['Last Train Home', t => { t.go(14).swing(3); t.drop(20, 38).chil(6); t.loop(8, { side: 1 }); t.rise(8, 26); t.go(10).cp(); t.go(32).spinner(8, 1, { len: 2.8 }); t.turn(110, 26, { bank: 6 }).chil(6); t.go(18); t.jump(7, -2); t.go(14).cp(); t.go(14); t.launch(38, 8, 2.1); t.go(14); lan(t, 5); t.go(4); t.drop(26, 44).chil(7); t.cork(48); t.rise(6, 24); t.go(24); }],
   ] },
 ];
-export const SHORTS = SETS.flatMap((s, a) => s.L.map((q, b) => ({ id: s.k + (b + 1), n: q[0], set: a, at: b, k: a * 8 + b, make: q[1], par: PAR[a * 8 + b] || 40, theme: s.theme })));
+SETS.push(...SETS3);
+export const SHORTS = SETS.flatMap((s, a) => s.L.map((q, b) => ({ id: s.k + (b + 1), n: q[0], set: a, at: b, k: a * 8 + b, make: q[1], boss: b === 7 && a > 4 ? s.k : 0, par: PAR[a * 8 + b] || 40, theme: s.theme })));
 // lay the road; sg only while looking for a good pattern
 export function lay(k, ch = 'c', sg = SG[k], bare) {
-  const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201, ch === 'p'); if (ch === 'g') t.race = true; t.sg = '+' + (sg || ''); t.P.set(0, 120, 0); t.w = 11.5; t.start(); t.go(6).cp(); t.go(14); s.make(t); MORE[s.id](t); t.finish(); if (bare) return t;
+  const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201, ch === 'p'); if (ch === 'g') t.race = true; t.sg = '+' + (sg || ''); t.P.set(0, 120, 0); t.w = 11.5; t.start(); t.go(6).cp(); t.go(14); s.make(t); MORE[s.id]?.(t); t.finish(); if (bare) return t;
   if (ch === 'g') t.items = t.items.filter(q => q.kind !== 'orb'); closer(t); dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); t.build(); return t;
 }
 const GOLD = 1, SILVER = 1.25, BRONZE = 1.6; export const shortGoal = (k, m) => SHORTS[k].par * [0, BRONZE, SILVER, GOLD][m], shortMedal = (k, t) => t <= shortGoal(k, 3) ? 3 : t <= shortGoal(k, 2) ? 2 : t <= shortGoal(k, 1) ? 1 : 0;
 // the same road for a race: nothing on it that only one player can pass
-export function layRace(k) { const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201); t.race = true; t.sg = '+' + SG[k]; t.P.set(0, 120, 0); t.w = 14; t.start(); t.go(6).cp(); t.go(14); s.make(t); MORE[s.id](t); t.finish(); t.smooth(); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; closer(t); dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); t.build(); return t; }
+export function layRace(k) { const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201); t.race = true; t.sg = '+' + SG[k]; t.P.set(0, 120, 0); t.w = 14; t.start(); t.go(6).cp(); t.go(14); s.make(t); MORE[s.id]?.(t); t.finish(); t.smooth(); t.items = t.items.filter(q => q.kind === 'orb'); t.nochil = 1; closer(t); dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); t.build(); return t; }
