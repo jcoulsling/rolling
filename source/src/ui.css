@@ -331,3 +331,8 @@ html[data-big] .tri button{padding:0 .5rem}
 .vp1 .whos{display:grid!important;grid-template-columns:repeat(3,1fr);gap:.3rem!important}@media (orientation:portrait){#phow{top:auto!important;bottom:calc(6rem + var(--sab))}}
 .bonus #pwear,.bonus #pmus{display:none}
 .toks span{display:flex;justify-content:center}.toks .i{margin:0 auto}
+
+.tri button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-width:3.4rem;padding:.3rem .5rem}.tri .i{width:1.3rem;height:1.3rem}#pcb .i{width:1.3rem;height:1.3rem;margin-right:.4rem;vertical-align:-.2rem}
+#face{box-shadow:inset 0 0 0 5px #fff,0 0 0 2px rgba(8,24,28,.75)}
+#plgo{position:absolute;left:calc(1.4rem + var(--sal));right:calc(1.4rem + var(--sar));bottom:calc(1.2rem + var(--sab));width:auto;max-width:26rem;margin:0 auto;text-shadow:none}#plgo,#plgo .sg{text-align:left}#plh{bottom:calc(7.3rem + var(--sab))}
+@media (orientation:landscape) and (max-height:560px){#plgo{left:auto;right:calc(1.4rem + var(--sar));width:13rem;bottom:12%}#plh{bottom:46%}}

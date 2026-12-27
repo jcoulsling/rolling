@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import PD from './plinko-data.js';
 import { Drop, PEGS, POSTS, N, GAP, W as HW, TOP, REACH, POSTH, BASE, ROWH, ROWS } from './drop.js';
-import { icon } from './ui.js';
+import { icon, sign } from './ui.js';
 function label(s) { const c = document.createElement('canvas'); c.width = 190; c.height = 115; const g = c.getContext('2d'); g.fillStyle = s === '?' ? '#ffc62b' : '#0b2126'; g.fillRect(4, 4, 182, 107); g.fillStyle = s === '?' ? '#0b2126' : '#fff'; g.font = '900 92px XC,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 95, 62); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const V = THREE.Vector3, Q = THREE.Quaternion, Y = new V(0, 1, 0), Z = new V(0, 0, 1), PRIZE = ['gift', 25, 13, 'gift', 13, 25, 'gift'];
 const bin = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }, GEO = {}; let MAT;
@@ -27,7 +27,7 @@ export function makePlinko(X) {
   };
   function reset() { if (party && party.on) party.stop(); st = P.ready() ? 'aim' : 'wait'; x = 0; t = 0; d = null; won = null; draw(); }
   P.quit = () => { if (!P.on) return; if (party && party.on) party.stop(); X.scene().remove(root); P.on = false; el.classList.remove('on'); X.menu(); };
-  function draw() { $('#plh').innerHTML = st === 'aim' ? `Slide him where you want, then let go<br><b>${P.left()} ${P.left() === 1 ? 'ball' : 'balls'} left today</b>` : st === 'wait' ? 'That was the last ball for today. Three new ones tomorrow' : st === 'won' && P.ready() ? 'Tap for the next ball' : ''; $('#plgo').style.display = st === 'aim' ? '' : 'none'; $('#plw').className = st === 'won' ? 'on' : ''; }
+  function draw() { $('#plh').innerHTML = st === 'aim' ? `Slide him, then let go. ${P.left()} left today` : st === 'wait' ? 'That was the last ball for today. Three new ones tomorrow' : st === 'won' && P.ready() ? 'Tap for the next ball' : ''; $('#plgo').style.display = st === 'aim' ? '' : 'none'; $('#plw').className = st === 'won' ? 'on' : ''; }
   function go() { if (st !== 'aim') return; d = new Drop(x); st = 'fall'; t = 0; const s = X.save(); if (s.plk !== today()) { s.plk = today(); s.pln = 1; } else if ((s.pln || 3) < 3) s.pln++; else s.plx = Math.max(0, (s.plx || 0) - 1); X.store(); X.Au.sfx('jump'); draw(); }
   function win() { st = 'won'; t = 0; won = X.give(PRIZE[d.done]); X.Au.sfx('goal'); X.buzz(60); X.burst(b.copy(O).add(a.set(d.x, 1.4, .4)), ['#ffd23e', '#ff4a33', '#fff', '#3fd66b'], 90, 11, .6, 6, 1.1); $('#plw').innerHTML = `${won.img ? `<img alt="" src="${won.img}">` : `<span>${icon(won.icon)}</span>`}<div><small>${won.k}</small><b>${won.n}</b><small>${won.who}</small></div>`; draw(); }
   P.frame = dt => {
@@ -39,7 +39,7 @@ export function makePlinko(X) {
     if (!camP) camP = [b.clone(), a.clone()]; camP[0].lerp(b, 1 - Math.exp(-dt * 4)); camP[1].lerp(a, 1 - Math.exp(-dt * 4)); if (cam.view) cam.clearViewOffset(); cam.position.copy(camP[0]); cam.up.set(0, 1, 0); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(camP[1]); cam.updateMatrixWorld(); X.ambient(dt, sim.p);
   };
   function dress() {
-    el.innerHTML = `<div id="plpad"></div><button class="opt" id="plhome" aria-label="Main menu">${icon('home')}</button><h2>Daily drop</h2><p id="plh" aria-live="polite"></p><div id="plw" role="status"></div><button class="sign2" id="plgo">${icon('swd')}Drop</button>`; $('#plhome').onclick = () => { X.Au.sfx('ui'); P.quit(); }; $('#plgo').onclick = () => { X.Au.initAudio(); go(); };
+    el.innerHTML = `<div id="plpad"></div><button class="opt" id="plhome" aria-label="Main menu">${icon('home')}</button><h2>Daily drop</h2><p id="plh" aria-live="polite"></p><div id="plw" role="status"></div><button class="sign" id="plgo">${sign('Let go', 'Drop', '', 'swd')}</button>`; $('#plhome').onclick = () => { X.Au.sfx('ui'); P.quit(); }; $('#plgo').onclick = () => { X.Au.initAudio(); go(); };
     const pad = $('#plpad'), v = new V(); let hold = false; const to = e => { v.set(e.clientX / innerWidth * 2 - 1, 0, .5).unproject(X.cam).sub(X.cam.position); const k = (O.z - X.cam.position.z) / v.z; x = Math.max(-REACH, Math.min(REACH, X.cam.position.x + v.x * k - O.x)); }; pad.addEventListener('pointerdown', e => { X.Au.initAudio(); if (st === 'won' && t > 1 && P.ready()) { reset(); return; } if (st !== 'aim') return; hold = true; to(e); try { pad.setPointerCapture(e.pointerId); } catch { } }); pad.addEventListener('pointermove', e => { if (hold && st === 'aim') to(e); }); pad.addEventListener('pointerup', () => { if (hold) { hold = false; go(); } }); pad.addEventListener('pointercancel', () => { hold = false; });
     addEventListener('keydown', e => { if (!P.on) return; if (e.code === 'Escape') P.quit(); if (st === 'aim') { if (e.code === 'ArrowLeft') x = Math.max(-REACH, x - .5); if (e.code === 'ArrowRight') x = Math.min(REACH, x + .5); if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); go(); } } }); return true;
   }
