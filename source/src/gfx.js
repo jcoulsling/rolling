@@ -1,7 +1,7 @@
 // Photo materials, lighting, haze and post-processing.
 import * as THREE from 'three';
 import P from './photos.js';
-import KIT from './kit.js';
+import KIT0 from './kit.js'; import CITY from './city-data.js'; const KIT = { ...KIT0, ...CITY };
 import SC from './sculpt.js';
 import GK from './gecko.js'; SC.gwalk = GK.walk; SC.gcurl = GK.curl;
 export const LY = { conc: 0, tile: 1, beige: 2, plaster: 3, wood: 4, roof: 5, paint: 6, rust: 7, cliff: 8, plate: 9, floor: 10, clay: 11, wtile: 12, grass: 13, moss: 14, plank: 15, brick: 16, canyon: 17, gravel: 18, glass: 20, leaf: 21, lamp: 22, car: 23, rubber: 24, pane: 25, wall: 30 };
