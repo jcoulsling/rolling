@@ -43,5 +43,5 @@ export function makePlinko(X) {
     const pad = $('#plpad'), v = new V(); let hold = false; const to = e => { v.set(e.clientX / innerWidth * 2 - 1, 0, .5).unproject(X.cam).sub(X.cam.position); const k = (O.z - X.cam.position.z) / v.z; x = Math.max(-REACH, Math.min(REACH, X.cam.position.x + v.x * k - O.x)); }; pad.addEventListener('pointerdown', e => { X.Au.initAudio(); if (st === 'won' && t > 1 && P.ready()) { reset(); return; } if (st !== 'aim') return; hold = true; to(e); try { pad.setPointerCapture(e.pointerId); } catch { } }); pad.addEventListener('pointermove', e => { if (hold && st === 'aim') to(e); }); pad.addEventListener('pointerup', () => { if (hold) { hold = false; go(); } }); pad.addEventListener('pointercancel', () => { hold = false; });
     addEventListener('keydown', e => { if (!P.on) return; if (e.code === 'Escape') P.quit(); if (st === 'aim') { if (e.code === 'ArrowLeft') x = Math.max(-REACH, x - .5); if (e.code === 'ArrowRight') x = Math.min(REACH, x + .5); if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); go(); } } }); return true;
   }
-  P.test = { go, get s() { return { st, x, d, won }; } }; return P;
+  P.slide = d => { if (st !== 'aim') return st === 'fall'; x = Math.max(-REACH, Math.min(REACH, x + d)); return true; }; P.test = { go, get s() { return { st, x, d, won }; } }; return P;
 }

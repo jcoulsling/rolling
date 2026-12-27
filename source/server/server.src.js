@@ -9,12 +9,13 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Bowl, pack, ballot } from '../src/bowl.js';
+import padPage from '../src/pad.html';
 
 const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 11, ROADS = 8; /* courses 0 to 7 are the eight levels, then the short race roads */
 const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html')), gz = zlib.gzipSync(html, { level: 6 }), tag = '"' + crypto.createHash('sha1').update(html).digest('hex').slice(0, 16) + '"';
 const server = http.createServer((q, r) => {
   const url = (q.url || '/').split('?')[0]; if (url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size })); return; }
-  if (url === '/favicon.ico') { r.writeHead(204); r.end(); return; } if (url !== '/' && url !== '/index.html') { r.writeHead(404); r.end('Not found'); return; } if (q.headers['if-none-match'] === tag) { r.writeHead(304, { etag: tag }); r.end(); return; }
+  if (url === '/pad') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); r.end(padPage); return; } if (url === '/favicon.ico') { r.writeHead(204); r.end(); return; } if (url !== '/' && url !== '/index.html') { r.writeHead(404); r.end('Not found'); return; } if (q.headers['if-none-match'] === tag) { r.writeHead(304, { etag: tag }); r.end(); return; }
   const zip = /\bgzip\b/.test(q.headers['accept-encoding'] || ''), body = zip ? gz : html; r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': body.length, 'cache-control': 'no-cache', etag: tag, vary: 'accept-encoding', ...(zip ? { 'content-encoding': 'gzip' } : {}) }); r.end(q.method === 'HEAD' ? undefined : body);
 });
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 }), rooms = new Set();
@@ -51,10 +52,17 @@ function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.
 function end(R, order, times) { if (R.state === 'end') return; R.state = 'end'; all(R, { t: 'end', order, times: times || null, wins: R.B ? R.B.wins : null }); for (const p of live(R)) p.room = null; rooms.delete(R); }
 function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + (R.course < ROADS ? 40 : 20)) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
 
+// ---------- a phone as the controller: the big screen gets four letters, the phone joins with them, and what the phone does is passed on
+const hosts = new Map(), ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ', letters = () => { for (let k = 0; k < 50; k++) { let c = ''; for (let i = 0; i < 4; i++) c += ABC[crypto.randomInt(0, ABC.length)]; if (!hosts.has(c)) return c; } return ''; };
+function padHost(w, m) { if (w.code) return; let c = typeof m.code === 'string' && /^[A-Z]{4}$/.test(m.code) && !hosts.has(m.code) ? m.code : letters(); if (!c) return; w.code = c; hosts.set(c, w); send(w, { t: 'code', c }); }
+function padJoin(w, m) { if (w.big || w.code) return; if ((w.tried = (w.tried || 0) + 1) > 8) { w.terminate(); return; } const h = typeof m.c === 'string' ? hosts.get(m.c) : null; if (!h) { send(w, { t: 'padno', why: 'code' }); return; } if (h.pad && h.pad.readyState === 1 && h.pad.alive) { send(w, { t: 'padno', why: 'full' }); return; } h.pad = w; w.big = h; send(w, { t: 'padok' }); send(h, { t: 'pad', on: 1 }); }
+function padGone(w) { if (w.code) { hosts.delete(w.code); if (w.pad) { send(w.pad, { t: 'padend' }); w.pad.big = null; } } if (w.big) { if (w.big.pad === w) { w.big.pad = null; send(w.big, { t: 'pad', on: 0 }); } w.big = null; } }
+const unit = v => num(v) ? Math.max(-3, Math.min(3, v)) : 0;
 wss.on('connection', w => {
-  w.alive = true; w.tok = 80; w.on('pong', () => { w.alive = true; }); w.on('error', () => { }); w.on('close', () => { const R = w.room; if (R && (R.state === 'load' || R.state === 'play') && w.key) { w.away = Date.now(); all(R, { t: 'away', i: R.p.indexOf(w) }, w); } else leave(w); });
+  w.alive = true; w.tok = 80; w.on('pong', () => { w.alive = true; }); w.on('error', () => { }); w.on('close', () => { padGone(w); const R = w.room; if (R && (R.state === 'load' || R.state === 'play') && w.key) { w.away = Date.now(); all(R, { t: 'away', i: R.p.indexOf(w) }, w); } else leave(w); });
   w.on('message', (data, bin) => {
     if (bin || (w.tok -= 1) < 0) return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return; const R = w.room, i = R ? R.p.indexOf(w) : -1;
+    if (m.t === 'p') { if (w.big && typeof m.k === 'string' && m.k.length === 1) send(w.big, { t: 'p', k: m.k, x: unit(m.x), y: unit(m.y) }); return; } if (m.t === 'host') { padHost(w, m); return; } if (m.t === 'pad') { padJoin(w, m); return; }
     if (m.t === 'join') join(w, m); else if (m.t === 'back') { if (!R) back(w, m); } else if (m.t === 'leave') leave(w); else if (m.t === 'ping') send(w, { t: 'pong', k: num(m.k) ? m.k : 0 }); else if (!R || i < 0) return;
     else if (m.t === 'vote' && R.state === 'wait') { if (!R.go) { w.vote = !!m.on; tell(R); } }
     else if (m.t === 'map' && R.state === 'wait') { const n = R.mode === 'bowl' ? ARENAS : COURSES; if (Number.isInteger(m.k) && m.k >= -1 && m.k < n) { w.map = m.k; tell(R); } }

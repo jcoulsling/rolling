@@ -1,0 +1,26 @@
+// A game controller, everywhere: the stick or the cross moves from button to button, A presses, B goes back, Start pauses. On the road the stick pushes, a little at a time, for as long as it is held.
+export function makeNav(X) {
+  const $ = s => document.querySelector(s), was = []; let last = 0, rep = 0, dir = '', pulse = 0, edge = 0, tilt = 0;
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && r.height > 4 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const where = () => { const s = X.state(); if (s.plinko) return $('#plk'); if (s.pipe) return $('#pend').classList.contains('on') ? $('#pend') : null; if (s.editor) return $('.edp.on') || $('#edt'); return $('.scr.on'); };
+  const list = () => { const c = where(); return c ? [...c.querySelectorAll('button,input[type=range]')].filter(e => !e.disabled && shown(e)) : []; };
+  function mark(e) { document.body.dataset.pad = 1; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  const first = L => L.find(e => e.matches('.sign')) || L.find(e => !e.matches('.back,.opt,.ic')) || L[0];
+  function move(d) {
+    const L = list(); if (!L.length) return; const f = document.activeElement; if (!L.includes(f)) { mark(first(L)); return; } if (f.type === 'range' && (d === 'l' || d === 'r')) { f.value = +f.value + (d === 'r' ? 10 : -10); f.dispatchEvent(new Event('input')); f.dispatchEvent(new Event('change')); return; }
+    const a = f.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let b = null, bd = 1e9; for (const e of L) { if (e === f) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; const gx = Math.max(0, r.left - a.right, a.left - r.right), gy = Math.max(0, r.top - a.bottom, a.top - r.bottom); let p, q; if (d === 'l' || d === 'r') { p = (x - ax) * (d === 'r' ? 1 : -1); if (p < 6 || gx === 0 && Math.abs(x - ax) < 12) continue; q = gy * 3 + Math.abs(y - ay) * .4; } else { p = (y - ay) * (d === 'd' ? 1 : -1); if (p < 6 || gy === 0 && gx > 0) continue; q = gx * 2 + Math.abs(x - ax) * .4; } if (p + q < bd) { bd = p + q; b = e; } } if (b) { mark(b); X.sfx('flick'); }
+  }
+  const press = () => { const L = list(), f = document.activeElement; if (!L.length) return; if (!L.includes(f)) { mark(first(L)); return; } f.click(); setTimeout(() => { const M = list(); if (M.length && !M.includes(document.activeElement)) mark(first(M)); }, 60); };
+  const back = () => { const s = X.state(), c = where(); if (s.paused) { X.pause(false); return; } if (s.plinko) { $('#plhome').click(); return; } if (s.pipe) { $('#phome').click(); return; } if (s.editor) { X.edBack(); return; } const b = c && c.querySelector('.back'); if (b) b.click(); };
+  // on the road. mag: how far the stick is over, 0 to 1
+  function steer(x, y, dt) { const m = Math.hypot(x, y); if (m < .22) { pulse = 0; edge = 0; return; } edge = Math.max(0, edge - dt); const fresh = m > .6 && edge === 0; /* flat, the pufferfish hops once for each flick; held, the stick flicks again and again */ if ((pulse -= dt) > 0) return; pulse = .16; if (fresh) edge = .42; X.push(x / m, y / m, cl((m - .15) / .8, 0, 1), fresh); }
+  const N = { move, press, back, steer, tap: () => X.tap(), get playing() { const s = X.state(); return s.play && !s.paused; } };
+  N.frame = t => {
+    const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (N.tilt) { const s = X.state(); if (s.play && !s.paused) steer(N.tilt, 0, dt); } let gp = null; try { gp = navigator.getGamepads && [...navigator.getGamepads()].find(g => g && g.connected && g.buttons.length > 3); } catch { } if (!gp) return; const down = k => !!(gp.buttons[k] && (gp.buttons[k].pressed || gp.buttons[k].value > .5)), hit = k => { const d = down(k), h = d && !was[k]; was[k] = d; return h; };
+    let x = gp.axes[0] || 0, y = -(gp.axes[1] || 0); if (down(14)) x = -1; if (down(15)) x = 1; if (down(12)) y = 1; if (down(13)) y = -1; const s = X.state(), A = hit(0), B = hit(1), C = hit(2), D = hit(3), st = hit(9), big = Math.hypot(x, y); if (A || B || C || D || st || big > .5) X.wake();
+    if (s.pipe && !(where())) { X.skate(x, y, { tap: A, hold: down(2) || down(1) || down(7) || down(5), dance: D }, dt); if (st) $('#phome').click(); return; } if (s.play && !s.paused) { if (st) { X.pause(true); setTimeout(() => { const L = list(); if (L.length) mark(first(L)); }, 60); return; } if (A || B || C || D) X.tap(); steer(x, y, dt); return; }
+    if (s.plinko && X.slide(x, dt)) { if (A) $('#plgo').click(); if (B) back(); return; }
+    if (st && s.paused) { X.pause(false); return; } const d = big < .55 ? '' : Math.abs(x) > Math.abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'u' : 'd'; if (d !== dir) { dir = d; rep = .38; if (d) move(d); } else if (d && (rep -= dt) <= 0) { rep = .13; move(d); } if (A) press(); if (B) back();
+  };
+  addEventListener('pointerdown', () => { delete document.body.dataset.pad; }, true); let on = false; const go = () => { if (on) return; on = true; const f = t => { N.frame(t); requestAnimationFrame(f); }; requestAnimationFrame(f); }; addEventListener('gamepadconnected', go); N.go = go; return N;
+}

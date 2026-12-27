@@ -9,3 +9,4 @@ export const more = (t, d, unit) => d / unit * (.26 + .95 * t.spd) * G; // every
 export const power = (t, unit) => cl(.12 + .48 * Math.min(1, t.len / (unit * 2)) + .42 * Math.min(1.2, t.spd), 0, 1.1) * (.5 + .5 * G); // sets how fast he can get from swipes like this one
 export function push(inp, x, y, pw) { const s = inp.slash ||= { x: 0, y: 0, pw: 0 }; s.x += x; s.y += y; s.pw = Math.max(s.pw || 0, pw); }
 export const flick = v => v * (.8 + .2 * G); // the pufferfish's flick
+export const key = () => .5 + .5 * G; // one press of a key

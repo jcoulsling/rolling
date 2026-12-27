@@ -479,6 +479,31 @@ function pack(B, full) {
   return o;
 }
 
+// src/pad.html
+var pad_default = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Chongqing Roll controller</title><meta name="theme-color" content="#0b2126"><style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#0b2126;color:#f6f8f4;font:700 18px/1.3 system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+button,input{font:inherit;color:inherit;border:0;background:none;border-radius:0}svg{width:30px;height:30px;display:block}.row{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));z-index:2}.row button{flex:1;height:58px;display:flex;align-items:center;justify-content:center;gap:10px;background:#17363c;border-bottom:4px solid #46646a}.row .on{border-color:#ffc62b;color:#ffc62b}
+#pad{position:fixed;inset:0}#dot{position:fixed;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;background:#ffc62b;opacity:0;transition:opacity .2s;pointer-events:none}#dot.on{opacity:.9;transition:none}#say{position:fixed;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;color:#b4c5c4;pointer-events:none}#say b{display:block;font-size:26px;color:#f6f8f4;margin-bottom:6px}
+#join{position:fixed;inset:0;display:none;place-content:center;gap:16px;padding:24px;text-align:center;background:#0b2126;z-index:3}#join.on{display:grid}#join input{width:9ch;margin:0 auto;height:72px;text-align:center;font-size:40px;letter-spacing:.12em;text-transform:uppercase;background:#17363c;border-bottom:5px solid #ffc62b;user-select:text;-webkit-user-select:text;outline:none}#join button{height:60px;background:#ffc62b;color:#0b2126;font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 28px}</style></head><body>
+<div id="pad"></div><div id="dot"></div><div class="row"><button id="b"><svg viewBox="0 0 48 48"><path d="M30 8L14 24l16 16" fill="none" stroke="currentColor" stroke-width="7"/></svg>Back</button><button id="t" aria-pressed="false"><svg viewBox="0 0 48 48"><path d="M13 14l22-6 6 22-22 6zM6 34c2 5 6 8 11 9M42 14c-2-5-6-8-11-9" fill="none" stroke="currentColor" stroke-width="5"/></svg>Tilt</button><button id="z"><svg viewBox="0 0 48 48"><path d="M11 8h9v32h-9zM28 8h9v32h-9z" fill="currentColor"/></svg>Pause</button></div><div id="say" role="status"></div>
+<form id="join"><label for="c">Type the four letters on the big screen</label><input id="c" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button><svg viewBox="0 0 48 48"><path d="M12 6l28 18-28 18z" fill="currentColor"/></svg>Connect</button></form>
+<script>
+const $=i=>document.getElementById(i),say=(a,b)=>{$('say').innerHTML='';const e=document.createElement('b');e.textContent=a;$('say').append(e,b||'')};let ws,code=(new URLSearchParams(location.search).get('c')||'').toUpperCase(),ok=false,tries=0,tilt=false,zero=null,lock;
+const send=m=>{if(ok&&ws&&ws.readyState===1)ws.send(JSON.stringify({t:'p',...m}))};
+function open(){ok=false;say('Connecting');const w=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');w.onopen=()=>w.send(JSON.stringify({t:'pad',c:code}));w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='padok'){ok=true;tries=0;$('join').className='';say('Swipe to roll','Tap to jump, or to press a button on the big screen')}else if(m.t==='padno'){w.onclose=null;w.close();ask(m.why==='full'?'Another phone is already the controller':'Those letters did not work. Check the big screen')}else if(m.t==='padend'){ok=false;say('The game has closed')}};w.onclose=()=>{if(ws!==w)return;ok=false;say('Connecting again');if(tries++<20)setTimeout(open,Math.min(4000,500*tries));else ask('The connection was lost')}}
+function ask(t){$('join').className='on';if(t)$('join').querySelector('label').textContent=t;$('c').value='';$('c').focus()}$('join').onsubmit=e=>{e.preventDefault();code=$('c').value.trim().toUpperCase();if(code.length===4){tries=0;$('join').className='';wake();open()}};
+const wake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l).catch(()=>{})}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();if(ws&&ws.readyState>1&&code)open()}});
+let id=null,lx,ly,qx=0,qy=0,q=0;const U=()=>Math.min(innerWidth,innerHeight,520)*.34,flush=()=>{q=0;if(qx||qy){send({k:'m',x:+(qx/U()).toFixed(3),y:+(qy/U()).toFixed(3)});qx=qy=0}},dot=(x,y)=>{$('dot').style.left=x+'px';$('dot').style.top=y+'px'};
+$('pad').addEventListener('pointerdown',e=>{if(id!==null){send({k:'u'});send({k:'d'});send({k:'u'});return}id=e.pointerId;lx=e.clientX;ly=e.clientY;try{$('pad').setPointerCapture(id)}catch{}dot(lx,ly);$('dot').className='on';send({k:'d'});if(!lock)wake()});
+$('pad').addEventListener('pointermove',e=>{if(e.pointerId!==id)return;qx+=e.clientX-lx;qy+=e.clientY-ly;lx=e.clientX;ly=e.clientY;dot(lx,ly);if(!q)q=setTimeout(flush,22)});const up=e=>{if(e.pointerId!==id)return;id=null;clearTimeout(q);flush();send({k:'u'});$('dot').className='';if(navigator.vibrate)navigator.vibrate(8)};$('pad').addEventListener('pointerup',up);$('pad').addEventListener('pointercancel',up);
+$('b').onclick=()=>send({k:'b'});$('z').onclick=()=>send({k:'z'});
+// tilt: how far it leans from where it was held when tilt was turned on
+let gx=0,sent=0;const lean=e=>{if(!tilt)return;const a=(screen.orientation&&screen.orientation.angle||window.orientation||0)%360,g=a===90?e.beta:a===270||a===-90?-e.beta:e.gamma;if(g==null)return;if(zero===null)zero=g;let v=(g-zero)/28;v=Math.abs(v)<.12?0:Math.max(-1,Math.min(1,v));gx+=(v-gx)*.5;const t=performance.now();if(t-sent>50){sent=t;send({k:'g',x:+gx.toFixed(2)})}};addEventListener('deviceorientation',lean);
+$('t').onclick=async()=>{if(!tilt){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted'){say('Tilt is not allowed','Allow motion for this page, then try again');return}}catch{say('This phone has no tilt');return}}tilt=!tilt;zero=null;gx=0;$('t').className=tilt?'on':'';$('t').setAttribute('aria-pressed',tilt);if(!tilt)send({k:'g',x:0});else say('Lean the phone to steer','Swipe up to go, tap to jump')};
+addEventListener('contextmenu',e=>e.preventDefault());code.length===4?open():ask();
+</script></body></html>
+`;
+
 // server/server.src.js
 var PORT = process.env.PORT || 3e3;
 var MAX = 4;
@@ -494,6 +519,11 @@ var server = http.createServer((q, r) => {
   if (url === "/health") {
     r.writeHead(200, { "content-type": "application/json" });
     r.end(JSON.stringify({ ok: true, players: wss.clients.size, lobbies: rooms.size }));
+    return;
+  }
+  if (url === "/pad") {
+    r.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
+    r.end(pad_default);
     return;
   }
   if (url === "/favicon.ico") {
@@ -701,6 +731,61 @@ function raceOver(R2) {
     end(R2, [...R2.done.map((d) => d.i), ...rest], R2.p.map((_, i) => (R2.done.find((d) => d.i === i) || {}).t || 0));
   }
 }
+var hosts = /* @__PURE__ */ new Map();
+var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+var letters = () => {
+  for (let k = 0; k < 50; k++) {
+    let c = "";
+    for (let i = 0; i < 4; i++) c += ABC[crypto.randomInt(0, ABC.length)];
+    if (!hosts.has(c)) return c;
+  }
+  return "";
+};
+function padHost(w, m) {
+  if (w.code) return;
+  let c = typeof m.code === "string" && /^[A-Z]{4}$/.test(m.code) && !hosts.has(m.code) ? m.code : letters();
+  if (!c) return;
+  w.code = c;
+  hosts.set(c, w);
+  send(w, { t: "code", c });
+}
+function padJoin(w, m) {
+  if (w.big || w.code) return;
+  if ((w.tried = (w.tried || 0) + 1) > 8) {
+    w.terminate();
+    return;
+  }
+  const h = typeof m.c === "string" ? hosts.get(m.c) : null;
+  if (!h) {
+    send(w, { t: "padno", why: "code" });
+    return;
+  }
+  if (h.pad && h.pad.readyState === 1 && h.pad.alive) {
+    send(w, { t: "padno", why: "full" });
+    return;
+  }
+  h.pad = w;
+  w.big = h;
+  send(w, { t: "padok" });
+  send(h, { t: "pad", on: 1 });
+}
+function padGone(w) {
+  if (w.code) {
+    hosts.delete(w.code);
+    if (w.pad) {
+      send(w.pad, { t: "padend" });
+      w.pad.big = null;
+    }
+  }
+  if (w.big) {
+    if (w.big.pad === w) {
+      w.big.pad = null;
+      send(w.big, { t: "pad", on: 0 });
+    }
+    w.big = null;
+  }
+}
+var unit = (v) => num(v) ? Math.max(-3, Math.min(3, v)) : 0;
 wss.on("connection", (w) => {
   w.alive = true;
   w.tok = 80;
@@ -710,6 +795,7 @@ wss.on("connection", (w) => {
   w.on("error", () => {
   });
   w.on("close", () => {
+    padGone(w);
     const R2 = w.room;
     if (R2 && (R2.state === "load" || R2.state === "play") && w.key) {
       w.away = Date.now();
@@ -726,6 +812,18 @@ wss.on("connection", (w) => {
     }
     if (!m || typeof m !== "object") return;
     const R2 = w.room, i = R2 ? R2.p.indexOf(w) : -1;
+    if (m.t === "p") {
+      if (w.big && typeof m.k === "string" && m.k.length === 1) send(w.big, { t: "p", k: m.k, x: unit(m.x), y: unit(m.y) });
+      return;
+    }
+    if (m.t === "host") {
+      padHost(w, m);
+      return;
+    }
+    if (m.t === "pad") {
+      padJoin(w, m);
+      return;
+    }
     if (m.t === "join") join(w, m);
     else if (m.t === "back") {
       if (!R2) back(w, m);
