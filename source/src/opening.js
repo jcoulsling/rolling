@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import { SC, LIFT, slotH, carried } from './marble.js';
 import { TapDance } from './tapdance.js';
+import { FrogTap } from './frog.js';
 const V = THREE.Vector3, Y = new V(0, 1, 0), cl = (v, a, b) => v < a ? a : v > b ? b : v, sm = x => { x = cl(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); }, mix = (a, b, k) => a + (b - a) * k, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
 const ROOM = new V(44, 98, 58), PX = LIFT.x, PZ = .37 * SC, PY = LIFT.y0;
 export class Opening {
   constructor(tr, who, fx) { // who: [{ hero, ch, sim }]
-    this.mb = tr.mb; this.pl = tr.mb.pl; this.fx = fx; this.who = who.map(w => ({ ...w, d: new TapDance(w.hero, w.ch), auto: 0 })); this.p = new V(); this.l = new V(); this.q = new V(); this.on = true; this.shot = -1; this.said = 9; this.lit = 0;
+    this.mb = tr.mb; this.pl = tr.mb.pl; this.fx = fx; this.who = who.map(w => ({ ...w, d: w.ch === 'f' ? new FrogTap(w.hero) : new TapDance(w.hero, w.ch), auto: 0 })); this.p = new V(); this.l = new V(); this.q = new V(); this.on = true; this.shot = -1; this.said = 9; this.lit = 0;
   }
   get t() { return this.mb.t; }
   can(i) { const s = this.pl.S[2 * i + 1]; return this.t > s.on + 1.25 && this.t < -.12; } // he stands on his thread and may dance

@@ -330,6 +330,7 @@ export const G = 30, RAD = 1, CURL = 26, GECKO = 62;
 const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.addScaledVector(up, -f.dot(up)); _t1.copy(to).addScaledVector(up, -to.dot(up)); if (_t1.lengthSq() < 1e-4) return f.lengthSq() > 1e-6 ? f.normalize() : f; _t1.normalize(); if (f.lengthSq() < 1e-4) return f.copy(_t1); f.normalize(); const an = Math.atan2(_t2.crossVectors(f, _t1).dot(up), f.dot(_t1)); return f.applyAxisAngle(up, an * Math.min(1, k)); }
 export class Sim {
   constructor(track, o = {}) {
+    this.frog = !!o.frog;
     this.tr = track; this.p = new V3(); this.v = new V3(); this.up = new V3(0, 1, 0); this.F = new V3(0, 0, 1); this.Rt = new V3(-1, 0, 0);
     this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.own = o.own || 0; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.baby = !!o.baby; this.go = 0; this.bm = {}; this.fly = null; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
     this.spin = new Q(); this.maxProg = 0; this.reset(true);
@@ -481,6 +482,7 @@ export class Sim {
   // The chameleon has two bodies. Curled up he is a ball: momentum, slopes, no engine to speak of. On his feet he has claws: slow, sure, climbs what the ball cannot.
   // Neither of them moves by itself: every bit of speed is a slash or a slope.
   move(dt, inp, s, gnd, stuck, lat, or) {
+    if (gnd) this.dj = 0;
     const n = this.cn, cv = gnd && this.carry; if (cv) this.v.sub(cv); const sp = this.v.length(), climb = sp > .5 ? this.v.y / sp : 0, steep = gnd && !stuck && n.y < .55, red = this.has(RED) ? 4 : 0;
     if (stuck > 1) this.ball = false;
     else if (stuck === 1) { if (!this.ball) { this.ball = true; this.emit('curl'); } }
@@ -542,7 +544,7 @@ export class Sim {
   ballistic(to, T) { this.spr = false; this.pad = null; _c.subVectors(to, this.p); this.v.set(_c.x / T, _c.y / T + .5 * G * T, _c.z / T); this.launchT = T * .96; this.ground = 0; this.airT = .2; this.noStick = .3; }
   // Tap: hop when he is on something, shoot the tongue when he is in the air near a ring, let go of it when he is swinging.
   tap() {
-    if (this.tet) { this.tet.rel = true; return; } if (this.airT < .16) { this.jb = .05; return; } if (this.stuck === 2) { this.v.addScaledVector(this.up, 13); this.v.y += 11; this.noStick = .9; this.emit('jump'); return; } if (this.launchT <= 0) { const h = this.nearHook(); if (h) { this.tet = this.grab(h); this.noStick = .5; this.emit('tongue', h); return; } } this.jb = .18;
+    if (this.tet) { this.tet.rel = true; return; } if (this.airT < .16) { this.jb = .05; return; } if (this.stuck === 2) { this.v.addScaledVector(this.up, 13); this.v.y += 11; this.noStick = .9; this.emit('jump'); return; } if (this.launchT <= 0) { const h = this.nearHook(); if (h) { this.tet = this.grab(h); this.noStick = .5; this.emit('tongue', h); return; } } if (this.frog && !this.dj && this.launchT <= 0 && !this.stuck) { /* the frog kicks off the air, once a jump */ this.dj = 1; const vu = this.v.dot(this.up); this.v.addScaledVector(this.up, Math.max(4, 13 - vu)); this.airT = .3; this.emit('jump'); return; } this.jb = .18;
   }
   grab(h) { const z = { h, L: h.pos.distanceTo(this.p), t: 0, d: new V3().subVectors(h.land, this.p).setY(0).normalize() }; if (h.round) { const q = h.round, x = this.p.x - q.x, z0 = this.p.z - q.z; z.a = Math.atan2(x, z0); z.r = Math.hypot(x, z0); z.sp = Math.max(17, Math.hypot(this.v.x, this.v.z)); z.vy = this.v.y; } return z; }
   // the funnel, the drop and the big turn on the rope (see Track.funnel). Nothing here is on rails: he rolls on the bowl, falls, and swings, all from his own speed
@@ -635,7 +637,7 @@ export class Sim {
     m.dead = true; m.kt = 1.2; m.kv = null; this.v.multiplyScalar(fresh ? .38 : .8); this.v.addScaledVector(this.up, 3); if (this.ball) this.ball = false; return 1;
   }
   jump() {
-    this.jb = 0; this.flatT = 0; if (this.stuck === 1) return; const J = (this.has(INDIGO) ? 14 : this.color === METAL ? 11.2 : 12.6) + 1.1 * this.L(GREEN), vu = this.v.dot(this.up); this.v.addScaledVector(this.up, J - Math.min(vu, 5)); this.airT = .3; this.ground = 0; this.noStick = this.stuck === 2 ? 0 : .45; if (this.stuck === 2) this.wallHop = this.t; this.emit('jump');
+    this.jb = 0; this.flatT = 0; if (this.stuck === 1) return; const J = (this.has(INDIGO) ? 14 : this.color === METAL ? 11.2 : this.frog ? 15.2 : 12.6) + 1.1 * this.L(GREEN), vu = this.v.dot(this.up); this.v.addScaledVector(this.up, J - Math.min(vu, 5)); this.airT = .3; this.ground = 0; this.noStick = this.stuck === 2 ? 0 : .45; if (this.stuck === 2) this.wallHop = this.t; this.emit('jump');
   }
   nearHook() { let b = null, bd = 37; for (const h of this.tr.hooks) { if (h.sling) continue; _c.subVectors(h.pos, this.p); const d = _c.length(); if (d < bd && _c.dot(this.F) > 1) { bd = d; b = h; } } return b; }
   solid(f) { return f === BLUE || f === INDIGO || f === VIOLET ? this.baby || this.has(f) : true; }
