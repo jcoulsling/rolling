@@ -5,7 +5,7 @@ import { kit } from './gfx.js';
 const KIND = {
   a: { name: 'The Red Dragon', m: 'reddragon', s: 2, hp: 4, gap: 3.2 }, b: { name: 'The Nine-Headed Hydra', m: 'hydra', s: 2, hp: 4, gap: 3.1 }, c: { name: 'The Runaway Millipede', m: 'millipede', s: 5, hp: 5, gap: 3, walk: 1 },
   d: { name: 'The Cobra', m: 'cobra', s: 15, hp: 5, gap: 2.9, walk: 1 }, fog: { name: 'The Cloud Horse', m: 'pegasus', s: 2.4, hp: 5, gap: 2.9 }, e: { name: 'The Night Dragon', m: 'purpledragon', s: 1.9, hp: 5, gap: 2.7 },
-  f: { name: 'The Gorge Dragon', m: 'dragon', s: 4.2, ds: 1.1, hp: 6, gap: 2.8 }, h: { name: 'The Otter', m: 'otter', s: 3.6, ds: .9, hp: 7, gap: 2.4 }, dc: { name: 'The Mammoth', m: 'mammoth', s: 3.4, ds: 1.1, hp: 7, gap: 2.6, walk: 1 }, g: { name: 'The Ice Dragon', m: 'icedragon', s: 2.6, drop: 'snowman', ds: 2.2, hp: 7, gap: 2.5 },
+  f: { name: 'The Gorge Dragon', m: 'dragon', s: 4.2, ds: 1.1, hp: 6, gap: 2.8 }, h: { name: 'The Giant Trout', m: 'trout', s: .19, ds: .9, hp: 7, gap: 2.4, swim: 1 }, dc: { name: 'The Mammoth', m: 'mammoth', s: 3.4, ds: 1.1, hp: 7, gap: 2.6, walk: 1 }, g: { name: 'The Ice Dragon', m: 'icedragon', s: 2.6, drop: 'snowman', ds: 2.2, hp: 7, gap: 2.5 },
 };
 const V = THREE.Vector3, a = new V(), b = new V(), tmp = new V();
 export function makeBoss(k, root, tr, say) {
@@ -21,7 +21,7 @@ export function makeBoss(k, root, tr, say) {
     update(dt, sim, live) {
       T += dt; flinch = Math.max(0, flinch - dt); bar.style.display = live ? '' : 'none'; bar.querySelector('u').style.width = 100 * B.hp / K.hp + '%';
       const L = tr.lanes[sim.lane], left = L[L.length - 1].s - L[sim.idx].s, ahead = at(sim.lane, sim.idx, 15 + Math.min(5, size * .4)), step = Math.abs(Math.sin(T * 5));
-      if (B.hp > 0) { b.copy(ahead.p).addScaledVector(ahead.U, K.walk ? .1 + step * .35 : .9 - low * K.s + Math.sin(T * 1.7) * .5).addScaledVector(ahead.R, Math.sin(T * .8) * Math.min(3, ahead.w / 2 - 1.5)); body.position.lerp(b, body.position.lengthSq() ? Math.min(1, dt * 4) : 1); body.up.copy(ahead.U); { const h = tmp.copy(sim.p).sub(body.position).dot(ahead.U); tmp.copy(sim.p).addScaledVector(ahead.U, K.walk ? -h : -h * .5); body.lookAt(tmp); } if (K.walk) body.rotateZ(Math.sin(T * 5) * .05); body.rotateZ(Math.sin(T * 9) * flinch * .5); body.scale.setScalar(K.s * (1 + flinch * .12)); }
+      if (B.hp > 0) { b.copy(ahead.p).addScaledVector(ahead.U, K.walk ? .1 + step * .35 : .9 - low * K.s + Math.sin(T * 1.7) * .5).addScaledVector(ahead.R, Math.sin(T * .8) * Math.min(3, ahead.w / 2 - 1.5)); body.position.lerp(b, body.position.lengthSq() ? Math.min(1, dt * 4) : 1); body.up.copy(ahead.U); { const h = tmp.copy(sim.p).sub(body.position).dot(ahead.U); tmp.copy(sim.p).addScaledVector(ahead.U, K.walk ? -h : -h * .5); body.lookAt(tmp); } if (K.swim) { /* he swims half turned, so his side shows, and sways as he goes */ body.rotateY(Math.sin(T * .8) * .5 + .95 + Math.sin(T * 6) * .13); } if (K.walk) body.rotateZ(Math.sin(T * 5) * .05); body.rotateZ(Math.sin(T * 9) * flinch * .5); body.scale.setScalar(K.s * (1 + flinch * .12)); }
       else if (fall < 3) { fall += dt; body.position.y -= dt * 14 * fall; body.rotation.z += dt * 3; body.visible = fall < 3; }
       const rage = B.hp <= K.hp / 2;
       if (live && B.hp > 0 && left > 30) {

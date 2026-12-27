@@ -31,7 +31,7 @@ export const SETS3 = [
     ['Currents', t => { t.go(10); t.launch(30, 8, 2.1); t.go(14).cp(); t.turn(70, 26); t.go(10); t.launch(34, 4, 2); t.go(14).chil(5); t.turn(-80, 26); t.go(8).cp(); t.launch(36, 10, 2.2); lan(t, 2); t.go(16); t.jump(9, -3); t.go(24); }],
     ['Log Jam', t => { t.go(8); t.cork(40); t.go(12).chil(4); t.turn(90, 28); t.go(14).cp(); t.go(8); t.loop(8, { side: -1 }); t.go(16).chil(5); lan(t, 6); t.drop(14, 34); t.go(8).cp(); t.cork(40); t.go(24); }],
     ['Deep Channel', t => { t.drop(20, 36).chil(8); t.go(28, { w: 6.5 }); t.turn(70, 28, { w: 7 }); t.go(20).swing(6, { sp: 1.5 }); t.go(8).cp(); t.go(20).spinner(6, 1.3, { len: 3 }); lan(t, 2); t.drop(16, 34, { turn: 80 }).chil(6); t.go(26, { w: 8 }).chil(6); t.go(8).cp(); t.rise(9, 30); t.go(24); }],
-    ['The Otter', bossRoad(12.5, 70)],
+    ['The Giant Trout', bossRoad(12.5, 70)],
   ] },
 ];
 // every one of these has a second half, a different one for each stage of a place

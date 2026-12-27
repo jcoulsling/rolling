@@ -1,5 +1,5 @@
 # Packs the boss models of the other places into src/boss-data.js. python3 bosspack.py <folder with the glb files>
-# Polyfork models, CC BY 4.0. The otter and the mammoth are from 3moji (3moji.org), CC BY-SA 4.0: https://github.com/jeremytoys/3moji (GLB/otter.glb, GLB/mammoth.glb, saved as 3m_otter.glb and 3m_mammoth.glb).
+# Polyfork models, CC BY 4.0. The mammoth is from 3moji (3moji.org), CC BY-SA 4.0: https://github.com/jeremytoys/3moji (GLB/mammoth.glb, saved as 3m_mammoth.glb). The trout is "Trout" by Google (Poly), CC BY: https://github.com/xjamundx/fishesvr, folder trout, put into one google_trout.glb.
 # The river plants, logs and stones are in here too.
 import json,struct,sys,base64,io,os,numpy as np
 D=sys.argv[1]
@@ -28,7 +28,7 @@ def sheet(J,B,P,mi):
   im=J['images'][J['textures'][t['index']]['source']];v=J['bufferViews'][im['bufferView']];o=v.get('byteOffset',0)
   a=np.asarray(Image.open(io.BytesIO(bytes(B[0][o:o+v['byteLength']]))).convert('RGB')).astype(float)/255;u=acc(J,B,P['attributes']['TEXCOORD_0']);h,w=a.shape[:2]
   return a[np.clip(((u[:,1]%1)*h).astype(int),0,h-1),np.clip(((u[:,0]%1)*w).astype(int),0,w-1)]
-for k,f,lay in [('reddragon','red-fire-dragon-base',6),('hydra','nine-headed-hydra-base',6),('millipede','arthropleura-giant-millipede-7ade0b',6),('cobra','rearing-cobra-base',6),('pegasus','winged-horse-337975',6),('purpledragon','purple-flame-dragon-base',6),('otter','3m_otter',6),('mammoth','3m_mammoth',6),('reeds','river-reed-cluster-cba87e',6),('sunklog','fallen-log-1685fb',6),('drift','driftwood-log-90340b',6),('hollow','hollow-log-329fd7',6),('reedbed','reed-bed-bbbefb',6),('stones','river-stone-cluster-0b55bc',8)]:
+for k,f,lay in [('reddragon','red-fire-dragon-base',6),('hydra','nine-headed-hydra-base',6),('millipede','arthropleura-giant-millipede-7ade0b',6),('cobra','rearing-cobra-base',6),('pegasus','winged-horse-337975',6),('purpledragon','purple-flame-dragon-base',6),('mammoth','3m_mammoth',6),('trout','google_trout',6),('reeds','river-reed-cluster-cba87e',6),('sunklog','fallen-log-1685fb',6),('drift','driftwood-log-90340b',6),('hollow','hollow-log-329fd7',6),('reedbed','reed-bed-bbbefb',6),('stones','river-stone-cluster-0b55bc',8)]:
   J,B=load(f+'.glb');vs=[];cs=[]
   def walk(i,M):
     n=J['nodes'][i];M=M@mat(n)
@@ -43,7 +43,7 @@ for k,f,lay in [('reddragon','red-fire-dragon-base',6),('hydra','nine-headed-hyd
     for k2 in n.get('children',[]): walk(k2,M)
   for r in J['scenes'][J.get('scene',0)]['nodes']: walk(r,np.eye(4))
   v=np.concatenate(vs);c=np.concatenate(cs)
-  if k in ('otter','mammoth'): q=.5**.5;v=v@np.array([[q,0,q],[0,1,0],[-q,0,q]]).T;v[:,1]-=v[:,1].min() # they stand turned aside in their files
+  if k == 'mammoth': q=.5**.5;v=v@np.array([[q,0,q],[0,1,0],[-q,0,q]]).T;v[:,1]-=v[:,1].min() # it stands turned aside in its file
   m=np.abs(v).max();rgb=np.clip(c.reshape(-1,3,3).mean(1)*255,0,255).astype(np.uint8)
   out[k]={'n':len(v)//3,'m':round(float(m),4),'p':base64.b64encode(np.round(v/m*32767).astype('<i2').tobytes()).decode(),'c':base64.b64encode(np.column_stack([rgb,np.full(len(rgb),lay,np.uint8)]).tobytes()).decode(),'b':[[round(float(x),3) for x in v.min(0)],[round(float(x),3) for x in v.max(0)]]}
   print(k,len(v)//3,out[k]['b'])

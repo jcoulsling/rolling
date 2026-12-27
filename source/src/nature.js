@@ -23,8 +23,8 @@ export function nature(city, W) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });
     // old sternwheelers lie on the bottom
     for (let j = 0; j < 9; j++) { const q = L[(r() * L.length) | 0], x = q.p.x + (r() - .5) * 90, z = q.p.z + (r() - .5) * 90; if (city.low(x, z, 11) - gy > 18) city.kit(j % 3 ? 'steamer' : 'wreck', x, gy - .6, z, j % 3 ? 1.1 : 2.2, r() * 6.28); }
-    // salmon and pike swim here as soon as there are models of them (names 'salmon' and 'pike' in a pack)
-    const F = ['salmon', 'salmon', 'pike'].filter(has); if (F.length) for (let i = 20, j = 0; i < L.length; i += 30, j++) { const q = L[i], k = F[j % F.length], o = new THREE.Mesh(kit(k), m), b = kit(k).userData.b; o.scale.setScalar((k === 'pike' ? 4 : 3) / (b[1][2] - b[0][2])); W.root.add(o); fish.push({ o, c: q.p.clone(), R: q.w / 2 + 5 + r() * 12, y: 2 + r() * 7, a: r() * 6.28, sp: (r() < .5 ? -1 : 1) * (.16 + r() * .14) }); }
+    // trout swim here, and salmon and pike as soon as there are models of them (names 'salmon' and 'pike' in a pack)
+    const F = ['salmon', 'pike', 'trout'].filter(has); if (F.length) for (let i = 20, j = 0; i < L.length; i += 14, j++) { const q = L[i], k = F[j % F.length], o = new THREE.Mesh(kit(k), m), b = kit(k).userData.b; o.scale.setScalar((k === 'pike' ? 4 : 2.2 + r() * 1.4) / (b[1][2] - b[0][2])); W.root.add(o); fish.push({ o, c: q.p.clone(), R: q.w / 2 + 5 + r() * 12, y: 2 + r() * 7, a: r() * 6.28, sp: (r() < .5 ? -1 : 1) * (.16 + r() * .14) }); }
   }
   return dt => { for (const f of fish) { f.a += f.sp * dt; f.o.position.set(f.c.x + Math.cos(f.a) * f.R, f.c.y + f.y + Math.sin(f.a * 3) * .7, f.c.z + Math.sin(f.a) * f.R); f.o.rotation.y = Math.atan2(-Math.sin(f.a) * f.sp, Math.cos(f.a) * f.sp); } };
 }
