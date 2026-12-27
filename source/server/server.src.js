@@ -25,8 +25,16 @@ const hat = h => Number.isInteger(h) && h >= 0 && h < 32 ? h : 0; // which hat; 
 const HUES = 9, hue = c => Number.isInteger(c) && c >= 0 && c < HUES, paint = (R, w, c) => { const used = live(R).filter(p => p !== w).map(p => p.col); if (used.includes(c)) { if (hue(w.col) && !used.includes(w.col)) return; c = 0; while (used.includes(c)) c++; } w.col = c; }; // nobody in a lobby shares a colour
 let bag = []; const ARENAS = 5, deal = () => { if (!bag.length) { bag = Array.from({ length: ARENAS }, (_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); }; // arenas come from a shuffled deck
 // ---------- lobbies: no codes. You go into one that is waiting for your game, or for the other game, or you open a new one.
+const GRACE = +(process.env.GRACE_SECONDS || 90) * 1000, okKey = k => typeof k === 'string' && /^[0-9a-f]{16,64}$/.test(k);
+// somebody who lost the line in the middle of a game takes the same seat again. fresh: the page was reloaded, so it needs the whole game from the start
+function back(w, m) {
+  if (!okKey(m.key)) { send(w, { t: 'lost' }); return; } for (const R of rooms) { const i = R.p.findIndex(p => p && p.key === m.key); if (i < 0) continue; if (R.state !== 'load' && R.state !== 'play') break; const o = R.p[i]; if (o === w) return;
+    for (const k of ['key', 'ch', 'want', 'hat', 'col', 'map', 'vote', 'at', 's']) w[k] = o[k]; w.gap = o.away ? (Date.now() - o.away) / 1000 + 12 : 15; w.away = 0; w.ready = m.fresh ? false : o.ready; w.room = R; o.room = null; R.p[i] = w; try { o.terminate(); } catch { } all(R, { t: 'here', i }, w);
+    if (m.fresh) send(w, { ...R.start, you: i, tie: 0 }); else { R.n = 0; send(w, { t: 'back', done: R.done, ...(R.B ? { cd: Math.max(0, R.cd) } : {}) }); } return; }
+  send(w, { t: 'lost' });
+}
 function join(w, m) {
-  leave(w); w.ch = m.ch === 'p' || m.ch === 'g' ? m.ch : 'c'; w.want = hue(m.col) ? m.col : 0; w.hat = hat(m.hat); const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
+  leave(w); w.key = okKey(m.key) ? m.key : ''; w.at = 0; w.s = null; w.gap = 0; w.ch = m.ch === 'p' || m.ch === 'g' ? m.ch : 'c'; w.want = hue(m.col) ? m.col : 0; w.hat = hat(m.hat); const mode = m.mode === 'bowl' ? 'bowl' : 'race', open = [...rooms].filter(R => R.state === 'wait' && live(R).length < MAX); let R = open.find(R => R.mode === mode) || open[0]; if (!R) { R = { mode, state: 'wait', p: [], left: 0, made: Date.now() }; rooms.add(R); }
   let i = R.p.findIndex(p => !p); if (i < 0) i = R.p.length; R.p[i] = w; w.room = R; w.vote = false; w.map = -1; w.col = -1; paint(R, w, w.want); if (live(R).length === 2) R.left = WAIT; if (live(R).length === MAX) R.left = Math.min(R.left, 3); tell(R);
 }
 // Everybody waiting can vote to start. More than half of the lobby is enough; the clock is only there in case nobody presses it.
@@ -37,25 +45,25 @@ function leave(w) {
   const R = w.room; if (!R) return; w.room = null; const i = R.p.indexOf(w); if (i >= 0) R.p[i] = null; if (!live(R).length) { rooms.delete(R); return; }
   if (R.state === 'wait') { if (live(R).length < 2) R.left = 0; tell(R); return; } all(R, { t: 'gone', i }); if (R.state === 'end') return; if (R.B) { const t = R.B.tops[i]; if (t && !t.out) R.B.lose(t, 'spent'); } if (R.state === 'load') ready(R); else if (R.mode === 'race') raceOver(R); if (live(R).length < 2 && R.state !== 'end' && R.mode === 'bowl') end(R, [live(R)[0] ? R.p.indexOf(live(R)[0]) : 0]);
 }
-function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); const { pick, tied } = ballot(R.p.map(p => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R.mode === 'bowl'; R.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick; R.arena = !bowl ? 0 : pick < 0 ? deal() : pick; R.p.forEach((p, i) => { p.ready = false; send(p, { t: 'start', mode: R.mode, you: i, p: R.p.map(q => q.ch), c: R.p.map(q => q.col), h: R.p.map(q => q.hat), seed: R.seed, course: R.course, arena: R.arena, tie: tied.length > 1 ? tied : 0 }); }); }
+function start(R) { R.p = live(R); R.state = 'load'; R.wait = 25; R.done = []; R.seed = crypto.randomInt(1, 1e6); const { pick, tied } = ballot(R.p.map(p => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R.mode === 'bowl'; R.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick; R.arena = !bowl ? 0 : pick < 0 ? deal() : pick; R.start = { t: 'start', mode: R.mode, p: R.p.map(q => q.ch), c: R.p.map(q => q.col), h: R.p.map(q => q.hat), seed: R.seed, course: R.course, arena: R.arena }; R.p.forEach((p, i) => { p.ready = false; send(p, { ...R.start, you: i, tie: tied.length > 1 ? tied : 0 }); }); }
 const OPEN = [0, 17.355, 18.266, 21.078, 23.889]; // the marble run has an opening of its own, as long as there are players to walk on (.6 - plan(n).t0 in marble.js)
 function ready(R) { if (R.state !== 'load' || !live(R).every(p => p.ready) && R.wait > 0) return; R.state = 'play'; R.t = 0; R.cd = R.mode === 'race' && R.course === 7 ? OPEN[Math.max(1, live(R).length)] : 3.6; R.off = R.cd - .6; if (R.mode === 'bowl') { R.B = new Bowl(R.p.map(p => p ? p.ch : 'c'), R.seed, false, R.arena); R.in = R.p.map(() => ({ x: 0, y: 0, tap: false })); R.acc = 0; R.n = 0; R.p.forEach((p, i) => { if (!p) R.B.lose(R.B.tops[i], 'spent'); }); } all(R, { t: 'go', cd: R.cd }); }
 function end(R, order, times) { if (R.state === 'end') return; R.state = 'end'; all(R, { t: 'end', order, times: times || null, wins: R.B ? R.B.wins : null }); for (const p of live(R)) p.room = null; rooms.delete(R); }
 function raceOver(R) { const a = live(R).map(p => R.p.indexOf(p)); if (!a.length) return; if (a.every(i => R.done.some(d => d.i === i)) || (R.done.length && R.t > R.done[0].t + (R.course < ROADS ? 40 : 20)) || (a.length < 2 && !R.done.length)) { const rest = a.filter(i => !R.done.some(d => d.i === i)).sort((x, y) => (R.p[y].at || 0) - (R.p[x].at || 0)); end(R, [...R.done.map(d => d.i), ...rest], R.p.map((_, i) => (R.done.find(d => d.i === i) || {}).t || 0)); } }
 
 wss.on('connection', w => {
-  w.alive = true; w.tok = 80; w.on('pong', () => { w.alive = true; }); w.on('error', () => { }); w.on('close', () => leave(w));
+  w.alive = true; w.tok = 80; w.on('pong', () => { w.alive = true; }); w.on('error', () => { }); w.on('close', () => { const R = w.room; if (R && (R.state === 'load' || R.state === 'play') && w.key) { w.away = Date.now(); all(R, { t: 'away', i: R.p.indexOf(w) }, w); } else leave(w); });
   w.on('message', (data, bin) => {
     if (bin || (w.tok -= 1) < 0) return; let m; try { m = JSON.parse(data); } catch { return; } if (!m || typeof m !== 'object') return; const R = w.room, i = R ? R.p.indexOf(w) : -1;
-    if (m.t === 'join') join(w, m); else if (m.t === 'leave') leave(w); else if (m.t === 'ping') send(w, { t: 'pong', k: num(m.k) ? m.k : 0 }); else if (!R || i < 0) return;
+    if (m.t === 'join') join(w, m); else if (m.t === 'back') { if (!R) back(w, m); } else if (m.t === 'leave') leave(w); else if (m.t === 'ping') send(w, { t: 'pong', k: num(m.k) ? m.k : 0 }); else if (!R || i < 0) return;
     else if (m.t === 'vote' && R.state === 'wait') { if (!R.go) { w.vote = !!m.on; tell(R); } }
     else if (m.t === 'map' && R.state === 'wait') { const n = R.mode === 'bowl' ? ARENAS : COURSES; if (Number.isInteger(m.k) && m.k >= -1 && m.k < n) { w.map = m.k; tell(R); } }
     else if (m.t === 'col' && R.state === 'wait') { if (hue(m.col)) { paint(R, w, m.col); tell(R); } }
     else if (m.t === 'hat' && R.state === 'wait') { w.hat = hat(m.h); tell(R); }
-    else if (m.t === 'ready') { w.ready = true; ready(R); }
-    else if (m.t === 's' && R.mode === 'race' && R.state === 'play') { if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return; w.at = m.s[18]; all(R, { t: 's', i, s: m.s }, w); }
+    else if (m.t === 'ready') { w.ready = true; if (R.state === 'play') { R.n = 0; send(w, { t: 'go', cd: R.B ? Math.max(0, R.cd) : Math.max(.01, R.cd - R.t), at: R.t - R.off, s: w.s || (R.B ? null : Array(21).fill(0)), done: R.done }); } else ready(R); }
+    else if (m.t === 's' && R.mode === 'race' && R.state === 'play') { if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return; w.at = m.s[18]; w.s = m.s; all(R, { t: 's', i, s: m.s }, w); }
     else if (m.t === 'x' && R.mode === 'race' && R.state === 'play') { if (num(m.m)) all(R, { t: 'x', i, m: m.m | 0 }, w); else if (num(m.o)) all(R, { t: 'x', i, o: m.o | 0 }, w); }
-    else if (m.t === 'fin' && R.mode === 'race' && R.state === 'play') { if (R.done.some(d => d.i === i) || R.t < 15) return; R.done.push({ i, t: Math.round(Math.max(0, R.t - R.off) * 100) / 100 }); all(R, { t: 'fin', i, time: R.done.at(-1).t, place: R.done.length }); raceOver(R); }
+    else if (m.t === 'fin' && R.mode === 'race' && R.state === 'play') { if (R.done.some(d => d.i === i) || R.t < 15) return; const T = Math.max(0, R.t - R.off), said = num(m.at) && w.gap ? Math.max(T - w.gap, Math.min(T, m.at)) : T; /* he may have crossed the line while the line was down */ R.done.push({ i, t: Math.round(Math.max(0, said) * 100) / 100 }); R.done.sort((a, b) => a.t - b.t); all(R, { t: 'fin', i, time: R.done.find(d => d.i === i).t, place: R.done.findIndex(d => d.i === i) + 1 }); raceOver(R); }
     else if (m.t === 'i' && R.B) { const q = R.in[i]; if (num(m.x) && num(m.y)) { q.x = Math.max(-3, Math.min(3, q.x + m.x)); q.y = Math.max(-3, Math.min(3, q.y + m.y)); } if (m.tap) q.tap = true; }
   });
 });
@@ -63,6 +71,7 @@ wss.on('connection', w => {
 let last = performance.now(); setInterval(() => {
   const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; for (const w of wss.clients) w.tok = Math.min(80, w.tok + dt * 60);
   for (const R of rooms) {
+    for (const p of live(R)) if (p.away && Date.now() - p.away > GRACE) leave(p); if (!rooms.has(R)) continue;
     if (R.state === 'wait') { if (live(R).length > 1) { const a = Math.ceil(R.left); R.left -= dt; if (R.left <= 0) start(R); else if (Math.ceil(R.left) !== a) tell(R); } } else if (R.state === 'load') { R.wait -= dt; if (R.wait <= 0) ready(R); }
     else if (R.state === 'play') { R.t += dt; if (R.mode === 'race') { if (R.done.length || R.t > 900) R.t > 900 ? end(R, live(R).map(p => R.p.indexOf(p)), []) : raceOver(R); continue; }
       const B = R.B; if (R.cd > 0) R.cd -= dt; R.acc = Math.min(.1, R.acc + dt); while (R.acc >= 1 / 120) { R.acc -= 1 / 120; if (R.cd > .6) continue; B.step(1 / 120, R.in.map(q => { const o = B.over ? {} : { slash: q.x || q.y ? { x: q.x, y: q.y } : null, tap: q.tap }; q.x = q.y = 0; q.tap = false; return o; })); }
@@ -70,5 +79,5 @@ let last = performance.now(); setInterval(() => {
       if (R.n++ % 2 === 0) { all(R, { t: 'b', ...pack(B, R.n < 4 || R.n % 60 === 1), cd: Math.max(0, Math.round(R.cd * 100) / 100) }); B.ev.length = 0; } }
   }
 }, 1000 / 60);
-setInterval(() => { for (const w of wss.clients) { if (!w.alive) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 25000);
+setInterval(() => { for (const w of wss.clients) { if (!w.alive) { w.terminate(); continue; } w.alive = false; w.ping(); } }, 6000);
 server.listen(PORT, '0.0.0.0', () => console.log('Chongqing Roll is up on port ' + PORT));

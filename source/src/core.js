@@ -294,7 +294,7 @@ export class Track {
         if (A.length !== B.length) continue;
         const pa = A.map(q => W(a, q)), pb = B.map(q => W(b, q));
         for (let k = 0; k < pa.length - 1; k++) { this.tri(pa[k], pb[k], pb[k + 1], surf, li, i); this.tri(pa[k], pb[k + 1], pa[k + 1], surf, li, i); }
-        if (b.rail && b.prof !== 'pipe') for (const sd of [1, -1]) { const h = 1.15, x = b.w / 2 * sd, x0 = a.w / 2 * sd; const p1 = W(a, [x0, 0]), p2 = W(b, [x, 0]), p3 = W(b, [x, h]), p4 = W(a, [x0, h]); this.tri(p1, p2, p3, -1, li, i); this.tri(p1, p3, p4, -1, li, i); }
+        if (b.rail && b.prof !== 'pipe') for (const sd of [1, -1]) { if (b.rail === -sd) continue; /* 1 or -1: a railing on that side only */ const h = b.high || 1.15, x = b.w / 2 * sd, x0 = a.w / 2 * sd; const p1 = W(a, [x0, 0]), p2 = W(b, [x, 0]), p3 = W(b, [x, h]), p4 = W(a, [x0, h]); this.tri(p1, p2, p3, -1, li, i); this.tri(p1, p3, p4, -1, li, i); }
       }
       this.built[li] = L.length;
     });

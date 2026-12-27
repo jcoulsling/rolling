@@ -17,6 +17,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Two players on one screen vote the same way. Races can be run on all eight levels or on three shorter race roads. In a race no part of a level needs one certain colour, and on one screen each player gets a lift of their own. If the only open lobby is for the other game, you join that one, so nobody waits alone.
 
+If you lose the connection in the middle of a game, the game keeps trying until you are back in your own seat, also after reloading the page. The server holds the seat for 90 seconds.
+
 ## Controls
 
 | | Move | Jump or inflate |
@@ -36,6 +38,8 @@ The eighth stage is Marble Run: three laps of a real marble run, measured piece 
 
 Every stage has other ways round. Pink arrow roads peel off the street and run along a wall, or right over the top so you ride upside down above the main road. Jump into a wall with pink arrows and it kicks you to the next one, up to a sky road. The orange grip power lets you run on tiled walls and hop along them; tap again in the air to let go. Some tongue swings go off at an angle, and some whip you round a tower and out in a new direction. Missing a side road drops you back on the main one.
 
+Hats are earned: finish a level, find all its lanterns, or collect silver and gold medal times. Your best run on each level rolls beside you as a ghost. A run you leave half way is kept from the last checkpoint. Music, sounds, steering help, the ghost, screen shake and vibration are in Settings.
+
 ## What is here
 
 - `index.html`: the whole game in one file
@@ -45,4 +49,4 @@ Every stage has other ways round. Pink arrow roads peel off the street and run a
 
 ## Credits
 
-Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagons, pickup, steamer, trees and mining gear in Dawson City, and the animals (the moose is remodelled from the reindeer, the pigeons from the crow, the salmon from the koi): models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License.
+Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagons, pickup, steamer, trees and mining gear in Dawson City, and the animals (the moose is remodelled from the reindeer, the pigeons from the crow, the salmon from the koi): models by Polyfork (polyfork.dev), CC BY 4.0, retextured. Surfaces and skies: Poly Haven, CC0. Built with three.js. Type: Sofia Sans by Lettersoup and ZCOOL QingKe HuangYou, SIL Open Font License. Sound effects: recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors, all CC0, from the npm package game-sound-effects.

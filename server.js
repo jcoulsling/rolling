@@ -550,8 +550,46 @@ var deal = () => {
   }
   return bag.pop();
 };
+var GRACE = +(process.env.GRACE_SECONDS || 90) * 1e3;
+var okKey = (k) => typeof k === "string" && /^[0-9a-f]{16,64}$/.test(k);
+function back(w, m) {
+  if (!okKey(m.key)) {
+    send(w, { t: "lost" });
+    return;
+  }
+  for (const R2 of rooms) {
+    const i = R2.p.findIndex((p) => p && p.key === m.key);
+    if (i < 0) continue;
+    if (R2.state !== "load" && R2.state !== "play") break;
+    const o = R2.p[i];
+    if (o === w) return;
+    for (const k of ["key", "ch", "want", "hat", "col", "map", "vote", "at", "s"]) w[k] = o[k];
+    w.gap = o.away ? (Date.now() - o.away) / 1e3 + 12 : 15;
+    w.away = 0;
+    w.ready = m.fresh ? false : o.ready;
+    w.room = R2;
+    o.room = null;
+    R2.p[i] = w;
+    try {
+      o.terminate();
+    } catch {
+    }
+    all(R2, { t: "here", i }, w);
+    if (m.fresh) send(w, { ...R2.start, you: i, tie: 0 });
+    else {
+      R2.n = 0;
+      send(w, { t: "back", done: R2.done, ...R2.B ? { cd: Math.max(0, R2.cd) } : {} });
+    }
+    return;
+  }
+  send(w, { t: "lost" });
+}
 function join(w, m) {
   leave(w);
+  w.key = okKey(m.key) ? m.key : "";
+  w.at = 0;
+  w.s = null;
+  w.gap = 0;
   w.ch = m.ch === "p" || m.ch === "g" ? m.ch : "c";
   w.want = hue(m.col) ? m.col : 0;
   w.hat = hat(m.hat);
@@ -623,9 +661,10 @@ function start(R2) {
   const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl";
   R2.course = bowl || pick < 0 ? crypto.randomInt(0, COURSES) : pick;
   R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
+  R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), seed: R2.seed, course: R2.course, arena: R2.arena };
   R2.p.forEach((p, i) => {
     p.ready = false;
-    send(p, { t: "start", mode: R2.mode, you: i, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), seed: R2.seed, course: R2.course, arena: R2.arena, tie: tied.length > 1 ? tied : 0 });
+    send(p, { ...R2.start, you: i, tie: tied.length > 1 ? tied : 0 });
   });
 }
 var OPEN = [0, 17.355, 18.266, 21.078, 23.889];
@@ -669,7 +708,13 @@ wss.on("connection", (w) => {
   });
   w.on("error", () => {
   });
-  w.on("close", () => leave(w));
+  w.on("close", () => {
+    const R2 = w.room;
+    if (R2 && (R2.state === "load" || R2.state === "play") && w.key) {
+      w.away = Date.now();
+      all(R2, { t: "away", i: R2.p.indexOf(w) }, w);
+    } else leave(w);
+  });
   w.on("message", (data, bin) => {
     if (bin || (w.tok -= 1) < 0) return;
     let m;
@@ -681,7 +726,9 @@ wss.on("connection", (w) => {
     if (!m || typeof m !== "object") return;
     const R2 = w.room, i = R2 ? R2.p.indexOf(w) : -1;
     if (m.t === "join") join(w, m);
-    else if (m.t === "leave") leave(w);
+    else if (m.t === "back") {
+      if (!R2) back(w, m);
+    } else if (m.t === "leave") leave(w);
     else if (m.t === "ping") send(w, { t: "pong", k: num(m.k) ? m.k : 0 });
     else if (!R2 || i < 0) return;
     else if (m.t === "vote" && R2.state === "wait") {
@@ -705,18 +752,24 @@ wss.on("connection", (w) => {
       tell(R2);
     } else if (m.t === "ready") {
       w.ready = true;
-      ready(R2);
+      if (R2.state === "play") {
+        R2.n = 0;
+        send(w, { t: "go", cd: R2.B ? Math.max(0, R2.cd) : Math.max(0.01, R2.cd - R2.t), at: R2.t - R2.off, s: w.s || (R2.B ? null : Array(21).fill(0)), done: R2.done });
+      } else ready(R2);
     } else if (m.t === "s" && R2.mode === "race" && R2.state === "play") {
       if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return;
       w.at = m.s[18];
+      w.s = m.s;
       all(R2, { t: "s", i, s: m.s }, w);
     } else if (m.t === "x" && R2.mode === "race" && R2.state === "play") {
       if (num(m.m)) all(R2, { t: "x", i, m: m.m | 0 }, w);
       else if (num(m.o)) all(R2, { t: "x", i, o: m.o | 0 }, w);
     } else if (m.t === "fin" && R2.mode === "race" && R2.state === "play") {
       if (R2.done.some((d) => d.i === i) || R2.t < 15) return;
-      R2.done.push({ i, t: Math.round(Math.max(0, R2.t - R2.off) * 100) / 100 });
-      all(R2, { t: "fin", i, time: R2.done.at(-1).t, place: R2.done.length });
+      const T = Math.max(0, R2.t - R2.off), said = num(m.at) && w.gap ? Math.max(T - w.gap, Math.min(T, m.at)) : T;
+      R2.done.push({ i, t: Math.round(Math.max(0, said) * 100) / 100 });
+      R2.done.sort((a, b) => a.t - b.t);
+      all(R2, { t: "fin", i, time: R2.done.find((d) => d.i === i).t, place: R2.done.findIndex((d) => d.i === i) + 1 });
       raceOver(R2);
     } else if (m.t === "i" && R2.B) {
       const q = R2.in[i];
@@ -734,6 +787,8 @@ setInterval(() => {
   last = now;
   for (const w of wss.clients) w.tok = Math.min(80, w.tok + dt * 60);
   for (const R2 of rooms) {
+    for (const p of live(R2)) if (p.away && Date.now() - p.away > GRACE) leave(p);
+    if (!rooms.has(R2)) continue;
     if (R2.state === "wait") {
       if (live(R2).length > 1) {
         const a = Math.ceil(R2.left);
@@ -794,5 +849,5 @@ setInterval(() => {
     w.alive = false;
     w.ping();
   }
-}, 25e3);
+}, 6e3);
 server.listen(PORT, "0.0.0.0", () => console.log("Chongqing Roll is up on port " + PORT));
