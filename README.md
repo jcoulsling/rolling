@@ -110,4 +110,5 @@ Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagon
 ## Stages and sounds
 
 - `src/shorts5.js` adds swings, wall runs, wall bounces and glides to the short stages (`PLUS` map). `src/shorts4.js` holds the later stages of Above the Fog and Dawson.
+- Sound effects: recordings only, no beeps or chimes. `sfxpack.py` packs the takes, `KIT` in `src/audio.js` says which layers make up each sound. Takes are shuffled, varied a little each time, and a sound that keeps repeating gets quieter. The roll and the grind are loops that follow the speed.
 - Background sound per place: `src/music/amb-*.mp3`, made by `ambpack.sh`.
