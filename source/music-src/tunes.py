@@ -168,33 +168,49 @@ def dance(name,bpm,seed,top=10500):
 GIRLA='d2B2 cBAG|A2G2 E3D|G2G2 GABc|d4 B2e2|d2B2 cBAG|A2G2 E3G|F2A2 D2EF|G2z2 G2e2|'
 GIRLB='B2d2 e2f2|gfed cBAG|B2d2 e2f2|g4 f2g2|e2d2 cBAG|A2G2 E3G|F2A2 D2EF|G2z2 G2G2|'
 def _g(b): return [[n.pitch.midi,float(n.offset),float(n.quarterLength)] for n in m.converter.parse('X:1\nT:x\nM:2/4\nL:1/16\nK:G\n'+b+'\n',format='abc').flatten().notes]
-def march(name,bpm,seed,top=10500):
-    A=_g(GIRLA);B=_g(GIRLB)
-    r=np.random.default_rng(seed);beat=60/bpm;CH3={'G':(43,[55,59,62,67]),'C':(48,[55,60,64,67]),'D':(50,[57,62,66,69]),'Em':(40,[55,59,64,67])};TONE={'G':{7,11,2},'C':{0,4,7},'D':{2,6,9,0},'Em':{4,7,11}}
-    form=[('erhu',A),('erhu',A),('erhu',B),('erhu',B),('gtr',A),('gtr',B),('erhu',A),('erhu',B)];x=4;N_=4+16*len(form)+2;N=int(round(N_*beat*SR));tail=int(4*SR);buf=lambda:np.zeros((N+tail,2));st={k:buf() for k in('erhu','gtr','chug','bass','comp')};har=['G']*4
-    for ins,mel in form:
-        n=16;cost=[{h:sum(max(0,min(q+d,j+2)-max(q,j))*(0 if p%12 in TONE[h] else 1) for p,q,d in mel)+{'G':0,'C':.12,'D':.1,'Em':.35}[h] for h in CH3} for j in range(0,16,2)]
-        V={h:(cost[0][h]+(0 if h=='G' else .5),[h]) for h in CH3}
-        for j in range(1,8):V={h:min((V[g][0]+cost[j][h]+(0 if g==h else .25),V[g][1]+[h]) for g in CH3) for h in CH3}
-        P_=min((V[h][0]+(0 if h=='G' else 1),V[h][1]) for h in CH3)[1];har+=[h for h in P_ for _ in (0,1)];L=[]
-        for p,q,d in mel:
-            on=abs(q*2%1)<.01;v=.62+.16*(q%1<.01)+.05*on-.05*(not on)+r.normal(0,.035);L.append((( x+q)*beat+r.normal(0,.0025),p,d*beat*(1. if on and d<.3 else .9),float(np.clip(v,.2,.98)))) # two notes to a bow
-        if ins=='erhu':bowed(st['erhu'],ERH,L,.008,.12,r,.13,.035)
-        else:plucked(st['gtr'],GTR,[(a_,p,d*1.1,v*.85) for a_,p,d,v in L],.06)
-        x+=n
-    har+=['G']*2
-    for b,h in enumerate(har):
-        lo,v=CH3[h];end=b>=N_-2
-        if b<N_-1:
-            q_=lo if b%2==0 else (lo+7 if lo+7<=52 else lo-5)
-            plucked(st['bass'],PIZ,[(b*beat+.003,q_,beat*(1.8 if end else .8),.62+.1*(b%2==0)+r.normal(0,.03))],.1,4)
-        if not end:plucked(st['chug'],GTR,[((b+.5)*beat+i*.007+r.normal(0,.002),q,beat*.26,.34+r.normal(0,.03)) for i,q in enumerate(v)],.045,2)
-        if b%2==0: plucked(st['comp'],PNO,[(b*beat+i*.012,q,2*beat*.98,.32-.02*i) for i,q in enumerate(v)],.25)
-    LV={'erhu':1.0,'gtr':1.0,'chug':.34,'bass':.8,'comp':.42};RV={'erhu':.2,'gtr':.16,'chug':.14,'bass':.04,'comp':.24};PN={'erhu':.54,'gtr':.44,'chug':.62,'bass':.5,'comp':.42};mix=buf();wet=buf()
+def march(name,bpm,seed,top=9000):
+    """no guitar, no drums: piano and erhu pass the tune between them, unhurried, over a soft left hand and upright bass"""
+    A=_g(GIRLA);B=_g(GIRLB);r=np.random.default_rng(seed);beat=60/bpm
+    CH={'G':(43,[55,59,62]),'C':(48,[55,60,64]),'D':(50,[57,62,66]),'Em':(40,[55,59,64])};TONE={'G':{7,11,2},'C':{0,4,7},'D':{2,6,9,0},'Em':{4,7,11}}
+    form=[('pno',A),('erhu',A),('pno',B),('erhu',B),('pno',A)];x0=4;Q=x0+16*len(form)+3
+    # the pulse breathes: it leans back at the end of each phrase
+    grid=np.arange(0,Q+.01,.125);step=beat*.125*(1+.09*np.clip((grid%8-6)/2,0,1)-.025*np.sin(np.pi*(grid%8)/8));clock=np.concatenate([[0],np.cumsum(step[:-1])]);at=lambda q:float(np.interp(q,grid,clock))
+    N=int(round(at(Q)*SR));tail=int(4*SR);st={k:np.zeros((N+tail,2)) for k in('pno','erhu','comp','bass')};har=['G']*x0
+    lilt=lambda q:q+(.05 if abs(q%.5-.25)<.01 else 0)
+    for n_,(ins,mel) in enumerate(form):
+        x=x0+16*n_
+        cost=[{h:sum(max(0,min(q+d,j+2)-max(q,j))*(0 if p%12 in TONE[h] else 1) for p,q,d in mel)+{'G':0,'C':.12,'D':.1,'Em':.35}[h] for h in CH} for j in range(0,16,2)]
+        V={h:(cost[0][h]+(0 if h=='G' else .5),[h]) for h in CH}
+        for j in range(1,8):V={h:min((V[g][0]+cost[j][h]+(0 if g==h else .25),V[g][1]+[h]) for g in CH) for h in CH}
+        har+=[h for h in min((V[h][0]+(0 if h=='G' else 1),V[h][1]) for h in CH)[1] for _ in (0,1)]
+        arch=lambda q:.13*np.sin(np.pi*(q%8)/8)
+        if ins=='pno':
+            L=[]
+            for p,q,d in mel:
+                v=.38+arch(q)+.11*(q%2<.01)+.05*(q%1<.01)-.08*(q%.5>.01)+.006*(p-71)+r.normal(0,.04)
+                L.append((at(x+lilt(q))+r.normal(0,.009)+.012,p,(at(x+q+d)-at(x+q))*1.7,float(np.clip(v,.16,.8))))
+            plucked(st['pno'],PNO,L,.3)
+        else: # the bow sings the bones of the tune: what falls on each half beat, held
+            S=[]
+            for j in range(32):
+                q=j*.5;p=next((p for p,a,d in mel if a<=q+.01<a+d-.01),None)
+                if p is None: continue
+                if S and S[-1][0]==p and abs(S[-1][1]+S[-1][2]-q)<.01 and q%2>.01: S[-1][2]+=.5
+                else: S.append([p,q,.5])
+            L=[(at(x+q)+r.normal(0,.014)+.03,p,at(x+q+d)-at(x+q),float(np.clip(.5+arch(q)*1.6+.08*(d>=1)+r.normal(0,.03),.25,.9))) for p,q,d in S]
+            bowed(st['erhu'],ERH,L,.07,.28,r)
+    har+=['G']*(Q-len(har))
+    for b in range(0,Q-1,2):
+        h=har[b];lo,v=CH[h];end=b>=Q-3
+        plucked(st['bass'],PIZ,[(at(b)+r.normal(0,.006),lo,at(b+1.7)-at(b),.55+r.normal(0,.04))],.2,4)
+        roll=[(0,v[0],.30),(.5,v[1],.24),(1,v[2],.28),(1.5,v[1],.22)] if not end else [(0,v[0],.3),(.08,v[1],.26),(.16,v[2],.26)]
+        if r.random()<.25 and not end: roll=roll[:3]
+        plucked(st['comp'],PNO,[(at(b+a_)+r.normal(0,.008),p,at(b+2)-at(b+a_),float(w+r.normal(0,.025))) for a_,p,w in roll],.35)
+    LV={'pno':1.0,'erhu':.78,'comp':.46,'bass':.62};RV={'pno':.3,'erhu':.36,'comp':.3,'bass':.05};PN={'pno':.46,'erhu':.56,'comp':.4,'bass':.5};mix=np.zeros((N+tail,2));wet=np.zeros((N+tail,2))
     for k,y in st.items():
-        y=filt(filt(y,{'bass':1800,'erhu':6500}.get(k,5200),'low'),{'bass':45,'erhu':260}.get(k,120),'high');e=np.sqrt((y[:len(y)//4410*4410].reshape(-1,4410,2)**2).mean((1,2)));e=np.sort(e[e>e.max()*.05]);g_=LV[k]*.09/np.sqrt((e[-len(e)//3:]**2).mean());pn=PN[k];y=y*g_*np.array([np.sqrt(2*(1-pn)),np.sqrt(2*pn)]);mix+=y;wet+=y*RV[k]
-    y=mix+verb(wet);o=y[:N].copy();o[:tail]+=y[N:N+tail];o=np.concatenate([o[-SR:],o]);o=filt(filt(o,top,'low'),38,'high')[SR:];o/=np.sqrt((o**2).mean())/.14;o=np.tanh(o*1.1)*.9
-    e=int(.25*SR);z=np.concatenate([o[-e:],o,o[:e]]);subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-b:a','72k','-ar','32000',name+'.mp3'],input=np.clip(z,-1,1).astype('<f4').tobytes(),check=True);print(name,'len',round(N/SR,4),' '.join(har[4:36:2]),'B',' '.join(har[36:68:2]))
+        y=filt(filt(y,{'bass':1500,'erhu':4800}.get(k,5200),'low'),{'bass':45,'erhu':260}.get(k,100),'high');e=np.sqrt((y[:len(y)//4410*4410].reshape(-1,4410,2)**2).mean((1,2)));e=np.sort(e[e>e.max()*.05]);y=y*(LV[k]*.09/np.sqrt((e[-len(e)//3:]**2).mean()))*np.array([np.sqrt(2*(1-PN[k])),np.sqrt(2*PN[k])]);mix+=y;wet+=y*RV[k]
+    y=mix+verb(wet);o=y[:N].copy();o[:tail]+=y[N:N+tail];o=np.concatenate([o[-SR:],o]);o=filt(filt(o,top,'low'),38,'high')[SR:];o/=np.sqrt((o**2).mean())/.13;o=np.tanh(o*1.05)*.92
+    e=int(.25*SR);z=np.concatenate([o[-e:],o,o[:e]]);subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-b:a','80k','-ar','32000',name+'.mp3'],input=np.clip(z,-1,1).astype('<f4').tobytes(),check=True);print(name,'len',round(N/SR,4),'peak',round(float(abs(o).max()),2),' '.join(har[4:36:2]))
 T={ # the place, and the song
 'tea':lambda:make('tea',66,essen('C0328',range(0,5)),3,[g,e],'fall',1,62),          # Jasmine Flower, Yangzhou
 'road':lambda:make('road',72,essen('C0234'),0,[g,e,a,g],'nod',2,62,quiet=(17,)),     # The Carrying Pole, Xiushan, Chongqing
@@ -207,7 +223,7 @@ T={ # the place, and the song
 'dawson':lambda:make('dawson',70,typed(CLEM),0,[g,a,p],'two',9,65),                   # Clementine, 1884
 'bowl':lambda:make('bowl',78,essen('C1505'),0,[e,g],'push',10,65,comp='gtr'),          # A wedding song from Wushan, Chongqing
 'jig':lambda:dance('jig',108,12),  # Red River Jig, Métis and First Nations
-'girl':lambda:march('girl',104,12),
+'girl':lambda:march('girl',80,12),
 'win':lambda:make('win',76,essen('C0260'),0,[g],'fall',11,62,intro=0,end=1)}            # The Sun Comes Out, eastern Sichuan
 if __name__=='__main__':
     # keep each erhu recording in tune

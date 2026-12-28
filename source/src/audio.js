@@ -4,7 +4,7 @@ import girl from './music/girl.mp3'; import dawson from './music/dawson.mp3'; im
 // the sound of each place (ambpack.sh), by theme
 import am1 from './music/amb-mist.mp3'; import am2 from './music/amb-gold.mp3'; import am3 from './music/amb-green.mp3'; import am4 from './music/amb-dusk.mp3'; import am5 from './music/amb-dawn.mp3'; import am6 from './music/amb-neon.mp3'; import am7 from './music/amb-gorge.mp3'; import am8 from './music/amb-klondike.mp3'; import am9 from './music/amb-deep.mp3'; import am10 from './music/amb-snow.mp3'; import am11 from './music/amb-toy.mp3';
 const AMB = { mist: am1, gold: am2, green: am3, dusk: am4, dawn: am5, neon: am6, gorge: am7, klondike: am8, deep: am9, snow: am10, toy: am11 };
-const TUNE = { tea: [tea, 94.5455], road: [road, 120], night: [night, 85.1613], train: [train, 97.2973], stairs: [stairs, 130.5882], fog: [fog, 107.5862], neon: [neon, 96], marble: [marble, 126.8571], dawson: [dawson, 126.8571], bowl: [bowl, 92.3077], win: [win, 18.9474], jig: [jig, 95], girl: [girl, 77.3077] }, buf = {}; let cur = null, curK = null;
+const TUNE = { tea: [tea, 94.5455], road: [road, 120], night: [night, 85.1613], train: [train, 97.2973], stairs: [stairs, 130.5882], fog: [fog, 107.5862], neon: [neon, 96], marble: [marble, 126.8571], dawson: [dawson, 126.8571], bowl: [bowl, 92.3077], win: [win, 18.9474], jig: [jig, 95], girl: [girl, 64.8515] }, buf = {}; let cur = null, curK = null;
 let ac, master, fx, lvM = 1, lvS = 1, mus, song = null;
 export function initAudio() {
   if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; }
