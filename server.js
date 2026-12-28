@@ -1,9 +1,9 @@
 // server/server.src.js
 import http from "node:http";
 import fs from "node:fs";
-import zlib from "node:zlib";
-import path from "node:path";
-import crypto2 from "node:crypto";
+import zlib2 from "node:zlib";
+import path2 from "node:path";
+import crypto3 from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 
@@ -505,7 +505,7 @@ addEventListener('contextmenu',e=>e.preventDefault());code.length===4?open():ask
 `;
 
 // server/api.js
-import crypto from "node:crypto";
+import crypto2 from "node:crypto";
 
 // server/store.js
 var TOKEN = process.env.GITHUB_TOKEN || "";
@@ -517,8 +517,8 @@ var ready = () => state.ok;
 var canReport = () => !!TOKEN;
 var state = { ok: false, sha: null, dirty: false, busy: false };
 var data = { day: {}, lv: {}, tracks: [] };
-var call = async (path2, o = {}) => {
-  const r = await fetch(`${API}/repos/${REPO}${path2}`, { ...o, headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github+json", "user-agent": "chongqing-roll", ...o.body ? { "content-type": "application/json" } : {} }, signal: AbortSignal.timeout(15e3) });
+var call = async (path3, o = {}) => {
+  const r = await fetch(`${API}/repos/${REPO}${path3}`, { ...o, headers: { authorization: "Bearer " + TOKEN, accept: "application/vnd.github+json", "user-agent": "chongqing-roll", ...o.body ? { "content-type": "application/json" } : {} }, signal: AbortSignal.timeout(15e3) });
   return r;
 };
 async function read() {
@@ -554,6 +554,18 @@ async function open() {
     await new Promise((r) => setTimeout(r, 4e3 * (k + 1)));
   }
 }
+async function getFile(p) {
+  const r = await call(`/contents/${p}?ref=${BRANCH}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  const j = await r.json();
+  return { sha: j.sha, buf: Buffer.from(j.content, "base64") };
+}
+async function putFile(p, buf, sha) {
+  const r = await call(`/contents/${p}`, { method: "PUT", body: JSON.stringify({ message: "Save", branch: BRANCH, content: buf.toString("base64"), ...sha ? { sha } : {} }) });
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  return (await r.json()).content.sha;
+}
 var touch = () => {
   state.dirty = true;
 };
@@ -585,6 +597,111 @@ async function issue(title, body2) {
   } catch {
     return false;
   }
+}
+
+// server/accounts.js
+import crypto from "node:crypto";
+import zlib from "node:zlib";
+import { promisify } from "node:util";
+var scrypt = promisify(crypto.scrypt);
+var SECRET = process.env.ACCOUNT_KEY || "";
+var KEY = SECRET.length >= 16 ? crypto.createHash("sha256").update("cr-enc" + SECRET).digest() : null;
+var ready2 = () => !!KEY && ready();
+var mac = (s) => crypto.createHmac("sha256", KEY).update(s).digest("hex");
+var RUDE = /fuck|shit|cunt|bitch|nigg|fag|rape|nazi|hitler|dick|porn|slut|whore|penis|vagina|cock|pussy/i;
+var nameOk = (u) => typeof u === "string" && /^[A-Za-z0-9_]{3,16}$/.test(u);
+var passOk = (p) => typeof p === "string" && p.length >= 8 && p.length <= 72;
+var path = (u) => `u/${mac("file:" + u.toLowerCase()).slice(0, 40)}.bin`;
+var seal = (o) => {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", KEY, iv), body2 = Buffer.concat([c.update(zlib.gzipSync(JSON.stringify(o))), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), body2]);
+};
+var unseal = (b) => {
+  const d = crypto.createDecipheriv("aes-256-gcm", KEY, b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  return JSON.parse(zlib.gunzipSync(Buffer.concat([d.update(b.subarray(28)), d.final()])));
+};
+var cache = /* @__PURE__ */ new Map();
+var queue = /* @__PURE__ */ new Map();
+function inTurn(u, f) {
+  const k = u.toLowerCase(), p = (queue.get(k) || Promise.resolve()).catch(() => {
+  }).then(f);
+  queue.set(k, p);
+  p.finally(() => {
+    if (queue.get(k) === p) queue.delete(k);
+  }).catch(() => {
+  });
+  return p;
+}
+async function read2(u) {
+  const k = u.toLowerCase();
+  if (cache.has(k)) return cache.get(k);
+  const f = await getFile(path(u));
+  if (!f) return null;
+  const e = { rec: unseal(f.buf), sha: f.sha };
+  keep(k, e);
+  return e;
+}
+function keep(k, e) {
+  cache.delete(k);
+  cache.set(k, e);
+  if (cache.size > 200) cache.delete(cache.keys().next().value);
+}
+async function write(rec, sha) {
+  const buf = seal(rec);
+  if (buf.length > 7e5) throw Object.assign(new Error("big"), { big: true });
+  try {
+    keep(rec.u.toLowerCase(), { rec, sha: await putFile(path(rec.u), buf, sha) });
+  } catch (e) {
+    cache.delete(rec.u.toLowerCase());
+    throw e;
+  }
+}
+var token = (rec) => Buffer.from(rec.u).toString("base64url") + "." + mac("token:" + rec.u.toLowerCase() + ":" + rec.salt);
+var hash = async (p, salt) => (await scrypt(p, salt, 32)).toString("hex");
+function join(u, p) {
+  if (!nameOk(u) || RUDE.test(u.replace(/_/g, ""))) return Promise.resolve({ c: 400, no: "name" });
+  if (!passOk(p)) return Promise.resolve({ c: 400, no: "pass" });
+  return inTurn(u, async () => {
+    if (await read2(u)) return { c: 409, no: "taken" };
+    const salt = crypto.randomBytes(16).toString("hex"), rec = { u, salt, hash: await hash(p, salt), rev: 0, keys: null };
+    await write(rec);
+    return { c: 200, name: u, token: token(rec), rev: 0 };
+  });
+}
+async function login(u, p) {
+  if (!nameOk(u) || !passOk(p)) return { c: 401, no: "wrong" };
+  const e = await read2(u), salt = e ? e.rec.salt : "none", h = await hash(p, salt);
+  if (!e || !crypto.timingSafeEqual(Buffer.from(h, "hex"), Buffer.from(e.rec.hash, "hex"))) return { c: 401, no: "wrong" };
+  return { c: 200, name: e.rec.u, token: token(e.rec), rev: e.rec.rev, keys: e.rec.keys };
+}
+async function auth(q) {
+  if (!ready2()) return null;
+  const t = String(q.headers.authorization || "").replace(/^Bearer /, ""), [n, sig] = t.split(".");
+  if (!n || !sig) return null;
+  const u = Buffer.from(n, "base64url").toString();
+  if (!nameOk(u)) return null;
+  const e = await read2(u);
+  if (!e) return null;
+  const want = token(e.rec).split(".")[1];
+  return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want)) ? { u: e.rec.u, id: "u" + mac("board:" + u.toLowerCase()).slice(0, 12) } : null;
+}
+var load = async (u) => {
+  const e = await read2(u);
+  return { rev: e.rec.rev, keys: e.rec.keys };
+};
+function save(u, rev, keys) {
+  return inTurn(u, async () => {
+    const e = await read2(u);
+    if (rev !== e.rec.rev) return { c: 409, rev: e.rec.rev };
+    try {
+      await write({ ...e.rec, rev: rev + 1, keys }, e.sha);
+    } catch (x) {
+      if (x.big) return { c: 413 };
+      throw x;
+    }
+    return { c: 200, rev: rev + 1 };
+  });
 }
 
 // src/names.js
@@ -693,7 +810,7 @@ var LEVELS = [
   40,
   40
 ];
-var who = (id) => crypto.createHash("sha1").update("cr" + id).digest("hex").slice(0, 12);
+var who = (id) => crypto2.createHash("sha1").update("cr" + id).digest("hex").slice(0, 12);
 var okId = (id) => typeof id === "string" && /^[0-9a-f]{24,40}$/.test(id);
 function put(board, e) {
   const o = board.findIndex((q) => q.w === e.w);
@@ -708,12 +825,12 @@ function put(board, e) {
   board.sort((a, b) => a.t - b.t);
   board.length = Math.min(board.length, TOP);
 }
-var view = (L, me) => ({ top: (L || []).slice(0, 20).map((q) => ({ n: q.n, t: q.t, ...q.w === me ? { me: 1 } : {} })), at: me ? (L || []).findIndex((q) => q.w === me) + 1 : 0 });
-var body = (q) => new Promise((ok, no) => {
+var view = (L, me) => ({ top: (L || []).slice(0, 20).map((q) => ({ n: q.n, t: q.t, ...q.u ? { u: q.u } : {}, ...q.w === me ? { me: 1 } : {} })), at: me ? (L || []).findIndex((q) => q.w === me) + 1 : 0 });
+var body = (q, max = 12e3) => new Promise((ok, no) => {
   let s = "";
   q.on("data", (c) => {
     s += c;
-    if (s.length > 12e3) {
+    if (s.length > max) {
       no(new Error("big"));
       q.destroy();
     }
@@ -734,7 +851,7 @@ async function api(q, r, url, ip) {
   }, u = new URL(url, "http://x"), P = u.pathname, me = okId(u.searchParams.get("id")) ? who(u.searchParams.get("id")) : "";
   try {
     if (P === "/api/what") {
-      send2(200, { boards: ready(), reports: canReport() });
+      send2(200, { boards: ready(), reports: canReport(), accounts: ready2() });
       return;
     }
     if (many(ip, "all", 400)) {
@@ -763,14 +880,69 @@ async function api(q, r, url, ip) {
       send2(503, { no: "off" });
       return;
     }
+    if (q.method === "POST" && (P === "/api/join" || P === "/api/login")) {
+      if (!ready2()) {
+        send2(503, { no: "off" });
+        return;
+      }
+      const making = P === "/api/join";
+      if (many(ip, making ? "join" : "login", making ? 6 : 15)) {
+        send2(429, { no: "many" });
+        return;
+      }
+      const m = await body(q);
+      if (!making && many(String(m.u).toLowerCase(), "name", 12)) {
+        send2(429, { no: "many" });
+        return;
+      }
+      try {
+        const { c, ...o } = await (making ? join : login)(m.u, m.p);
+        send2(c, o);
+      } catch {
+        send2(502, { no: "store" });
+      }
+      return;
+    }
+    if (P === "/api/save") {
+      const who_ = await auth(q);
+      if (!who_) {
+        send2(401, { no: "out" });
+        return;
+      }
+      try {
+        if (q.method === "GET") {
+          send2(200, await load(who_.u));
+          return;
+        }
+        if (q.method !== "PUT") {
+          send2(405, {});
+          return;
+        }
+        if (many(who_.id, "save", 40)) {
+          send2(429, {});
+          return;
+        }
+        const m = await body(q, 3e6);
+        if (!int(m.rev, 0, 1e9) || !m.keys || typeof m.keys !== "object" || !Object.entries(m.keys).every(([k, v]) => /^chongqing-roll[\w-]{0,60}$/.test(k) && typeof v === "string")) {
+          send2(400, {});
+          return;
+        }
+        const { c, ...o } = await save(who_.u, m.rev, m.keys);
+        send2(c, o);
+      } catch {
+        send2(502, { no: "store" });
+      }
+      return;
+    }
     if (q.method === "GET" && P === "/api/board") {
       const k = u.searchParams.get("k") || "", c = u.searchParams.get("c");
       if (!["c", "p", "g", "f", "h", "w"].includes(c)) {
         send2(400, {});
         return;
       }
-      if (near(k)) send2(200, view((data.day[k] || {})[c], me));
-      else if (int(+k, 0, LEVELS.length - 1)) send2(200, view((data.lv[k] || {})[c], me));
+      const mine = (await auth(q).catch(() => null))?.id || me;
+      if (near(k)) send2(200, view((data.day[k] || {})[c], mine));
+      else if (int(+k, 0, LEVELS.length - 1)) send2(200, view((data.lv[k] || {})[c], mine));
       else send2(400, {});
       return;
     }
@@ -784,7 +956,7 @@ async function api(q, r, url, ip) {
         send2(400, {});
         return;
       }
-      const e = { w: who(m.id), n: m.n, t: Math.round(m.t * 100) / 100 };
+      const acc = await auth(q).catch(() => null), e = { w: acc ? acc.id : who(m.id), n: m.n, t: Math.round(m.t * 100) / 100, ...acc ? { u: acc.u } : {} };
       let L;
       if (typeof m.k === "string" && near(m.k)) {
         if (m.t < 12) {
@@ -802,6 +974,13 @@ async function api(q, r, url, ip) {
       } else {
         send2(400, {});
         return;
+      }
+      if (acc) {
+        const g = L.findIndex((x) => x.w === who(m.id));
+        if (g >= 0) {
+          if (L[g].t < e.t) e.t = L[g].t;
+          L.splice(g, 1);
+        }
       }
       put(L, e);
       touch();
@@ -833,7 +1012,7 @@ async function api(q, r, url, ip) {
         send2(400, { no: "full" });
         return;
       }
-      T.push({ i: crypto.randomBytes(5).toString("hex"), n: m.n, d: m.d, w, at: Date.now() });
+      T.push({ i: crypto2.randomBytes(5).toString("hex"), n: m.n, d: m.d, w, at: Date.now() });
       if (T.length > 400) {
         let k = 0;
         T.forEach((t, i) => {
@@ -886,29 +1065,29 @@ var MAX = 4;
 var WAIT = +(process.env.LOBBY_SECONDS || 45);
 var COURSES = 19;
 var ROADS = 8;
-var dir = path.dirname(fileURLToPath(import.meta.url));
-var html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+var dir = path2.dirname(fileURLToPath(import.meta.url));
+var html = fs.readFileSync(path2.join(dir, "index.html"), "utf8");
 var KIND = { js: "text/javascript", json: "application/json", webp: "image/webp", jpg: "image/jpeg", png: "image/png", mp3: "audio/mpeg", webmanifest: "application/manifest+json" };
 var files = /* @__PURE__ */ new Map();
-var offer = (url, f, keep) => {
+var offer = (url, f, keep2) => {
   try {
     const zip = f.endsWith(".gz"), u = zip ? url.slice(0, -3) : url;
-    files.set(u, { f, zip, keep, type: KIND[u.split(".").pop()] || "application/octet-stream", size: fs.statSync(f).size });
+    files.set(u, { f, zip, keep: keep2, type: KIND[u.split(".").pop()] || "application/octet-stream", size: fs.statSync(f).size });
   } catch {
   }
 };
 try {
-  for (const f of fs.readdirSync(path.join(dir, "a"))) offer("/a/" + f, path.join(dir, "a", f), true);
+  for (const f of fs.readdirSync(path2.join(dir, "a"))) offer("/a/" + f, path2.join(dir, "a", f), true);
 } catch {
 }
-for (const f of ["sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-mask.png", "share.png"]) offer("/" + f, path.join(dir, f), false);
+for (const f of ["sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-mask.png", "share.png"]) offer("/" + f, path2.join(dir, f), false);
 var pages = /* @__PURE__ */ new Map();
 var pageFor = (q) => {
   const host = String(q.headers["x-forwarded-host"] || q.headers.host || ""), o = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? (q.headers["x-forwarded-proto"] === "https" ? "https" : "http") + "://" + host : "";
   let p = pages.get(o);
   if (!p) {
     const b = Buffer.from(html.replaceAll("__ORIGIN__", o));
-    p = { b, gz: zlib.gzipSync(b, { level: 6 }), tag: '"' + crypto2.createHash("sha1").update(b).digest("hex").slice(0, 16) + '"' };
+    p = { b, gz: zlib2.gzipSync(b, { level: 6 }), tag: '"' + crypto3.createHash("sha1").update(b).digest("hex").slice(0, 16) + '"' };
     if (pages.size > 8) pages.clear();
     pages.set(o, p);
   }
@@ -1002,7 +1181,7 @@ var deal = () => {
   if (!bag.length) {
     bag = Array.from({ length: ARENAS2 }, (_, i) => i);
     for (let i = bag.length - 1; i > 0; i--) {
-      const j = crypto2.randomInt(0, i + 1);
+      const j = crypto3.randomInt(0, i + 1);
       [bag[i], bag[j]] = [bag[j], bag[i]];
     }
   }
@@ -1042,7 +1221,7 @@ function back(w, m) {
   }
   send(w, { t: "lost" });
 }
-function join(w, m) {
+function join2(w, m) {
   leave(w);
   w.key = okKey(m.key) ? m.key : "";
   w.at = 0;
@@ -1107,7 +1286,7 @@ function leave(w) {
     const t = R2.B.tops[i];
     if (t && !t.out) R2.B.lose(t, "spent");
   }
-  if (R2.state === "load") ready2(R2);
+  if (R2.state === "load") ready3(R2);
   else if (R2.mode === "race" || R2.mode === "ko") raceOver(R2);
   if (live(R2).length < 2 && R2.state !== "end" && (R2.mode === "bowl" || counted(R2) || R2.mode === "team")) end(R2, [live(R2)[0] ? R2.p.indexOf(live(R2)[0]) : 0]);
 }
@@ -1116,7 +1295,7 @@ function start(R2) {
   R2.state = "load";
   R2.wait = 25;
   R2.done = [];
-  R2.seed = crypto2.randomInt(1, 1e6);
+  R2.seed = crypto3.randomInt(1, 1e6);
   R2.round = 0;
   R2.n0 = R2.p.length;
   R2.sc = R2.p.map(() => 0);
@@ -1124,11 +1303,11 @@ function start(R2) {
   R2.out = [];
   R2.gate = [/* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()];
   R2.clear = 0;
-  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto2.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl", team = R2.mode === "team";
-  R2.course = bowl || team || pick < 0 ? crypto2.randomInt(0, COURSES) : pick;
+  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto3.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl", team = R2.mode === "team";
+  R2.course = bowl || team || pick < 0 ? crypto3.randomInt(0, COURSES) : pick;
   if (R2.mode === "ko" && R2.course === 7) R2.course = 8;
   R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
-  R2.place = team ? pick < 0 ? crypto2.randomInt(0, 10) : pick : 0;
+  R2.place = team ? pick < 0 ? crypto3.randomInt(0, 10) : pick : 0;
   R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), f: R2.p.map((q) => q.fl), seed: R2.seed, course: R2.course, arena: R2.arena, place: R2.place, stage: 0, round: 0, pts: R2.sc, out: [] };
   R2.p.forEach((p, i) => {
     p.ready = false;
@@ -1152,7 +1331,7 @@ function next(R2) {
   });
 }
 var OPEN = [0, 17.355, 18.266, 21.078, 23.889];
-function ready2(R2) {
+function ready3(R2) {
   if (R2.state !== "load" || !live(R2).every((p) => p.ready) && R2.wait > 0) return;
   R2.state = "play";
   R2.t = 0;
@@ -1212,7 +1391,7 @@ var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 var letters = () => {
   for (let k = 0; k < 50; k++) {
     let c = "";
-    for (let i = 0; i < 4; i++) c += ABC[crypto2.randomInt(0, ABC.length)];
+    for (let i = 0; i < 4; i++) c += ABC[crypto3.randomInt(0, ABC.length)];
     if (!hosts.has(c)) return c;
   }
   return "";
@@ -1300,7 +1479,7 @@ wss.on("connection", (w) => {
       padJoin(w, m);
       return;
     }
-    if (m.t === "join") join(w, m);
+    if (m.t === "join") join2(w, m);
     else if (m.t === "back") {
       if (!R2) back(w, m);
     } else if (m.t === "leave") leave(w);
@@ -1331,7 +1510,7 @@ wss.on("connection", (w) => {
       if (R2.state === "play") {
         R2.n = 0;
         send(w, { t: "go", cd: R2.B ? Math.max(0, R2.cd) : Math.max(0.01, R2.cd - R2.t), at: R2.t - R2.off, s: w.s || (R2.B ? null : Array(21).fill(0)), done: R2.done });
-      } else ready2(R2);
+      } else ready3(R2);
     } else if (m.t === "s" && racy(R2) && R2.state === "play") {
       if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return;
       w.at = m.s[18];
@@ -1387,7 +1566,7 @@ setInterval(() => {
       }
     } else if (R2.state === "load") {
       R2.wait -= dt;
-      if (R2.wait <= 0) ready2(R2);
+      if (R2.wait <= 0) ready3(R2);
     } else if (R2.state === "play") {
       R2.t += dt;
       if (R2.t > 900 && racy(R2)) {

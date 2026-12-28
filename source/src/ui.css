@@ -576,3 +576,8 @@ body[data-calm] #dio b,body[data-calm] #dio u em{animation:none!important}
 #plh:empty{display:none}
 @media (orientation:landscape){#phow{left:auto!important;right:6rem!important;transform:none!important}}
 #online,#versus{padding-top:calc(3.6rem + var(--sat))!important}
+#acb form{display:flex;flex-direction:column;gap:.5rem}
+#acb label{font-weight:700}
+#acb input{font:inherit;color:#fff6e2;background:#2d221b;border:.15rem solid #7d6650;border-radius:.4rem;padding:.6rem .7rem;min-height:2.9rem;-webkit-user-select:text;user-select:text;width:100%;box-sizing:border-box;margin-bottom:.4rem}
+#acb input:focus{outline:0;border-color:#ff6a52}
+#acm:empty{display:none}
