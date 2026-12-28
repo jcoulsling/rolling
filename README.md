@@ -31,7 +31,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **The skateboard on the road.** The Mountain City (`DECKAT` in `game.js`) has a skateboard about halfway, once a day for each character. It lifts him to a half pipe for 45 seconds and pays 10 chillies and one more for every 600 points, 100 at most. Then he goes on from where he was.
 
-**Street skate** (under More). A two minute score run down a long plaza: ledges, rails and benches to grind, three kicker ramps, a taxi and stalls to jump, 12 chillies to pick up. It is `src/pipe.js` with a wider, longer shape (`start({street:true})`); what stands in it is in `LINES`, `KICKS`, `SOLID` and `CHILS`. Five goals each pay 20 chillies once for each character. Models are packed by `streetpack.py`.
+**Street skate** (under More). A long winding bowl downhill: ledges, rails and benches to grind, ramps with taxis and stalls to jump, speed strips, chillies up the walls, and three levels of five goals.
 
 **Chillies.** Prices are in `price` in `game.js`. The gecko gets one for every two he picks up. The daily drop is three balls a day: 25 or 13 chillies, or a token for a hat, float, dance or board. Three tokens alike turn into a new one of that kind (`give`). At 30 minutes a day everything takes about a week for one character and about six weeks for all six (an estimate from test runs).
 
