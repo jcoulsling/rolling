@@ -558,3 +558,9 @@ body[data-calm] #logo{animation:none}@media (prefers-reduced-motion:reduce){#log
 #gac h2,#ups.alb h3 b{font-family:var(--neon);font-weight:400}#gac h2{color:#fff3dc;text-shadow:var(--red)}
 
 body[data-calm] #dio b,body[data-calm] #dio u em{animation:none!important}
+
+/* smaller speedometer */
+#dial{width:92px;height:92px}
+.vdial,body[data-net="1"] .vdial{width:84px;height:84px}
+@media (orientation:portrait) and (max-width:600px){.vdial{width:68px;height:68px}body[data-net="1"] .vdial{width:88px;height:88px}}
+@media (min-width:1000px) and (min-height:600px){#dial{width:128px;height:128px}}
