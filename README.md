@@ -27,7 +27,7 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Ramps.** Plywood kickers on straight stretches (`kickers()` in `core.js`): roll over one fast and you fly, with chillies to catch. The boss ramps throw you too once the boss is beaten.
 
-**Street skate.** A long race road ridden on the board (`playStreet` in `game.js`): swipe to push, tap to ollie, fly off the ramps. It is timed, with a best for each road and character. The half pipe has its own button.
+**Street skate.** The skatepark's bowl as one winding run of 2.4 km downhill, with the half pipe's controls and tricks (`longpark.js` for the course, `pipe.js` for the skating). Change the bends in `SEG` and what stands on it in `ROWS`. He is moved as if the run were straight and `bend()` lays everything along the curve. A landed combo gives a burst of speed. The clock stops at the last gate; the goals are in `STREETGOALS`.
 
 **The skateboard on the road.** The Mountain City (`DECKAT` in `game.js`) has a skateboard about halfway, once a day for each character. It lifts him to a half pipe for 45 seconds and pays 10 chillies and one more for every 600 points, 100 at most. Then he goes on from where he was.
 
