@@ -49,6 +49,7 @@ def cents(f):
     x=wav(f);s=x[int(.3*SR):int(.3*SR)+16384].mean(1);s=s*np.hanning(len(s));c=np.fft.irfft(np.abs(np.fft.rfft(s,131072))**2);nn=re.search(r'erhu_([a-g]b?)(\d)_',f);k=NN[nn[1]]+12*int(nn[2]);P=SR/(440*2**((k-69)/12));a,b=int(P*.96),int(P*1.04)+2;i=a+np.argmax(c[a:b]);u=c[i-1:i+2];i=i+(u[0]-u[2])/(2*(u[0]-2*u[1]+u[2])+1e-9);return float(np.clip(12*np.log2(P/i),-.6,.6))
 def tuned(B): return {k:{l:F for l,F in v.items()} for k,v in B.items()}
 MID={'gtr':66,'erhu':73,'arco':57,'pno':74};PAN={'gtr':.44,'erhu':.54,'arco':.5,'pno':.55,'comp':.45,'bass':.5}
+DRUMS=False # no percussion; the kinds in the list below still set where the bass leans
 def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp='pno',top=10500,quiet=(),end=2):
     """plan: who plays the tune each time round, e.g. [('gtr',{}),('erhu',{})]. drum: a file, or None"""
     r=np.random.default_rng(seed);beat=60/bpm;mel=[[p+tr,a*scale,d*scale] for p,a,d in mel];key=first+tr;T=max(a+d for _,a,d in mel);bars=int(np.ceil(T/4-1e-6));parts=[]
@@ -100,7 +101,7 @@ def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp
         if not qb and b>=intro and lead(b)!='gtr' and comp=='gtr' : G2+=[(late(b*4+a)+i*.02,p,.5*beat,.35) for a in (1,3) for i,p in enumerate(v[1:])]
     if G2:plucked(st.setdefault('gtr2',buf()),GTR,G2,.08);PAN['gtr2']=.64
     plucked(st.setdefault('bass',buf()),PIZ,Bs,.12,5)
-    if drum:
+    if drum and DRUMS:
         dh={};beatloop(dh,B,beat,drum,set(range(intro//2))|set(quiet)|{B-1})
         for k,L in dh.items():
             Y=st.setdefault(k,buf())
