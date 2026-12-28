@@ -175,14 +175,14 @@ export class Track {
     } return this;
   }
   // real jumps on quiet straights: the skatepark's ramp, with chillies to catch in the air
-  kickers(want = 2) {
-    const L = this.lanes[0], M = this.movers, clear = i => { if (i < 40 || i + 40 >= L.length) return false; for (let k = -10; k <= 30; k++) { const s = L[i + k]; if (s.air || s.stick || s.surf || s.ride || s.loop || s.brk || s.prof !== 'flat' || s.U.y < .96 || Math.abs(s.T.y) > .2 || s.T.dot(L[i].T) < .95 || s.w < 8) return false; }
+  kickers(want = 2, loose) {
+    const L = this.lanes[0], M = this.movers, clear = i => { if (i < 40 || i + 34 >= L.length) return false; for (let k = loose ? -3 : -10; k <= (loose ? 22 : 30); k++) { const s = L[i + k]; if (s.air || s.stick || s.surf || s.ride || s.loop || s.brk || s.prof !== 'flat' || s.U.y < .96 || Math.abs(s.T.y) > (loose ? .3 : .2) || s.T.dot(L[i].T) < (loose ? .9 : .95) || s.w < 8) return false; }
       for (const q of this.cps) if (!q.lane && q.i > i - 6 && q.i < i + 30) return false;
-      for (const q of this.items) if (q.kind !== 'chil' && q.p.distanceToSquared(L[i + 16].p) < 13 * 13) return false;
-      for (const m of M) if (m.p0 && [0, 10, 20, 30].some(k => m.p0.distanceToSquared(L[i + k].p) < (7 + (m.r || 0)) ** 2)) return false;
+      for (const q of this.items) if (q.kind !== 'chil' && q.p.distanceToSquared(L[i + 16].p) < (loose ? 8 * 8 : 13 * 13)) return false;
+      for (const m of M) if (m.p0 && [0, 10, 20, 30].some(k => m.p0.distanceToSquared(L[i + k].p) < ((loose ? 4 : 7) + (m.r || 0)) ** 2)) return false;
       for (const h of this.hints) if (!h.lane && h.i < i + 36 && (h.i1 ?? h.i) > i - 10) return false;
       for (const q of [...(this.tight || []), ...(this.tolls || []), ...(this.cuts || [])]) if ((q.i ?? q.i0) < i + 36 && (q.i1 ?? q.i) > i - 10) return false; return true; };
-    for (let n = 1; n <= want; n++) { const near = Math.round(L.length * n / (want + 1)); let best = 0; for (let i = 40; i < L.length - 40; i += 2) if (Math.abs(i - near) < Math.abs(best - near) && !(this.ramps || []).some(r => Math.abs(r.i - i) < 120) && clear(i)) best = i; if (!best) continue;
+    for (let n = 1; n <= want; n++) { const near = Math.round(L.length * n / (want + 1)); let best = 0; for (let i = 40; i < L.length - 34; i += 2) if (Math.abs(i - near) < Math.abs(best - near) && !(this.ramps || []).some(r => Math.abs(r.i - i) < (loose ? 70 : 120)) && clear(i)) best = i; if (!best) continue;
       const lat = (n % 2 ? 1 : -1) * Math.min(2.2, L[best].w / 2 - 3.2); (this.ramps ||= []).push({ i: best, lat });
       for (let k = 0; k < 5; k++) { const q = L[best + 5 + k * 3], up = [1.9, 2.3, 2.4, 2.2, 1.8][k]; this.items.push({ kind: 'chil', p: q.p.clone().addScaledVector(q.R, lat).addScaledVector(q.U, up), i: best + 5 + k * 3, chunk: q.chunk, got: false }); } } return this;
   }
@@ -364,7 +364,7 @@ export const G = 30, RAD = 1, CURL = 26, GECKO = 62;
 const _t1 = new V3(), _t2 = new V3(); export function turnTo(f, to, up, k) { f.addScaledVector(up, -f.dot(up)); _t1.copy(to).addScaledVector(up, -to.dot(up)); if (_t1.lengthSq() < 1e-4) return f.lengthSq() > 1e-6 ? f.normalize() : f; _t1.normalize(); if (f.lengthSq() < 1e-4) return f.copy(_t1); f.normalize(); const an = Math.atan2(_t2.crossVectors(f, _t1).dot(up), f.dot(_t1)); return f.applyAxisAngle(up, an * Math.min(1, k)); }
 export class Sim {
   constructor(track, o = {}) {
-    this.frog = !!o.frog; this.arms = !!o.arms;
+    this.frog = !!o.frog; this.skate = !!o.skate; this.arms = !!o.arms;
     this.tr = track; this.p = new V3(); this.v = new V3(); this.up = new V3(0, 1, 0); this.F = new V3(0, 0, 1); this.Rt = new V3(-1, 0, 0);
     this.puff = o.puff === undefined ? track.puff : o.puff; this.shared = !!o.shared; this.own = o.own || 0; this.big = true; this.rad = RAD; this.mom = 0; this.cn = new V3(0, 1, 0); this.ball = false; this.ballT = 0; this.color = GREEN; this.rainbow = 0; this.lv = o.lv || {}; this.runner = !!o.runner; this.baby = !!o.baby; this.go = 0; this.bm = {}; this.fly = null; this.target = 22; this.ev = []; this.t = 0; this.cpi = 0; this.idx = 0; this.lane = 0;
     this.spin = new Q(); this.maxProg = 0; this.reset(true);
@@ -587,7 +587,7 @@ export class Sim {
     if (false) { this.ls = cl((this.ls || 0) + f.x * 1.3, -1.2, 1.2); if (f.y > 0) this.push = Math.min(1.6, (this.push || 0) + f.y); }
     if (Math.abs(f.x) > Math.abs(f.y) * 1.2 && m > .04) { this.outT = this.t; this.outS = -Math.sign(f.x); } /* + left, like a bend */
     const turn = (1 - Math.exp(-m * (gnd ? .85 : .3))) * (stuck === 2 && this.sample().w > 10 ? .6 : stuck ? .2 : 1); if (sp > 1) { const keep = Math.max(al, sp * .82); _d.copy(d).multiplyScalar(keep).sub(_c).multiplyScalar(turn); this.v.add(_d); } // swing his momentum round to the cut
-    const rush = this.puff && this.rainbow > 0 ? 1.6 : 1, k = (this.puff ? 7.6 * (1 + .13 * this.L(11)) : 8.2) * rush * (this.puff ? (this.color === RED ? 1.3 : 1) : this.has(RED) ? 1.35 + .1 * this.L(RED) : this.color === METAL ? .92 : 1 + .09 * ([BLUE, VIOLET, ORANGE].includes(this.color) ? this.L(this.color) : 0)) * (gnd ? 1 : .42), pw = f.pw === undefined ? .56 : f.pw;
+    const rush = this.puff && this.rainbow > 0 ? 1.6 : 1, k = (this.puff ? 7.6 * (1 + .13 * this.L(11)) : 8.2) * rush * (this.puff ? (this.color === RED ? 1.3 : 1) : this.has(RED) ? 1.35 + .1 * this.L(RED) : this.color === METAL ? .92 : 1 + .09 * ([BLUE, VIOLET, ORANGE].includes(this.color) ? this.L(this.color) : 0)) * (this.skate ? 1.25 : 1) * (gnd ? 1 : .42), pw = f.pw === undefined ? .56 : f.pw;
     if (this.baby) { const cap = 23 + 18 * pw; this.v.addScaledVector(d, k * m * Math.max(cl((cap - this.v.dot(d)) / 14, 0, 1), .3 * cl((34 - this.v.dot(d)) / 14, 0, 1))); return; }
     // One swipe is a gentle push. Swipe after swipe, each soon after the last, builds him up a step at a time; stop, and the steps run out again. A long scrub with one finger is still one swipe
     if (this.t - (this.slT ?? -9) > .1 && f.y > Math.abs(f.x) * .7) this.row = Math.min(5, (this.row || 0) + 1); this.slT = this.t; const n = Math.max(this.row || 0, stuck ? 2.4 : 0), cap = ((this.puff ? 15.5 : 13.5) + 4.1 * n * (.78 + .4 * pw) + (this.puff ? 2 * this.L(11) + (this.color === RED ? 8 : 0) : this.has(RED) ? 9 + 2 * this.L(RED) : 0)) * rush;
