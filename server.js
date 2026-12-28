@@ -1336,7 +1336,7 @@ wss.on("connection", (w) => {
       if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return;
       w.at = m.s[18];
       w.s = m.s;
-      all(R2, { t: "s", i, s: m.s }, w);
+      all(R2, { t: "s", i, s: m.s, k: typeof m.k === "number" && m.k >= 0 && m.k < 1e9 ? m.k : void 0 }, w);
     } else if (m.t === "x" && racy(R2) && R2.state === "play") {
       if (m.h === 1 && R2.mode === "team") all(R2, { t: "x", i, h: 1 }, w);
       else if (num(m.m)) all(R2, { t: "x", i, m: m.m | 0 }, w);
