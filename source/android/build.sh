@@ -13,3 +13,10 @@ java -jar apktool.jar b app -o out/un.apk
 [ -f key.jks ] || keytool -genkeypair -keystore key.jks -alias roll -keyalg RSA -keysize 2048 -validity 10000 -storepass "$(cat key.txt)" -keypass "$(cat key.txt)" -dname "CN=Jane Coulson"
 java -jar signer.jar -a out/un.apk --ks key.jks --ksAlias roll --ksPass "$(cat key.txt)" --ksKeyPass "$(cat key.txt)" -o out/s
 mv out/s/*.apk out/Chongqing-Roll.apk; ls -l out/*.apk
+python3 - <<'P'
+# Android 11 and later refuse an app whose resources.arsc is compressed or not on a 4-byte boundary
+import zipfile,struct
+p='out/Chongqing-Roll.apk';i=zipfile.ZipFile(p).getinfo('resources.arsc');f=open(p,'rb');f.seek(i.header_offset+26);n,m=struct.unpack('<HH',f.read(4));o=(i.header_offset+30+n+m)%4
+assert i.compress_type==0 and o==0,('resources.arsc',i.compress_type,o)
+print('resources.arsc stored and aligned')
+P
