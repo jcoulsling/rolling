@@ -34,7 +34,6 @@ export class SplitPass extends RenderPass {
 }
 // Grand Prix: four racers, five cups. A number is one of the races, a word is a short stage. Points for each place, most points takes the cup
 const SPRINT = {}, sprint = id => SPRINT[id] ||= (() => { const s = SHORTS.find(q => q.id === id); return { id, name: s.n, zh: '', theme: s.theme, seed: 40 + s.k, stage: SETS[s.set].pic - 1, make: () => layRace(s.k) }; })();
-import { makeItems } from './items.js';
 export const CUPS = [{ id: 'roof', n: 'Rooftop Cup', pic: 0, r: [0, 8, 3] }, { id: 'lamp', n: 'Lantern Cup', pic: 1, r: [1, 9, 4] }, { id: 'line', n: 'Express Cup', pic: 2, r: [2, 10, 5] }, { id: 'sprint', n: 'Sprint Cup', pic: 4, r: ['a8', 'c5', 'd5', 'e8'] }, { id: 'big', n: 'Klondike Cup', pic: 6, r: [6, 10, 7] }], POINTS = [10, 7, 5, 3];
 const WHO = { c: 'Chameleon', p: 'Pufferfish', g: 'Gecko', f: 'Frog', h: 'Hamster', w: 'Goldfish' }, ALLCH = ['c', 'p', 'g', 'f', 'h', 'w'], whole = c => c !== 'c' && c !== 'g';
 export function makeVersus(X) {
@@ -42,7 +41,7 @@ export function makeVersus(X) {
   const Au = X.Au, S = { on: false, mode: 'race', course: 0, ch: ['c', 'c'], cpu: false, col: [0, 1], hat: [0, 0], fl: [0, 0], votes: { race: [-1, -1], bowl: [-1, -1] } }; try { Object.assign(S, JSON.parse(localStorage.getItem('chongqing-roll-vs') || '{}'), { on: false }); } catch { } S.cpu = true; if (!CUPS[S.cup]) S.cup = 0; /* the other one here is always the computer */
   const orange = i => { if (S.ch[i] === 'g' && S.col[1 - i] !== 8) S.col[i] = 8; }; /* the gecko is orange unless you pick something else */
   const keep = () => { try { localStorage.setItem('chongqing-roll-vs', JSON.stringify({ gpm: S.gpm, cup: S.cup, mode: S.mode, course: S.course, ch: S.ch, cpu: S.cpu, col: S.col, hat: S.hat, fl: S.fl, votes: S.votes })); } catch { } };
-  let IT = null, P = [], T = 0, time = 0, acc = 0, count = 0, said = 9, hitch = 0, endT = 0, over = false, paused = false, B = null, arena = null, loadT = 0;
+  let P = [], T = 0, time = 0, acc = 0, count = 0, said = 9, hitch = 0, endT = 0, over = false, paused = false, B = null, arena = null, loadT = 0;
   const a = new V(), b = new V(), c = new V(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), M = new THREE.Matrix4();
   const N = { on: false, me: 0, ch: [], ws: null, lob: null, sent: 0, bump: 0 }, chs = () => N.on ? N.ch : GP ? GP.ch : S.ch, me = () => P[N.on ? N.me : 0];
   const land = () => innerWidth >= innerHeight;
@@ -64,7 +63,7 @@ export function makeVersus(X) {
   function cut(p, x, y, m, pw) { const big = S.mode === 'bowl' || p.ch !== 'p' || (p.sim && p.sim.big); if (!big) { p.inp.flick = { x, y, s: 1 }; } else push(p.inp, x * m, y * m, pw === undefined ? .56 : pw); Au.sfx('flick', .8); }
   addEventListener('keydown', e => {
     if (!S.on) return; if (K[e.code] || e.code === 'Space' || e.code === 'Slash') e.preventDefault(); if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') { pause(!paused); return; } keys[e.code] = 1; if (paused || over) return; if (N.on) { const w = me(); if (!w) return; if (S.mode === 'race' && /^Key[WASD]$/.test(e.code)) mouse.grab(w.sim); if (e.code === 'Space' || e.code === 'Slash' || e.key === '?') { w.inp.tap = true; return; } const k = K[e.code]; if (!k) return; let x = 0, y = 0; for (const n in K) if (keys[n]) { x += K[n][1]; y += K[n][2]; } const m = Math.hypot(x, y); if (m) { const o = S.mode === 'race' ? mouse.aim(w.sim, x / m, y / m) : { x: x / m, y: y / m }; cut(w, o.x, o.y, S.mode === 'bowl' ? .8 : 1); } return; } const live = i => P[i] && !P[i].cpu;
-    if (IT && e.code === 'KeyE' && live(0)) IT.use(P[0]); if (IT && e.code === 'Period' && live(1)) IT.use(P[1]); if (e.code === 'Space' && live(0)) P[0].inp.tap = true; 
+    if (e.code === 'Space' && live(0)) P[0].inp.tap = true; 
     const k = K[e.code]; if (!k || !live(k[0])) return; let x = 0, y = 0; for (const n in K) if (keys[n] && K[n][0] === k[0]) { x += K[n][1]; y += K[n][2]; } const m = Math.hypot(x, y); if (m) cut(P[k[0]], x / m, y / m, S.mode === 'bowl' ? .8 : 1);
   }); addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   // from a controller: a small push, again and again while the stick is held
@@ -105,7 +104,7 @@ export function makeVersus(X) {
       AR = ARENAS[S.now || 0]; X.newScene(AR.theme); X.hideSolo(); P = ids.map(i => mk(i, cpu(i))); B = new Bowl(chs(), N.on ? N.seed : 1 + Math.floor(Math.random() * 1e6), N.on, S.now || 0); X.W().gy = AR.id === 'dust' ? -44 : -90; X.W().water.visible = false; arena = makeArena(X, AR); arena.reset(B); for (const p of P) { X.scene().add(p.blob, p.ring, p.disc); p.disc.visible = true; p.hero.setColor(PCOL[p.i]); p.wind.mesh.visible = false; } count = 3.6; camA.set(0, 34, 40);
     }
     const hud = $('#vs'); hud.dataset.n = P.length; hud.innerHTML = P.map((p, i) => `<div class="vw v${i}${(p.far || p.cpu) && S.mode === 'race' ? ' far' : ''}" style="--k:${PCOL[i]}"><div class="pl">${p.cpu ? 'CPU' : names[i]}</div>${S.mode === 'race' ? `<div class="pos">${TH[0]}</div><div class="vem"><s></s><b></b></div><div class="vdial">${gauge()}<div class="vndl"></div></div><div class="vsay"></div><div class="vlap"></div>` : `<div class="spin"><i></i></div><div class="pipz"><u></u><u></u></div><div class="vem"><s></s><b></b></div>`}</div>`).join('') + (S.mode === 'race' ? `<div class="vtop"><div class="vt">0:00</div><div class="vway"><i></i>${P.map((_, i) => `<u style="--k:${PCOL[i]}"></u>`).reverse().join('')}</div></div>` : '') + '<div class="vbig"></div><button class="ic vpz" aria-label="Pause">' + icon('pause') + '</button>';
-    P.forEach((p, i) => { p.el = hud.querySelector('.v' + i); p.ndl = 0; p.ndv = 0; }); IT = null; if (S.mode === 'race' && crs().items && !N.on) IT = makeItems(X, P[0].sim.tr, P); /* not online yet */ hud.querySelector('.vpz').addEventListener('click', () => pause(true));
+    P.forEach((p, i) => { p.el = hud.querySelector('.v' + i); p.ndl = 0; p.ndv = 0; }); hud.querySelector('.vpz').addEventListener('click', () => pause(true));
   }
   const say = (s, sub = '') => { const e = $('#vs .vbig'); if (!e) return; e.innerHTML = `<b>${s}</b>${sub ? `<span>${sub}</span>` : ''}`; e.className = 'vbig'; void e.offsetWidth; e.className = 'vbig show'; }, hush = () => { const e = $('#vs .vbig'); if (e) e.className = 'vbig'; }; let lastSay = '';
   const tell = (p, s, col) => { const e = p.el && p.el.querySelector('.vsay'); if (!e) return; e.textContent = s; e.style.setProperty('--tk', col || p.k || PCOL[p.i]); e.classList.add('on'); clearTimeout(p.sayT); p.sayT = setTimeout(() => e.classList.remove('on'), 1700); };
@@ -127,7 +126,7 @@ export function makeVersus(X) {
   }
   const easy = s => { const L = s.tr.lanes[s.lane], y = L[s.idx].p.y; for (let k = 3; k < 42; k += 5) { const q = L[s.idx + k]; if (!q || q.air || q.stick || q.p.y > y + 2.2) return false; } return true; }; // nothing coming that he needs his speed for
   function raceStep(dt) {
-    const tr = P[0].sim.tr, sims = P.map(p => p.sim), op = X.W().op; stepWorld(tr, dt, sims); if (IT) IT.step(dt, count <= .6); if (tr.mb) tr.mb.t += dt;
+    const tr = P[0].sim.tr, sims = P.map(p => p.sim), op = X.W().op; stepWorld(tr, dt, sims); if (tr.mb) tr.mb.t += dt;
     if (tr.toy && tr.mb.t < 0) { for (const p of P) { const s = p.sim, i = p.inp, go = i && (i.slash || i.flick || i.tap); if (go && !p.cpu && !p.far && op && tr.mb.t < -.25) { op.tap(s.slot); p.taps = (p.taps || 0) + 1; } s.step(dt, go && tr.mb.t >= -.25 && !p.far ? { x: 0, y: 0, ...i } : { x: 0, y: 0 }); if (i) { i.slash = i.flick = null; i.tap = false; } } count = .6 - tr.mb.t; return; }
     for (const p of P) { if (p.far) continue; const s = p.sim, none = { x: 0, y: 0 }; let inp = none; if (count <= .6 && !p.done) { if (p.cpu) { inp = p.ease ? { x: 0, y: 0 } : (s.puff ? puffBot : chamBot)(s, p.mem); if (inp.slash) { const g = GP ? SK[p.i] : .82; inp.slash.x *= g; inp.slash.y *= g; } } else { inp = { x: 0, y: 0, ...p.inp }; } p.inp.slash = p.inp.flick = null; p.inp.tap = false; }
       if (p.done && !s.dead) { s.v.x *= 1 - dt * 4; s.v.z *= 1 - dt * 4; } if (!s.dead) p.wasDead = 0; else if (!p.wasDead) { p.wasDead = 1; p.deadT = .7; } if (s.dead && (p.deadT -= dt) <= 0) { s.cpCol = s.color; s.reset(); s.safe = 1.3; if (p.cpu && s.miss > 3) s.leap(); p.mem = {}; p.snap = true; p.hero.setColor(s.color === GREEN ? PCOL[p.i] : COL[s.color]); }
@@ -198,7 +197,7 @@ export function makeVersus(X) {
   // ---------- each frame
   function frame(dt) {
     time += dt; const W = X.W(); if (S.mode === 'bowl') { bowlFrame(dt); } else {
-      countdown(dt, 'Go!'); if (IT) IT.frame(time); let d2 = dt; if (hitch > 0) { hitch -= dt; d2 = dt * .15; } acc = Math.min(acc + d2, .06); while (acc >= 1 / 120) { raceStep(1 / 120); acc -= 1 / 120; } for (const p of P) { const ev = p.sim.ev; p.sim.ev = []; racePost(p, ev); } for (const p of P) { if (p.far) ghost(p, dt); pose(p, dt); if (!p.far) chase(p, dt); if (W.op && p === me()) pre0(p, W); else if (star() === p) { p.party.res = over ? 1 : 0; p.party.cam(dt, p.cam, innerWidth / innerHeight); } } if (W.op) { W.op.pose(dt); const c = me().cam; c.aspect = innerWidth / innerHeight; X.opened(dt, c); } if (N.on) report(); raceHud(dt); X.worldFx(dt, P.map(p => p.sim), me().cam);
+      countdown(dt, 'Go!'); let d2 = dt; if (hitch > 0) { hitch -= dt; d2 = dt * .15; } acc = Math.min(acc + d2, .06); while (acc >= 1 / 120) { raceStep(1 / 120); acc -= 1 / 120; } for (const p of P) { const ev = p.sim.ev; p.sim.ev = []; racePost(p, ev); } for (const p of P) { if (p.far) ghost(p, dt); pose(p, dt); if (!p.far) chase(p, dt); if (W.op && p === me()) pre0(p, W); else if (star() === p) { p.party.res = over ? 1 : 0; p.party.cam(dt, p.cam, innerWidth / innerHeight); } } if (W.op) { W.op.pose(dt); const c = me().cam; c.aspect = innerWidth / innerHeight; X.opened(dt, c); } if (N.on) report(); raceHud(dt); X.worldFx(dt, P.map(p => p.sim), me().cam);
       if (GP && !over && endT && (P.every(p => p.done) || P[0].done && T > P[0].done + 7 || T > endT + 50)) { if (!S.w8) S.w8 = time; if (time - S.w8 > 2.5) cupRace(); } else if (!GP && !N.on && !over && endT && (P.every(p => p.done) || T > endT + (crs().stage === undefined ? 14 : 30))) { if (!S.w8) S.w8 = time; if (time - S.w8 > 4.2) finish(P[0].done && (!P[1].done || P[0].done <= P[1].done) ? 0 : 1); } else S.w8 = 0;
     }
     X.stepParts(dt); gTime.value = time; FOGU.uFA.value.set(W.gy, W.th.fd[0], W.th.fd[1], W.th.fd[2]); X.fin(time);
