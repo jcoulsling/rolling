@@ -123,7 +123,13 @@ body:has(#big.show) #need{opacity:0!important}
 @media (orientation:landscape) and (max-height:480px){#scrim{height:7rem}#clock{font-size:3.1rem}#map{width:88px;height:88px}#dial{width:128px;height:128px}#momw{left:calc(1.6rem + 128px + var(--sal))}#mom{height:1.6rem}
  #menu #logo{width:19rem;margin-bottom:.3rem}#how{font-size:.95rem;margin-bottom:.5rem}.fact{margin-top:.4rem}#stages .bar{height:44px}#info .ttl{font-size:2.75rem;white-space:nowrap}#info .sub{margin-top:.25rem}.rt{display:none}.marks{margin:.35rem 0 .3rem}.prof{margin:.3rem 0 0}#cards{height:3.6rem;margin-bottom:.4rem}.sign{min-height:4.1rem}#info .zh{top:1.2rem}#info .zh.long,#load .zh.long{font-size:4.7rem!important}#stages .zh{right:calc(1.4rem + var(--sar))}#rv{font-size:5rem;margin-top:.5rem}#rs{margin-top:.6rem}#rr{margin-top:.5rem}#pause .sign,#res .sign{margin-top:.6rem}.mi{min-height:46px}.menu2,.two{margin-top:.4rem}}
 @media (min-width:1000px) and (min-height:600px){#dial{left:1.8rem;bottom:1.6rem;width:176px;height:176px}#left{left:1.4rem;top:1rem}#now{left:2rem;top:5rem}#right{right:2rem;top:1.1rem}#clock{top:.9rem}#map{width:150px;height:150px}#momw{left:calc(2.6rem + 176px);bottom:2rem}.scr{padding:2.4rem 2.6rem 2.2rem 3.4rem}.bar{left:2.4rem;right:2.4rem;top:1.4rem}.opts{right:1.8rem;top:1.2rem}.scr:not(#credits){justify-content:center}#menu,#boot,#load{justify-content:flex-end!important}button:hover{filter:brightness(1.08)}.stop:hover,.mi:hover,.who:hover{color:var(--white);text-decoration:none}.mi:hover{border-color:var(--ln)}}
-@media (prefers-reduced-motion:reduce){#art i.on,#dio *,#rs .mark.got,#ride i{animation:none}#em.in s,#em.in b,#em.in::after,#need.on,#need.on::after{animation:none}#coach .st *{animation-duration:3s!important}#big,#toast{transition-duration:.01s}#ride i{transform:translateX(45%)}}
+/* the lizard picks up speed while you wait: walk, run, then tuck in and roll, faster and faster */
+#dio[data-r=c] b,#dio[data-r=g] b{animation:legs .55s steps(12) 3,legs .34s steps(12) 1.65s 3,legs .22s steps(12) 2.67s 4,gone 0s 3.55s forwards}
+#dio u em{position:absolute;left:50%;bottom:calc(var(--s)*var(--f) - var(--s)*.02);width:calc(var(--s)*.78);height:calc(var(--s)*.78);margin-left:calc(var(--s)*-.39);background:0 0/100% 100%;opacity:0}
+#dio[data-r=c] u em{background-image:url(ui/run-c-ball.webp);animation:come 0s 3.55s forwards,spin .8s linear 3.55s 2,spin .5s linear 5.15s 3,spin .32s linear 6.65s infinite}
+#dio[data-r=g] u em{background-image:url(ui/run-g-ball.webp);animation:come 0s 3.55s forwards,spin .8s linear 3.55s 2,spin .5s linear 5.15s 3,spin .32s linear 6.65s infinite}
+@keyframes gone{to{opacity:0}}@keyframes come{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#dio[data-r=c] u em,#dio[data-r=g] u em,#dio[data-r] b,#art i.on,#dio *,#rs .mark.got,#ride i{animation:none}#em.in s,#em.in b,#em.in::after,#need.on,#need.on::after{animation:none}#coach .st *{animation-duration:3s!important}#big,#toast{transition-duration:.01s}#ride i{transform:translateX(45%)}}
 
 /* ---------- two players */
 #vs{position:fixed;inset:0;pointer-events:none;display:none;z-index:4}body[data-mode=vs] #vs,body[data-mode=vsend] #vs{display:block}body[data-scr=vpause] #vs,body[data-scr=vres] #vs{display:none!important}
@@ -550,3 +556,5 @@ body[data-calm] #logo{animation:none}@media (prefers-reduced-motion:reduce){#log
 /* the machine and the album under the sign */
 #gahome,#gatok{background:var(--box);border-radius:.5rem;box-shadow:inset 0 0 0 .13rem #d9a03a}#gatok{font-family:var(--neon);font-weight:400;color:#fffbe6;text-shadow:var(--amb)}
 #gac h2,#ups.alb h3 b{font-family:var(--neon);font-weight:400}#gac h2{color:#fff3dc;text-shadow:var(--red)}
+
+body[data-calm] #dio b,body[data-calm] #dio u em{animation:none!important}
