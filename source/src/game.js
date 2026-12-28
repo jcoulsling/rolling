@@ -1,5 +1,5 @@
 import { nature } from './nature.js';
-import { makeBoss } from './boss.js';
+import { makeBoss, rampMesh } from './boss.js';
 import { HATS, hatOk, EARN } from './hats.js';
 import { OPENING, LEG, ENDING } from './story.js';
 import { FLOATS, floatOk, floatMesh, Float } from './floats.js';
@@ -161,7 +161,7 @@ function endBoss() { if (!W || !W.boss) return; W.boss.dispose(); W.boss = null;
 const BOSSAY = { hit: () => { Au.sfx('wham'); shake = .35; }, throw: () => Au.sfx('launch'), ram: () => Au.sfx('mega'), slow: () => Au.sfx('bad'), miss: () => Au.sfx('bad'), ouch: () => { Au.sfx('wham'); hitch = .05; burst(W.boss.body.position, '#ffd23a', 26, 9, .5, 3); }, down: () => { Au.sfx('wham'); Au.sfx('goal'); hitch = .3; shake = .5; burst(W.boss.body.position, ['#ffd23a', '#ff6a3a', '#fff'], 80, 13, .7, 4); } };
 let NUG = null; const goldM = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#ffca5a', metalness: .9, roughness: .26, emissive: '#c07a10', emissiveIntensity: .35 });
 function buildRoad(tr, seed) {
-  W.tr = tr; W.run = null; endBoss(); W.scene3 = null; W.haz = null; W.water.visible = true; if (tr.toy) { W.gy = 0; W.run = makeRun(tr); W.root.add(W.run.root); addItems(tr, W.root); W.water.visible = false; W.trains = []; return; } const blue = []; for (const L of tr.lanes) for (const s of L) if (s.surf === BLUE) blue.push(s.p); const by = blue.length ? Math.min(...blue.map(p => p.y)) : 1e9; if (by - 1.4 > tr.minY) blue.length = 0; W.gy = blue.length ? by - 1.4 : tr.minY - 16;
+  W.tr = tr; W.run = null; const jumps = (tr.ramps || []).filter(r => !r.boss); if (jumps.length) W.root.add(rampMesh(tr, jumps)); endBoss(); W.scene3 = null; W.haz = null; W.water.visible = true; if (tr.toy) { W.gy = 0; W.run = makeRun(tr); W.root.add(W.run.root); addItems(tr, W.root); W.water.visible = false; W.trains = []; return; } const blue = []; for (const L of tr.lanes) for (const s of L) if (s.surf === BLUE) blue.push(s.p); const by = blue.length ? Math.min(...blue.map(p => p.y)) : 1e9; if (by - 1.4 > tr.minY) blue.length = 0; W.gy = blue.length ? by - 1.4 : tr.minY - 16;
   for (const m of roadMeshes(tr, W.mats, W.th)) W.root.add(m); const city = new City(tr, W.th, W.mats, seed);
   if (W.th.yk) { dawson(city, W, W.gy + .1); for (const m of city.finish()) W.root.add(m); W.trains = []; W.ch.geometry = NUG ||= nugget(); W.ch.material = goldM; W.st.visible = false; addMovers(tr, W.root); addItems(tr, W.root); W.water.position.y = W.gy + .1; if (animalsHere()) yukonZoo(W.zoo = new Zoo(W.root, seed), tr, W.gy + .1); return; }
   if (W.th.nature) { W.scene3 = nature(city, W); for (const m of city.finish()) W.root.add(m); W.trains = []; addMovers(tr, W.root); addItems(tr, W.root); W.water.position.y = W.gy - .5; return; }

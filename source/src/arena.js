@@ -10,7 +10,7 @@ const BUILD = {
   wave: t => { t.camel([5, 7], 26, { w: 16 }).chil(8); t.drop(9, 32, { w: 16 }); },
 };
 // the straight with the ramps: boost, room to see him and get across, the ramps, room to land
-const straight = t => { t.go(46, { w: WIDE }); t.go(20, { w: WIDE, surf: BOOST }); t.go(12, { w: WIDE }); (t.rams ||= []).push(t.L.length - 1); t.go(60, { w: WIDE }); };
+const straight = t => { t.go(46, { w: WIDE }); t.go(20, { w: WIDE, surf: BOOST }); t.go(12, { w: WIDE }); (t.rams ||= []).push(t.L.length - 1); for (const lat of [-7, 0, 7]) (t.ramps ||= []).push({ i: t.L.length - 1, lat, boss: 1 }); t.go(60, { w: WIDE }); };
 export const arena = (bend, kinds, lit = 1) => t => {
   t.rail = true; t.go(20, { w: 16 }).chil(5);
   kinds.forEach((k, i) => { t.go(8, { w: 16 }).cp(); BUILD[k](t); straight(t); if (lit && i === 2) lan(t, 24, 3); t.turn(i % 2 ? -bend : bend, 70, { w: 16 }).chil(5, { wave: 3 }); });

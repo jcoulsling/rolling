@@ -70,7 +70,7 @@ export const SHORTS = SETS.flatMap((s, a) => s.L.map((q, b) => ({ id: s.k + (b +
 // lay the road; sg only while looking for a good pattern
 export function lay(k, ch = 'c', sg = SG[k], bare) {
   const s = SHORTS[k], S = SETS[s.set], t = new Track(k + 201, ch === 'p'); if (ch === 'g') t.race = true; t.sg = '+' + (sg || ''); t.P.set(0, 120, 0); t.w = 11.5; t.start(); t.go(6).cp(); t.go(14); if (ARENAS[s.id]) ARENAS[s.id](t); else { s.make(t); MORE[s.id]?.(t); plus(t, s.id); } t.finish(); if (bare) return t;
-  if (ch === 'g') t.items = t.items.filter(q => q.kind !== 'orb'); closer(t); if (ch !== 'p' && ch !== 'g') t.feed(); if (!ARENAS[s.id]) dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); /* nothing parked on a boss road */ for (const i of t.bounces || []) { if (!t.smoothed) { t.smooth(); t.smoothed = 1; } bounce(t, i); } t.build(); return t;
+  if (ch === 'g') t.items = t.items.filter(q => q.kind !== 'orb'); closer(t); if (ch !== 'p' && ch !== 'g') t.feed(); if (!ARENAS[s.id]) dress(t, { seed: k + 7, gap: S.gap, lvl: S.lvl }); /* nothing parked on a boss road */ for (const i of t.bounces || []) { if (!t.smoothed) { t.smooth(); t.smoothed = 1; } bounce(t, i); } if (!ARENAS[s.id]) t.kickers(2); t.build(); return t;
 }
 const GOLD = 1, SILVER = 1.25, BRONZE = 1.6; export const shortGoal = (k, m) => SHORTS[k].par * [0, BRONZE, SILVER, GOLD][m], shortMedal = (k, t) => t <= shortGoal(k, 3) ? 3 : t <= shortGoal(k, 2) ? 2 : t <= shortGoal(k, 1) ? 1 : 0;
 // the same road for a race: nothing on it that only one player can pass
