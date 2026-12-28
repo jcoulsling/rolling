@@ -1,4 +1,4 @@
-# The music of Chongqing Roll. Real melodies, real instruments, real drummers; the chords and the arrangements were made for this game.
+# The music of Chongqing Roll. Real melodies, real instruments; the chords and the arrangements were made for this game.
 # Chinese melodies: folk songs as written down in the Essen Folksong Collection (read with music21). Dawson: Clementine (1884).
 import sys,re,functools,numpy as np,subprocess,music21 as m
 from band import *
@@ -55,7 +55,7 @@ def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp
     for i,(ins,opt) in enumerate(plan):
         if i and gap:P+=[3,6] if gap==2 else [6];x+=gap*4
         P+=H;med=np.median([q[0] for q in mel]);oc=12*round((MID[ins]-med)/12)+opt.get('oct',0);starts.append((x,ins,oc));x+=bars*4
-    P+=[3,0][:end];x+=end*4;B=len(P);Lb=B*4;N=int(round(Lb*beat*SR));tail=int(4*SR);buf=lambda:np.zeros((N+tail,2));st={};late=lambda b:b*beat+(.03*beat if abs(b*2%2-1)<.02 else 0)+(.07*beat if abs(b*4%2-1)<.02 else 0)
+    P+=[3,0][:end];x+=end*4;B=len(P);Lb=B*4;N=int(round(Lb*beat*SR));tail=int(4*SR);buf=lambda:np.zeros((N+tail,2));st={};late=lambda b:b*beat+(.025*beat if abs(b*2%2-1)<.02 or abs(b*4%2-1)<.02 else 0)
     for (x0,ins,oc) in starts: # the tune
         L=[]
         for j,(p,a,d) in enumerate(mel):
@@ -81,28 +81,29 @@ def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp
                 v.append(last);last+=1
             k=sum(abs(a_-z) for a_,z in zip(v,prev))+max(0,v[-1]-73)*3
             if best is None or k<best[0]:best=(k,v)
-        prev=v=best[1];soft=.34 if lead(b) else .44;w=r.choice(4,p=[.4,.25,.2,.15]);roll=r.uniform(.012,.035)
+        prev=v=best[1];soft=.34 if lead(b) else .44;w=(seed%3==0 and b%2)*1;roll=.014
         S_=[(0,v,4)] if w==0 else [(0,v,2.4),(2.5,v[1:],1.5)] if w==1 else [(0,v[:2],4),(1,v[2:3],3),(1.5,v[3:],2.5)] if w==2 else [(0,v,1.4),(1.75,v[1:3],2.2)]
-        Z=[(late(b*4+a)+i*roll+r.normal(0,.005),p,dd*beat*.97,soft*(1-.06*i)+r.normal(0,.03)) for a,V,dd in S_ for i,p in enumerate(V)];plucked(Y,PNO,Z,.3)
+        Z=[(late(b*4+a)+i*roll+r.normal(0,.002),p,dd*beat*.97,soft*(1-.06*i)+r.normal(0,.03)) for a,V,dd in S_ for i,p in enumerate(V)];plucked(Y,PNO,Z,.3)
         # upright bass: root, then a walk that knows where it is going
         lo=28+(root-28)%12;nx=CH[P[(b+1)%B]];nr=28+(key+nx[0]-28)%12;f5=lo+7 if lo+7<=43 else lo-5;w=r.random();qb=b in quiet or b<intro//2
-        A=[(0,lo,3.6,.6)] if qb else [(0,lo,2.3,.72),(2.5,f5 if w<.6 else lo,1.3,.55)] if w<.75 else [(0,lo,1.4,.72),(1.5,lo,.9,.5),(2.5,f5,1.2,.58)]
-        if not qb and nr!=lo and r.random()<.4: A[-1]=(A[-1][0],A[-1][1],min(A[-1][2],.9),A[-1][3]);A.append((3.5,nr+r.choice([-1,1,2]) if abs(nr-lo)>2 else lo,.45,.45))
+        k2=[z for z in KICKS[drum][b%2] if 0<z<3.5][-1:] if drum else [2] # with the kick
+        A=[(0,lo,3.6,.6)] if qb else [(0,lo,k2[0]-.15,.72)]+[(k2[0],lo if b%2==0 else f5,3.7-k2[0],.55)]
         Bs+=[(late(b*4+a)+.004,p,dd*beat,vv+r.normal(0,.04)) for a,p,dd,vv in A]
         if not qb and b>=intro and lead(b)!='gtr' and comp=='gtr' : G2+=[(late(b*4+a)+i*.02,p,.5*beat,.35) for a in (1,3) for i,p in enumerate(v[1:])]
     if G2:plucked(st.setdefault('gtr2',buf()),GTR,G2,.08);PAN['gtr2']=.64
     plucked(st.setdefault('bass',buf()),PIZ,Bs,.12,5)
     if drum:
-        ev=drummer(drum,B-intro//2);ev=[(b+intro//2*4,n,v) for b,n,v in ev];dh={};drums(dh,ev,beat,set(quiet)|{B-1})
+        dh={};beatloop(dh,B,beat,drum,set(range(intro//2))|set(quiet)|{B-1})
         for k,L in dh.items():
             Y=st.setdefault(k,buf())
-            for t,y in L:put(Y,y,t+.006)
+            for t,y in L:put(Y,y,t)
     # balance by the loud passages of each player
-    LV={'gtr':1.0,'erhu':.86,'arco':.95,'pno':.95,'comp':.62,'gtr2':.3,'bass':.95,'kick':.8,'kit':.62*lvl};RV={'gtr':.22,'erhu':.42,'arco':.32,'pno':.3,'comp':.28,'gtr2':.2,'bass':.04,'kick':.04,'kit':.12};mix=buf();wet=buf()
+    LV={'gtr':1.0,'erhu':.86,'arco':.95,'pno':.95,'comp':.62,'gtr2':.3,'bass':.95,'kick':.92,'snare':.6*lvl,'hat':.2*lvl};RV={'gtr':.22,'erhu':.42,'arco':.32,'pno':.3,'comp':.28,'gtr2':.2,'bass':.04,'kick':.02,'snare':.16,'hat':.05};mix=buf();wet=buf()
     for k,y in st.items():
         if k in('bass',):y=filt(filt(y,1800,'low'),45,'high')
         elif k=='kick':y=filt(y,2600,'low')
-        elif k=='kit':y=filt(filt(y,8200,'low'),110,'high')
+        elif k=='snare':y=filt(y,140,'high')
+        elif k=='hat':y=filt(y,2500,'high')
         elif k=='erhu':y=filt(filt(y,5200,'low'),260,'high')
         elif k in('gtr','gtr2'):y=filt(filt(y,5000,'low'),110,'high')
         else:y=filt(filt(y,5500,'low'),120,'high')
@@ -113,21 +114,20 @@ def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp
     cr=np.zeros((N,2));k=r.integers(0,N,int(L*4));cr[k,r.integers(0,2,len(k))]=r.exponential(.06,len(k))*r.choice([-1,1],len(k));o+=filt(filt(cr,6000,'low'),900,'high')*.4
     e=int(.25*SR);z=np.concatenate([o[-e:],o,o[:e]]);subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-b:a','72k','-ar','32000',name+'.mp3'],input=np.clip(z,-1,1).astype('<f4').tobytes(),check=True)
     print(name,'len',round(N/SR,4),'bars',B,'tune',bars,'x',len(plan),'peak',round(float(abs(o).max()),2),'chords',H,'ranges',[(i,min(q[0] for q in mel)+oc,max(q[0] for q in mel)+oc) for _,i,oc in starts],flush=True)
-M='D7S3_038/38_hiphop_67_beat_4-4.mid';M2='D7S3_024/24_hiphop_67_beat_4-4.mid';RG='D1S1_201/201_reggae-slow_64_beat_4-4.mid';IND='D7S3_039/39_rock-indie_63_beat_4-4.mid';SH='D5S1_017/17_blues-shuffle_72_beat_4-4.mid';H75='D7S2_087/87_hiphop_75_beat_4-4.mid';SO='D7S3_011/11_pop-soft_83_beat_4-4.mid';H70='D8S1_023/23_hiphop_70_beat_4-4.mid';R78='D1S1_184/184_reggae_78_beat_4-4.mid';JZ='D1S1_048/48_jazz_93_beat_4-4.mid'
 g,e,a,p=('gtr',{}),('erhu',{}),('arco',{}),('pno',{})
 CLEM='-:3 F4:.5 F4:.5 F4:1 C4:2 A4:.5 A4:.5 A4:1 F4:2 F4:.5 A4:.5 C5:1.5 C5:.5 B-4:1 A4:1 G4:3 G4:.5 A4:.5 B-4:1 B-4:2 A4:.5 G4:.5 A4:1 F4:2 F4:.5 A4:.5 G4:1.5 C4:.5 E4:1 G4:1 F4:4'
 T={ # the place, and the song
-'tea':lambda:make('tea',66,essen('C0328',range(0,5)),3,[g,e],RG,1,62),          # Jasmine Flower, Yangzhou
-'road':lambda:make('road',72,essen('C0234'),0,[g,e,a,g],M,2,62,quiet=(17,18)),     # The Carrying Pole, Xiushan, Chongqing
-'night':lambda:make('night',62,essen('C1506'),2,[p,e,p],IND,3,63,lvl=.8),          # Embroidering a Purse, Xichang, Sichuan
-'train':lambda:make('train',74,essen('C1507'),-2,[g,e],H75,4,64,comp='gtr'),       # Mountains Facing Mountains, Huili, Sichuan
-'stairs':lambda:make('stairs',68,essen('C1713G'),-2,[a,g,a],M2,5,69,scale=1),      # Yangtze boatmen's song, Chongqing
+'tea':lambda:make('tea',66,essen('C0328',range(0,5)),3,[g,e],'fall',1,62),          # Jasmine Flower, Yangzhou
+'road':lambda:make('road',72,essen('C0234'),0,[g,e,a,g],'nod',2,62,quiet=(17,)),     # The Carrying Pole, Xiushan, Chongqing
+'night':lambda:make('night',62,essen('C1506'),2,[p,e,p],'two',3,63,lvl=.8),          # Embroidering a Purse, Xichang, Sichuan
+'train':lambda:make('train',74,essen('C1507'),-2,[g,e],'nod',4,64,comp='gtr'),       # Mountains Facing Mountains, Huili, Sichuan
+'stairs':lambda:make('stairs',68,essen('C1713G'),-2,[a,g,a],'two',5,69,scale=1),      # Yangtze boatmen's song, Chongqing
 'fog':lambda:make('fog',58,essen('C0149'),0,[e,p],None,6,67),                      # When Will the Locust Tree Bloom, Yibin, Sichuan
-'neon':lambda:make('neon',70,essen('C0233'),3,[p,g,e],H70,7,64,lvl=.9),            # Gathering Flowers, Nanping, Sichuan
-'marble':lambda:make('marble',70,essen('C1503'),5,[g,p,g],R78,8,60),               # Yellow Flower Grass, Xiushan, Chongqing
-'dawson':lambda:make('dawson',70,typed(CLEM),0,[g,a,p],SH,9,65),                   # Clementine, 1884
-'bowl':lambda:make('bowl',78,essen('C1505'),0,[e,g],SO,10,65,comp='gtr'),          # A wedding song from Wushan, Chongqing
-'win':lambda:make('win',76,essen('C0260'),0,[g],M,11,62,intro=0,end=1)}            # The Sun Comes Out, eastern Sichuan
+'neon':lambda:make('neon',70,essen('C0233'),3,[p,g,e],'push',7,64,lvl=.9),            # Gathering Flowers, Nanping, Sichuan
+'marble':lambda:make('marble',70,essen('C1503'),5,[g,p,g],'fall',8,60),               # Yellow Flower Grass, Xiushan, Chongqing
+'dawson':lambda:make('dawson',70,typed(CLEM),0,[g,a,p],'two',9,65),                   # Clementine, 1884
+'bowl':lambda:make('bowl',78,essen('C1505'),0,[e,g],'push',10,65,comp='gtr'),          # A wedding song from Wushan, Chongqing
+'win':lambda:make('win',76,essen('C0260'),0,[g],'fall',11,62,intro=0,end=1)}            # The Sun Comes Out, eastern Sichuan
 if __name__=='__main__':
     # keep each erhu recording in tune
     _p=band.pick

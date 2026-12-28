@@ -1,6 +1,6 @@
-# The players: recorded instruments and drummers. All samples CC0 (sfzinstruments: Osiris piano, Emily guitar, Rubner double bass, erhu, Swirly drums);
-# the drum parts are performances from the Groove MIDI Dataset (Google Magenta, CC BY 4.0), by way of florento/mei-gmd.
-import glob,os,re,functools,numpy as np,soundfile as sf,mido
+# The players: recorded instruments. All samples CC0 (sfzinstruments: Osiris piano, Emily guitar, Rubner double bass, erhu, Swirly drums);
+# the beat is a plain two-bar loop played with the recorded drums.
+import glob,os,re,functools,numpy as np,soundfile as sf
 from scipy.signal import butter,sosfilt,fftconvolve,resample_poly
 SR=44100;D='/home/claude/sfzinstruments/';NN={'c':0,'db':1,'d':2,'eb':3,'e':4,'f':5,'gb':6,'g':7,'ab':8,'a':9,'bb':10,'b':11}
 def filt(y,f,t,o=2): return sosfilt(butter(o,f,t,fs=SR,output='sos'),y,axis=0)
@@ -48,7 +48,6 @@ def bowed(Y,B,notes,slide=.09,vib=.0,rng=None,skip=.16):
         put(Y,y*(np.sqrt(e) *sw*(.45+.55*v))[:,None],t-pre)
 S=D+'karoryfer.swirly-drums/Samples/'
 KIT={'kick':('marching_kick','marching_kick_vl%d_rr*_beater.wav'),'snare':('snare_main','snare_hit_vl%d_rr*_top.wav'),'edge':('snare_edge','snare_edge_vl%d_rr*_top.wav'),'hat':('hat_closed','hh_closed_vl%d_rr*.wav'),'tight':('hat_tight','hh_tight_vl%d_rr*.wav'),'open':('hat_half','hh_half_vl%d_rr*.wav'),'foot':('hat_foot','hh_foot_vl%d_rr*.wav'),'ride':('ride','ride_vl%d_rr*.wav')}
-MAP={36:'kick',38:'snare',40:'snare',37:'edge',42:'tight',22:'hat',26:'open',46:'open',44:'foot',51:'ride',59:'ride',53:'ride'};VOL={'kick':1.25,'snare':.62,'edge':.5,'hat':.5,'tight':.5,'open':.34,'foot':.3,'ride':.4}
 @functools.lru_cache(None)
 def layers(k):
     d,p=KIT[k];o=[]
@@ -56,26 +55,19 @@ def layers(k):
         f=sorted(glob.glob(S+d+'/'+p%i))
         if f:o.append(f)
     return o
-def drummer(f,bars,first=0,step=4):
-    """a stretch of a drummer's performance, in beats. Takes the calmest one of the length that is wanted"""
-    m=mido.MidiFile(f'/home/claude/florento/mei-gmd/{f}');t=0;ev=[]
-    for tr in m.tracks:
-        t=0
-        for x in tr:
-            t+=x.time
-            if x.type=='note_on' and x.velocity:ev.append((t/m.ticks_per_beat,x.note,x.velocity))
-    ev.sort();tot=int(ev[-1][0]//4)+1;w=min(bars,tot);best=None
-    for s in range(0,tot-w+1):
-        E=[(b-s*4,n,v) for b,n,v in ev if s*4-.12<=b<(s+w)*4-.12];per=np.bincount([int(max(0,b)//4) for b,_,_ in E],minlength=w);c=sum(n in(43,45,48,50,47,58,49,55,57,52) for _,n,_ in E)*.6+per.std()*2+(per<4).sum()*8
-        if best is None or c<best[0]:best=(c,s,E)
-    E=best[2];o=[];k=0
-    while k*w<bars: o+=[(b+k*w*4,n,v) for b,n,v in E if b+k*w*4<bars*4-.1];k+=1
-    print('   drums',f,'has',tot,'bars, from',best[1],'using',w,'score',round(best[0],1));return o
-def drums(H,ev,beat,quiet,hard=.8):
-    for b,n,v in ev:
-        k=MAP.get(n)
-        if not k or int(max(b,0)//4) in quiet:continue
-        L=layers(k);q=(v/127)**.9*hard;S_=L[min(len(L)-1,int(q*len(L)))];t=turn[(k,)]=turn.get((k,),-1)+1;y=wav(S_[t%len(S_)],3);H.setdefault('kick' if k=='kick' else 'kit',[]).append((b*beat,y*(VOL[k]*(.3+.7*q)/max(.05,1))*1))
+# The beat: a two-bar loop off a sampler, the same every time round. Kick, a snare on 2 and 4, hats in eighths. The feel is fixed: the snare a hair early, the hats between the beats a hair late
+KICKS={'fall':([0,2],[0,2,3.75]),'nod':([0,2.5],[0,2.5]),'two':([0,2],[0,2]),'push':([0,2.5],[0,1.5,2.5])}
+def hit(k,layer,sec,tune=1.,low=9000):
+    L=layers(k);x=wav(L[min(len(L)-1,int(layer*len(L)))][0],3);n=int(sec*SR);y=shift(x,tune,min(n,int(len(x)/tune)-3));e=np.ones(len(y));h=len(y)//3;e[h:]=np.linspace(1,0,len(y)-h)**2;y=filt(y*e[:,None],low,'low');return y/np.sqrt((y[:int(.06*SR)]**2).mean()*.5+1e-9)*.1
+def beatloop(H,bars,beat,kind,quiet=(),snare=1.,off=.03):
+    K=hit('kick',.55,.5,.8,2200);n=len(K);tt=np.arange(n)/SR;K=np.tanh((K+.16*(np.sin(2*np.pi*(56*tt+1.1*(1-np.exp(-tt*38))))*np.minimum(1,tt/.004)*np.exp(-tt*11))[:,None])*2.2)/2.2 # the drum, and some weight under it
+    S_=hit('snare',.6,.3,.88,7500);L=layers('snare');w=wav(L[int(.6*len(L))][0].replace('_top','_btm'),3)[:len(S_)];w=filt(w*np.exp(-np.arange(len(w))/SR*13)[:,None],[900,7500],'band');S_[:len(w)]+=w/np.sqrt((w[:int(.06*SR)]**2).mean()*.5+1e-9)*.075;S_=np.tanh(S_*2.4)/2.4
+    T=hit('tight',.45,.09,.96,7500);T2=hit('tight',.3,.07,.96,6500)
+    for b in range(bars):
+        if b in quiet:continue
+        for x in KICKS[kind][b%2]:H.setdefault('kick',[]).append(((b*4+x)*beat+(off*beat if x%1==.75 else 0),K*(1. if x==0 else .55 if x%1==.75 else .82)))
+        for x in (1,3):H.setdefault('snare',[]).append(((b*4+x)*beat-.008,S_*snare))
+        for x in range(8):H.setdefault('hat',[]).append(((b*4+x/2)*beat+(off*beat if x%2 else 0),T*(.9 if x%4==0 else .75) if x%2==0 else T2*.62))
 if __name__=='__main__':
     def f0(x):
         x=x[int(.25*SR):int(.25*SR)+16384].mean(1);x=x*np.hanning(len(x));c=np.fft.irfft(np.abs(np.fft.rfft(x,65536))**2);a=int(SR/1400);b=int(SR/28);i=a+np.argmax(c[a:b]);
