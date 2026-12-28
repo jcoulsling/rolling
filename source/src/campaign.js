@@ -45,6 +45,7 @@ export function cut(t, at, of) {
     const L = M[to.i]; t.goal = { p: L.p.clone(), T: L.T.clone(), R: L.R.clone(), i: to.i };
     let best = null, d = 1e18; for (const q of t.decos) { if (q.kind === 'goal') q.kind = 'none'; if (q.kind !== 'cp') continue; const e = q.p.distanceToSquared(L.p); if (e < d) { d = e; best = q; } } if (best) best.kind = 'goal';
   }
+  if (!t.race) t.feed(from.i);
   t.piece = { from: from.s, to: to ? to.s : end - 26 };
   return t;
 }

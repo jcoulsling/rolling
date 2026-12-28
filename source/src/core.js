@@ -165,6 +165,15 @@ export class Track {
     this.go(6, { w: Math.max(this.w, 14) }); return this;
   }
   need(color, i0, i1, at) { if (this.puff || this.race) return this; this.hints.push({ lane: this.lane, i: Math.max(0, i0), i1, at: at === undefined ? i0 + 26 : at, color, act: null }); return this; }
+  // every power a section asks for has to be on the road before it, or only a death would hand it over (three across, so it cannot be missed)
+  feed(from = 0) {
+    const L = this.lanes[0], need = this.hints.filter(h => h.color && h.color !== GREEN && !h.lane && h.at >= from).sort((a, b) => a.at - b.at);
+    for (const h of need) {
+      const last = this.items.filter(q => q.kind === 'orb' && q.i !== undefined && q.i >= from && q.i <= h.at + 4).sort((a, b) => a.i - b.i).at(-1); if (last && (last.color === h.color || last.color === RAINBOW)) continue;
+      const i = Math.max(from + 2, h.at - 14), s = L[i], side = Math.min(3.4, s.w / 2 - 1.6);
+      for (const lat of [-side, 0, side]) this.items.push({ kind: 'orb', color: h.color, p: s.p.clone().addScaledVector(s.R, lat).addScaledVector(s.U, 1.75), i, lat, chunk: s.chunk, got: false, boon: 1 });
+    } return this;
+  }
   // --- pufferfish-only pieces (they do nothing in the chameleon's version of a stage)
   slot(back = 2, o = {}) { // shutter with a low gap, or two posts with a thin gap
     if (!this.puff) return this; const s = this.tail(back), i = this.L.length - 1 - back, th = o.th || 1.2, hw = s.w / 2; let boxes;
