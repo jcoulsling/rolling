@@ -50,7 +50,7 @@ let far = 0, seam = 4, rollT = 0, drift = 1, driftT = 0;
 // surf: the road he is on, or 'board' for wheels
 export function rolling(sp, gnd, surf) {
   if (!ac) return; const L = LOOP.roll, t = ac.currentTime, dt = Math.min(.1, t - rollT), wheels = surf === 'board'; rollT = t; if (!L) return; if (t > driftT) { drift = R(.82, 1.12); driftT = t + R(.4, 1.4); }
-  L.g.gain.setTargetAtTime(gnd && sp > .4 ? Math.min(wheels ? .16 : .075, sp * (wheels ? .008 : .003)) * drift : 0, t, gnd ? .09 : .04); L.f.frequency.setTargetAtTime(/* dull, so that it is something heavy on stone and not a rush of air */ (wheels ? 600 : surf === 5 ? 420 : 190) + Math.min(24, sp) * (wheels ? 45 : 11) * drift, t, .12); L.s.playbackRate.setTargetAtTime((wheels ? .85 : .6) + Math.min(.6, sp * .014) * drift, t, .15);
+  L.g.gain.setTargetAtTime(0, t, .05); /* no loop under the rolling: however quiet, it is heard as wind. Bumps, landings and the clack of the wheels say enough */
   // two axles over a joint in the concrete: clack-clack, at no set distance
   if (wheels && gnd && sp > 3) { far += sp * dt; if (far > seam) { far = 0; seam = R(5, 15); const w = Math.min(.17, .05 + sp * .004); play('wood', w, R(.7, .95)); play('wood', w * .8, R(.7, .95), Math.min(.12, 1.6 / sp)); } }
 }
