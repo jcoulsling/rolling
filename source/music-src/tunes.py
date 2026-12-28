@@ -131,6 +131,39 @@ def essen_like(b):
 # Red River Jig, as set down on thesession.org (tune 7194). Its phrases are six beats long, and stay so
 JIGA='dfed ceAc eAce|dfed cAdA BAFA|dfed ceAc eAce|defg afdB A2FA|dfed ceAc eAce|dfed cAdA BAFA|dfed ceAc eAce|dff2 gece dfec|defg afdf gece|defg afdB A2FE|'
 JIGB='D3E FDED EGFE|D3E FDFB A2FE|D3E FDED EGFE|D3E FDFB A2FE|D3E FDED EGFE|D3E FDFB A2FE|D3E FDED EGFE|D3E FDFB A2FA|'
+def dance(name,bpm,seed,top=10500):
+    """a fiddle tune at dancing speed: erhu for the fiddle, guitar, upright bass, soft piano, nobody drumming. A beat is four quick notes, a phrase three beats"""
+    r=np.random.default_rng(seed);beat=60/bpm;A=[[p,x/2,d/2] for p,x,d in essen_like(JIGA)];Bb=[[p,x/2,d/2] for p,x,d in essen_like(JIGB)];CH3={'D':(50,[57,62,66,69]),'A':(45,[57,61,64,67]),'G':(43,[55,59,62,69])};TONE={'D':{2,6,9},'A':{9,1,4,7},'G':{7,11,2}}
+    form=[('erhu',A),('erhu',Bb),('gtr',A),('erhu',Bb),('erhu',A),('erhu',Bb)];x=6;st={k:None for k in('erhu','gtr','chug','bass','comp')};N_=6+sum(24 if m_ is Bb else 30 for _,m_ in form)+3;N=int(round(N_*beat*SR));tail=int(4*SR);buf=lambda:np.zeros((N+tail,2));st={k:buf() for k in st};har=['D']*6
+    for ins,mel in form:
+        n=24 if mel is Bb else 30;cost=[]
+        for b in range(n):
+            c={}
+            for h in CH3: c[h]=sum(min(q+d,b+1)-max(q,b) for p,q,d in mel if q<b+1 and q+d>b and p%12 not in TONE[h])+.0*(h=='D')+.12*(h=='G')
+            cost.append(c)
+        V={h:(cost[0][h],[h]) for h in CH3}
+        for b in range(1,n):V={h:min((V[g][0]+cost[b][h]+(0 if g==h else .3 if b%3 else .12),V[g][1]+[h]) for g in CH3) for h in CH3}
+        har+=min(V.values())[1];L=[]
+        for p,q,d in mel:
+            on=abs(q*2%1)<.01;v=.62+.16*(q%1<.01)+.05*on-.05*(not on)+r.normal(0,.035);L.append((( x+q)*beat+r.normal(0,.0025),p,d*beat*(1. if on and d<.3 else .9),float(np.clip(v,.2,.98)))) # two notes to a bow
+        if ins=='erhu':bowed(st['erhu'],ERH,L,.008,.12,r,.13,.035)
+        else:plucked(st['gtr'],GTR,[(a_,p,d*1.1,v*.85) for a_,p,d,v in L],.06)
+        x+=n
+    har+=['D']*3;last=None
+    for b,h in enumerate(har):
+        lo,v=CH3[h];end=b>=N_-3
+        if not(end and b>N_-3):plucked(st['bass'],PIZ,[(b*beat+.003,(lo if b%3!=1 else lo+7 if lo+7<=52 else lo-5)-12 if lo>43 else (lo if b%3!=1 else lo-5+0),beat*(2.6 if end else .8),.62+.1*(b%3==0)+r.normal(0,.03))],.1,4)
+        if not end:plucked(st['chug'],GTR,[((b+.5)*beat+i*.007+r.normal(0,.002),q,beat*.26,.34+r.normal(0,.03)) for i,q in enumerate(v)],.045,2)
+        if h!=last or b%3==0:
+            k=1
+            while b+k<len(har) and har[b+k]==h and (b+k)%3:k+=1
+            plucked(st['comp'],PNO,[(b*beat+i*.012,q,k*beat*.98,.32-.02*i) for i,q in enumerate(v)],.25)
+        last=h
+    LV={'erhu':1.0,'gtr':1.0,'chug':.34,'bass':.8,'comp':.42};RV={'erhu':.2,'gtr':.16,'chug':.14,'bass':.04,'comp':.24};PN={'erhu':.54,'gtr':.44,'chug':.62,'bass':.5,'comp':.42};mix=buf();wet=buf()
+    for k,y in st.items():
+        y=filt(filt(y,{'bass':1800,'erhu':6500}.get(k,5200),'low'),{'bass':45,'erhu':260}.get(k,120),'high');e=np.sqrt((y[:len(y)//4410*4410].reshape(-1,4410,2)**2).mean((1,2)));e=np.sort(e[e>e.max()*.05]);g_=LV[k]*.09/np.sqrt((e[-len(e)//3:]**2).mean());pn=PN[k];y=y*g_*np.array([np.sqrt(2*(1-pn)),np.sqrt(2*pn)]);mix+=y;wet+=y*RV[k]
+    y=mix+verb(wet);o=y[:N].copy();o[:tail]+=y[N:N+tail];o=np.concatenate([o[-SR:],o]);o=filt(filt(o,top,'low'),38,'high')[SR:];o/=np.sqrt((o**2).mean())/.14;o=np.tanh(o*1.1)*.9
+    e=int(.25*SR);z=np.concatenate([o[-e:],o,o[:e]]);subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-b:a','72k','-ar','32000',name+'.mp3'],input=np.clip(z,-1,1).astype('<f4').tobytes(),check=True);print(name,'len',round(N/SR,4),'chords A',' '.join(har[6:36]),'| B',' '.join(har[36:48]),'peak',round(float(abs(o).max()),2))
 T={ # the place, and the song
 'tea':lambda:make('tea',66,essen('C0328',range(0,5)),3,[g,e],'fall',1,62),          # Jasmine Flower, Yangzhou
 'road':lambda:make('road',72,essen('C0234'),0,[g,e,a,g],'nod',2,62,quiet=(17,)),     # The Carrying Pole, Xiushan, Chongqing
@@ -142,14 +175,14 @@ T={ # the place, and the song
 'marble':lambda:make('marble',70,essen('C1503'),5,[g,p,g],'fall',8,60),               # Yellow Flower Grass, Xiushan, Chongqing
 'dawson':lambda:make('dawson',70,typed(CLEM),0,[g,a,p],'two',9,65),                   # Clementine, 1884
 'bowl':lambda:make('bowl',78,essen('C1505'),0,[e,g],'push',10,65,comp='gtr'),          # A wedding song from Wushan, Chongqing
-'jig':lambda:make('jig',80,essen_like(JIGA),0,[('erhu',dict(fiddle=1)),('erhu',dict(fiddle=1,mel=essen_like(JIGB))),('gtr',dict(oct=12))],'two',12,62,gap=0),  # Red River Jig, Métis and First Nations
+'jig':lambda:dance('jig',108,12),  # Red River Jig, Métis and First Nations
 'win':lambda:make('win',76,essen('C0260'),0,[g],'fall',11,62,intro=0,end=1)}            # The Sun Comes Out, eastern Sichuan
 if __name__=='__main__':
     # keep each erhu recording in tune
     _p=band.pick
     def pick2(B,q,v):
         x,k=_p(B,q,v)
-        if B is ERS: L=B[k][0];x_=L[band.turn[(id(B),k,0)]%len(L)];return x,k+cents(x_)
+        if B is ERS or B is ERH: L=B[k][0];x_=L[band.turn[(id(B),k,0)]%len(L)];return x,k+cents(x_)
         return x,k
     band.pick=pick2
     for n in (sys.argv[1:] or T):T[n]()

@@ -32,19 +32,19 @@ def plucked(Y,B,notes,rel=.25,ring=6):
         x,k=pick(B,p,v);n=int(min(ring,d+rel*3)*SR);y=shift(x,2**((p-k)/12),n);e=np.ones(len(y));h=int(d*SR)
         if h<len(y): e[h:]=np.exp(-np.arange(len(y)-h)/SR/rel*1.6)
         e[-min(400,len(y)):]*=np.linspace(1,0,min(400,len(y)));put(Y,y*(e*(.35+.65*v))[:,None],t)
-def bowed(Y,B,notes,slide=.09,vib=.0,rng=None,skip=.16):
+def bowed(Y,B,notes,slide=.09,vib=.0,rng=None,skip=.16,tail=.22):
     """notes joined under one bow where they touch: the pitch slides into the next, long ones open into vibrato and swell"""
     for i,(t,p,d,v) in enumerate(notes):
-        a=notes[i-1] if i else None;b=notes[i+1] if i+1<len(notes) else None;tied=a and t-(a[0]+a[2])<.06;on=b and b[0]-(t+d)<.06;pre=.045 if tied else 0;L=d+pre+(.05 if on else .22);n=int(L*SR);T=np.arange(n)/SR;x,k=pick(B,p,v);semi=np.zeros(n)
+        a=notes[i-1] if i else None;b=notes[i+1] if i+1<len(notes) else None;tied=a and t-(a[0]+a[2])<.06;on=b and b[0]-(t+d)<.06;q_=tail<.1;pre=(.012 if q_ else .045) if tied else 0;L=d+pre+((.012 if q_ else .05) if on else tail);n=int(L*SR);T=np.arange(n)/SR;x,k=pick(B,p,v);semi=np.zeros(n)
         if tied and abs(p-a[1])<=5: s=slide*rng.uniform(.6,1.2);semi+=(a[1]-p)*(1-1/(1+np.exp(-(T-pre*.5-s*.35)/(s*.16))))
         elif not tied: semi-=.35*np.exp(-T/.05)
         if d>.55 and vib: rate=rng.uniform(4.7,5.5);dep=np.clip((T-.32)/.5,0,1)*vib*rng.uniform(.8,1.1);semi+=dep*np.sin(2*np.pi*rate*T+rng.uniform(0,6))
-        r=2**((p-k+semi)/12);need=r.sum()+ (skip*SR if tied else 0)
+        r=2**((p-k+semi)/12);need=r.sum()+ (skip*SR if tied or tail<.1 else 0)
         if need>len(x)-10: # a note longer than the recording: go back into the middle of it, joined softly
             m=int(len(x)*.35);c=int(.25*SR);w=x;e=int(len(x)*.85)
             while len(w)<need+c+10: q=w[:e if w is x else len(w)-c//2];z=x[m:e];f=np.linspace(0,1,c)[:,None];w=np.concatenate([q[:-c],q[-c:]*np.sqrt(1-f)+z[:c]*np.sqrt(f),z[c:]])
             x=w
-        y=shift(x,r,n,skip*SR if tied else 0);T=T[:len(y)];up=.05 if tied else .02;dn=.06 if on else .2;e=np.minimum(1,T/up)*np.clip((L-T)/dn,0,1);sw=1+.22*np.sin(np.pi*np.clip(T/max(d,.1),0,1)) if d>.5 else 1
+        y=shift(x,r,n,skip*SR if tied or tail<.1 else 0);T=T[:len(y)];up=(.014 if q_ else .05) if tied else (.008 if q_ else .02);dn=(.022 if q_ else .06) if on else min(.2,tail*.9);e=np.minimum(1,T/up)*np.clip((L-T)/dn,0,1);sw=1+.22*np.sin(np.pi*np.clip(T/max(d,.1),0,1)) if d>.5 else 1
         put(Y,y*(np.sqrt(e) *sw*(.45+.55*v))[:,None],t-pre)
 S=D+'karoryfer.swirly-drums/Samples/'
 KIT={'kick':('marching_kick','marching_kick_vl%d_rr*_beater.wav'),'snare':('snare_main','snare_hit_vl%d_rr*_top.wav'),'edge':('snare_edge','snare_edge_vl%d_rr*_top.wav'),'hat':('hat_closed','hh_closed_vl%d_rr*.wav'),'tight':('hat_tight','hh_tight_vl%d_rr*.wav'),'open':('hat_half','hh_half_vl%d_rr*.wav'),'foot':('hat_foot','hh_foot_vl%d_rr*.wav'),'ride':('ride','ride_vl%d_rr*.wav')}
