@@ -1,5 +1,5 @@
 # Packs the bosses that move, with their skeletons and their own clips, into src/beast-data.js. python3 bosspack.py <folder> && python3 bossrig.py <folder with the glb files>
-# Polyfork models (CC BY 4.0) come with skeleton and clips. The mammoth (3moji, CC BY-SA 4.0, see bosspack.py) has none: it gets six bones here, its clips are in beast.js.
+# Polyfork models (CC BY 4.0) come with skeleton and clips. The mammoth is from nevinera/monster-models (CC0), models/pachyderm/mammoth.glb: mammoth.py packs that one.
 import json,struct,sys,base64,os,numpy as np
 D=sys.argv[1];T={5120:np.int8,5121:np.uint8,5123:np.uint16,5125:np.uint32,5126:np.float32};C={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 S=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.power(np.maximum(c,1e-9),1/2.4)-.055)
@@ -39,10 +39,5 @@ for k,f,want in [('reddragon','red-fire-dragon-base',['Idle']),('hydra','nine-he
       elif c['target']['path']=='translation' and bones[at[q]][0]=='Hips': H=np.column_stack([np.interp(ts,x,y[:,i]) for i in range(3)])
     clips[a['name']]={'l':round(L,3),'f':N+1,'q':e(np.round(Q*32767).astype('<i2')),'h':e(H.astype('<f4')) if H is not None else ''}
   out[k]=pack(np.concatenate(V),np.concatenate(R),np.concatenate(JJ),np.concatenate(W),bones,clips);print(k,out[k]['n']//3,len(bones),{c:v['f'] for c,v in clips.items()},len(json.dumps(out[k]))//1024,'KB')
-# the mammoth
-A=json.loads(open('src/boss-data.js').read()[15:].rstrip().rstrip(';'));M=A.pop('mammoth');open('src/boss-data.js','w').write('export default '+json.dumps(A)+';\n');v=np.frombuffer(base64.b64decode(M['p']),'<i2').reshape(-1,3)/32767*M['m'];c=np.frombuffer(base64.b64decode(M['c']),np.uint8).reshape(-1,4)[:,:3]
-bones=[['Hips',-1,[0,.95,-.3]],['Head',0,[0,.35,.75]],['Trunk',1,[0,-.45,.42]],['LeftFrontUpLeg',0,[.3,-.2,.5]],['RightFrontUpLeg',0,[-.3,-.2,.5]],['LeftHindUpLeg',0,[.3,-.2,-.75]],['RightHindUpLeg',0,[-.3,-.2,-.75]]]
-x,y,z=v.T;w=np.zeros((len(v),7));ss=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1));fr=z>-.42;trunk=(np.abs(x)<.17)&(z>.72)&(y<1.05);head=ss((z-.38)/.22)*(y>.55);leg=ss((.78-y)/.22)*(~trunk)*(z<.68)*(1-head)
-for i,(a,s) in enumerate([(fr,x>=0),(fr,x<0),(~fr,x>=0),(~fr,x<0)]): w[:,3+i]=leg*(a&s)
-t=ss((1.05-y)/.3)*trunk;w[:,2]=t;w[:,1]=head*(1-t);w[:,0]=np.clip(1-w.sum(1),0,1);out['mammoth']=pack(v,c,np.tile(np.arange(7),(len(v),1)),w,bones,{})
+A=json.loads(open('src/beast-data.js').read()[15:].rstrip().rstrip(';'));out['mammoth']=A['mammoth'] # packed by mammoth.py
 open('src/beast-data.js','w').write('export default '+json.dumps(out)+';\n');print(os.path.getsize('src/beast-data.js')//1024,'KB')

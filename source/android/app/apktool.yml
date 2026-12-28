@@ -1,0 +1,21 @@
+!!brut.androlib.apk.ApkInfo
+version: 2.9.3
+apkFileName: chongqing-roll.apk
+isFrameworkApk: false
+usesFramework:
+  ids:
+  - 1
+sdkInfo:
+  minSdkVersion: '24'
+  targetSdkVersion: '34'
+packageInfo:
+  forcedPackageId: '127'
+versionInfo:
+  versionCode: '1'
+  versionName: '1.0'
+doNotCompress:
+- mp3
+- webp
+- jpg
+- png
+- gz

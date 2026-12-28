@@ -128,7 +128,7 @@ var ARENAS = [
   },
   {
     id: "roof",
-    name: "Rooftop 22",
+    name: "Rooftops",
     zh: "天台",
     theme: "mist",
     dep: 3,

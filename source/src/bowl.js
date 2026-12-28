@@ -18,7 +18,7 @@ export const ARENAS = [
     obs: () => [[0, -13, 2.1], [-8, -4, 2.1], [8, -4, 2.1], [-16, 6, 1.6], [16, 6, 1.6], [0, 4, 1.7]].map(([x, z, r]) => ({ x, z, r, k: 2 })) },
   { id: 'dawson', name: 'Dawson City', zh: '道森市', theme: 'yukon', dep: 6.4, pow: 2.1, fr: .2, haz: 'swirl', gaps: [[-.5, .34], [-.5 + PI2 / 3, .34], [-.5 + PI2 * 2 / 3, .34]], tip: 'One big gold pan by the Yukon River, and somebody is panning with it.',
     obs: r => { const o0 = r() * PI2; return [0, 1, 2, 3, 4].map(i => { const a = o0 + i / 5 * PI2 + (r() - .5) * .4, d = 10 + (i * 2 % 5) * 1.9 + r(); return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.5 : 2, k: i === 4 ? 2 : i % 2 }; }); } },
-  { id: 'roof', name: 'Rooftop 22', zh: '天台', theme: 'mist', dep: 3, pow: 2.6, fr: .3, haz: 'wind', gaps: [0, 1, 2, 3, 4, 5].map(i => [.2 + i * PI2 / 6, .27]), tip: 'Nearly flat, with six ways off. Watch which way the wind blows.',
+  { id: 'roof', name: 'Rooftops', zh: '天台', theme: 'mist', dep: 3, pow: 2.6, fr: .3, haz: 'wind', gaps: [0, 1, 2, 3, 4, 5].map(i => [.2 + i * PI2 / 6, .27]), tip: 'Nearly flat, with six ways off. Watch which way the wind blows.',
     obs: r => { const o0 = r() * PI2; return [0, 1, 2, 3, 4].map(i => { const a = o0 + i / 5 * PI2 + (r() - .5) * .3, d = 8 + (i % 2) * 7 + r() * 1.5; return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: i % 2 ? 1.4 : 1.9, k: i % 2 }; }); } },
 ];
 export const heightIn = (A, r) => A.dep * Math.pow(Math.min(r, R + 3) / R, A.pow), slopeIn = (A, r) => r >= R + 3 ? 0 : A.dep * A.pow / R * Math.pow(r / R, A.pow - 1);

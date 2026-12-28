@@ -363,3 +363,9 @@ html[data-big] .tri button{padding:0 .5rem}
 
 /* the tune picker */
 .trk{padding:0}#trk{flex:1;display:flex;align-items:center;gap:.9rem;min-height:4.1rem;text-align:left}#trk>.i{flex:none;width:1.9rem;height:1.9rem;color:var(--gold)}#trk>.i:last-child{width:1.5rem;height:1.5rem;color:#fff;transform:rotate(-90deg);transition:transform .15s}#trk[aria-expanded=true]>.i:last-child{transform:rotate(90deg)}#trr{font-size:1.45rem!important}#trk span{flex:1}#trk small,#trl small{display:block;font:600 1rem/1.2 SC;color:var(--mute);margin-top:.2rem}#trl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;padding:.6rem 0;border-bottom:2px solid #2b4d53}#trl button{padding:.65rem .8rem;min-height:3.6rem;text-align:left;font:900 1.15rem/1.05 var(--big);background:#17363c;border-left:.3rem solid transparent}#trl .sel{border-color:var(--gold);color:var(--gold)}#trr{width:100%;border-bottom:2px solid #2b4d53}#trr:disabled{opacity:.45}@media(orientation:landscape){#trl{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}}
+
+/* credits in sections; the last tile in More fills its row */
+#credits>h3{width:100%;max-width:34rem;margin:1.1rem 0 .35rem;font:900 1.35rem/1.1 var(--big);color:var(--gold)}#credits>h3:first-of-type{margin-top:.2rem}#credits>p{line-height:1.45}
+#more #all[hidden]{display:none}#more #times{grid-column:1/-1;min-height:4.4rem;flex-direction:row}
+@media (orientation:landscape) and (max-height:560px){#more #times{min-height:3.4rem}#credits>h3{max-width:46rem}#menu #logo{width:17rem!important}}
+@media (orientation:landscape) and (max-height:560px){#online .whos{align-self:start;align-items:start;height:auto!important}#online .whos .who{height:auto!important;min-height:3.9rem!important;font-size:.8rem!important;overflow:hidden}#online .whos .who .pic{width:2.5rem!important;height:2.5rem!important}}

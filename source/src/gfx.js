@@ -7,10 +7,14 @@ import GK from './gecko.js'; SC.gwalk = GK.walk; SC.gcurl = GK.curl;
 export const LY = { conc: 0, tile: 1, beige: 2, plaster: 3, wood: 4, roof: 5, paint: 6, rust: 7, cliff: 8, plate: 9, floor: 10, clay: 11, wtile: 12, grass: 13, moss: 14, plank: 15, brick: 16, canyon: 17, gravel: 18, glass: 20, leaf: 21, lamp: 22, car: 23, rubber: 24, pane: 25, wall: 30 };
 export const MEAN = P.mean.map(m => new THREE.Color(m[0], m[1], m[2]));
 // ---- haze: exponential, thicker near the ground, glowing toward the sun
-export const FOGU = { uFA: { value: new THREE.Vector4(0, .02, .0012, .006) }, uSD: { value: new THREE.Vector3(0, 1, 0) }, uSC: { value: new THREE.Color('#fff') } };
+export const FOGU = { uFA: { value: new THREE.Vector4(0, .02, .0012, .006) }, uSD: { value: new THREE.Vector3(0, 1, 0) }, uSC: { value: new THREE.Color('#fff') }, uHO: { value: new THREE.Vector4() } }; // uHO: where he is and how big, so that what stands between him and the camera can thin out (materials with see())
+export const see = m => { (m.defines ||= {}).SEE = ''; return m; };
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFP;\n#endif'; THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFP = transpose(mat3(viewMatrix))*mvPosition.xyz + cameraPosition;\n#endif';
-THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec3 vFP; uniform vec4 uFA; uniform vec3 uSD,uSC;\n#endif';
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec3 vFP; uniform vec4 uFA; uniform vec3 uSD,uSC; uniform vec4 uHO;\n#endif';
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+ #ifdef SEE
+ if(uHO.w>0.){ vec3 hc=uHO.xyz-cameraPosition, hr=vFP-cameraPosition; float hl=length(hc), ht=dot(hr,hc)/hl; if(ht<hl-uHO.w*1.5){ float hd=ht>.4?length(hr-hc*(ht/hl))/ht*hl/(uHO.w*1.9):0.; float keep=smoothstep(.55,1.1,hd)+.1*step(.4,ht); if(keep<1.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>keep) discard; } }
+ #endif
  { vec3 fr=vFP-cameraPosition; float fd=length(fr); vec3 fn=fr/max(fd,.001); float h0=cameraPosition.y-uFA.x, t=fr.y*uFA.y; float ig=exp(-max(h0,-20.)*uFA.y)*(abs(t)>.01?(1.-exp(-t))/t:1.); float f=1.-exp(-(uFA.z*fd+uFA.w*fd*ig)); f=clamp(f,0.,1.); float sg=max(dot(fn,uSD),0.); vec3 fc=fogColor+uSC*(pow(sg,5.)*.35+pow(sg,40.)*.6); gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,f); }
 #endif`;
 THREE.ShaderChunk.opaque_fragment += '\n gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(3.5));'; // one hot glint must not bleach the whole frame

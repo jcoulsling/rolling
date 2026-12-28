@@ -8,7 +8,7 @@ const lantern = (t, back, lat, up) => t.item('lantern', back, lat, up);
 
 export const STAGES = [
   {
-    id: 'kuixing', name: 'Rooftop 22', zh: '魁星楼', place: 'Kuixing Tower plaza', orbs: [3], par: 130, theme: 'mist',
+    id: 'kuixing', name: 'Rooftops', zh: '魁星楼', place: 'Kuixing Tower plaza', orbs: [3], par: 130, theme: 'mist',
     fact: 'At Kuixing Tower you walk in at street level and find out you are on the 22nd floor.',
     tip: 'Slash to go, tap to jump. Run into a power to wear it',
     make(t) {
@@ -33,7 +33,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'hongya', name: 'Golden Stilts', zh: '洪崖洞', place: 'Hongyadong and the Qiansimen Bridge', orbs: [1, 5, 9], par: 155, theme: 'gold',
+    id: 'hongya', name: 'Lantern Night', zh: '洪崖洞', place: 'Hongyadong and the Qiansimen Bridge', orbs: [1, 5, 9], par: 155, theme: 'gold',
     fact: 'Hongyadong is eleven storeys of stilt houses stacked up a cliff. The front door on the top floor and the one at the bottom both open onto a street.',
     tip: 'Speed crosses hotpot. Bubble floats on the river',
     make(t) {
@@ -57,7 +57,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'liziba', name: 'Train Through the Building', zh: '李子坝', place: 'Liziba Station, Line 2', orbs: [2, 3], par: 175, theme: 'green',
+    id: 'liziba', name: 'Loop Line', zh: '李子坝', place: 'Liziba Station, Line 2', orbs: [2, 3], par: 175, theme: 'green',
     fact: 'Line 2 runs straight through a 19-storey apartment block. The station takes up floors 6 to 8.',
     tip: 'Tap in mid-air near a ring to swing from your tongue',
     make(t) {
@@ -75,7 +75,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'crown', name: 'The Mountain City', zh: '山城', place: 'Crown Escalator and the old hillside steps', orbs: [2, 3], par: 165, theme: 'dusk',
+    id: 'crown', name: 'Hillside', zh: '山城', place: 'Crown Escalator and the old hillside steps', orbs: [2, 3], par: 165, theme: 'dusk',
     fact: 'The Crown Escalator is 112 metres long and tilts at 30 degrees. People ride it to get to the train.',
     tip: 'Grip clings to tiled roofs, walls and ceilings',
     make(t) {
@@ -111,7 +111,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'huangjue', name: 'Eight Directions', zh: '黄桷湾立交', place: 'Huangjuewan Interchange to Raffles City', orbs: [7, 9, 3, 2, 8], par: 175, theme: 'neon',
+    id: 'huangjue', name: 'Night Shift', zh: '黄桷湾立交', place: 'Huangjuewan Interchange to Raffles City', orbs: [7, 9, 3, 2, 8], par: 175, theme: 'neon',
     fact: 'Huangjuewan has five levels and roads leaving in eight directions. Miss your exit here and you get a tour of the city.',
     tip: 'Ghost makes glass solid. Metal goes through brick',
     make(t) {

@@ -38,7 +38,7 @@ export class Hat {
   // sit on the head, whatever the body under it is doing
   sit(fq, rad, dance) {
     if (!this.m) { this.g.visible = false; if (this.kind === 'p') this.press(0); return; } this.g.visible = true; const h = this.h, g = this.g, F = (FIT[this.kind] || FIT.c)[HATS[this.i].k], m = dance ? dance.z.m || 0 : 0; h.root.updateMatrixWorld(true); up.set(0, 1, 0).applyQuaternion(fq); side.set(1, 0, 0).applyQuaternion(fq); q2.setFromEuler(e.set(F[3] * D2R, 0, F[4] * D2R, 'XYZ'));
-    if (h.cap) { /* the animal wears it, inside the glass */ const P = FIT.p[HATS[this.i].k], B = h.body, pet = h.pet, H = this.kind === 'w' ? [0, .24, .08] : [0, .14, .27], s = Math.cbrt(B.scale.x * B.scale.y * B.scale.z);
+    if (h.cap) { /* the animal wears it, inside the glass */ const P = FIT.p[HATS[this.i].k], B = h.body, pet = h.pet, H = this.kind === 'w' ? [0, .24, .08] : [0, .195, .235], s = Math.cbrt(B.scale.x * B.scale.y * B.scale.z);
       a.set(H[0], H[1], H[2]).multiply(pet.scale).applyQuaternion(pet.quaternion).add(pet.position).multiply(B.scale).add(B.position).applyQuaternion(h.roll.quaternion); q.copy(h.roll.quaternion).multiply(pet.quaternion).multiply(q2.setFromEuler(e.set(P[3] * D2R, 0, P[4] * D2R, 'XYZ'))); sv.setScalar(s * P[0] * .5); }
     else if (this.kind === 'p') { /* small he wears it like anybody, big it stays on top while he rolls under it */
       const w = dance ? (m < 8 ? 0 : 1) : cl((rad - .44) / .4, 0, 1), s = h.b.scale; q.copy(h.roll.quaternion).slerp(fq, w); a.set(0, F[1], 0).applyQuaternion(q2).multiply(s).applyQuaternion(q).add(b.copy(h.b.position).applyQuaternion(h.roll.quaternion)).add(h.roll.position); q.multiply(q2); sv.copy(s).lerp(b.setScalar(Math.cbrt(s.x * s.y * s.z)), .5).multiplyScalar(F[0]); }

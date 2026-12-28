@@ -12,7 +12,7 @@ function geo(k) {
 function clips(k) { return CL[k] ||= Object.fromEntries(Object.entries(DATA[k].k).map(([n, c]) => [n, { l: c.l, f: c.f, q: new Int16Array(bin(c.q)), h: c.h ? new Float32Array(bin(c.h)) : null }])); }
 export class Beast {
   constructor(k) {
-    const d = DATA[k]; this.k = k; this.o = new THREE.Object3D(); this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, flatShading: true, emissive: '#ff2a10', emissiveIntensity: 0 });
+    const d = DATA[k]; this.k = k; this.o = new THREE.Object3D(); this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, flatShading: true, emissive: '#ff5a2a', emissiveIntensity: 0 }); /* a blow lights up its edges, and leaves its shape and colours */ this.mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= .12 + 2.6 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.2);'); };
     this.B = {}; this.L = d.b.map(([n, p, t]) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(t); this.B[n] = b; return b; }); d.b.forEach(([, p], i) => { if (p >= 0) this.L[p].add(this.L[i]); });
     const m = this.m = new THREE.SkinnedMesh(geo(k), this.mat); m.frustumCulled = false; m.castShadow = true; d.b.forEach(([, p], i) => { if (p < 0) m.add(this.L[i]); }); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(this.L)); this.o.add(m);
     this.hp = this.L.find(b => b.name === 'Hips') || this.L[0]; this.h0 = this.hp.position.clone(); this.C = clips(k); this.now = null; this.was = null; this.mix = 1; this.ph = 0; this.wp = 0; this.t = 0; this.limp = 0;
@@ -25,7 +25,8 @@ export class Beast {
   pose(dt, { clip, rate = 1, at = 0, hurt = 0, fly = null, turn = 0, rage = 0, limp = 0, cruise = 0 }) {
     this.t += dt; this.play(clip); this.ph += dt * rate; this.wp += dt * rate; this.mix = Math.min(1, this.mix + dt * 5); const T = this.t;
     for (const b of this.L) b.quaternion.identity(); this.hp.position.copy(this.h0); if (this.was && this.mix < 1) this.sample(this.was, this.wp, 1); this.sample(this.now, this.ph, this.was && this.mix < 1 ? sm(this.mix) : 1);
-    if (this.k === 'mammoth') this.mammoth(rate);
+    // the mammoth has its own ways to stamp, flinch and go down
+    const M = this.k === 'mammoth'; if (M) { const e = Math.min(1, at * 9, (1 - at) * 6); if (at > 0) this.sample('Stomp', at * this.C.Stomp.l * .99, sm(e)); if (hurt > .02) this.sample('Hit', (1 - Math.min(1, hurt)) * this.C.Hit.l * .98, .9); if (limp) this.sample('Death', (this.dead = (this.dead || 0) + dt, Math.min(.98, this.dead / 1.5)) * this.C.Death.l, sm(limp * 2)); if (at > 0 || limp) this.add('Neck', 0, turn * .5); }
     // flying like an animal. Going somewhere (cruise 1): stretched out, neck forward, legs trailing, a few beats and then a glide, looking back over its shoulder.
     // Turned on him (cruise 0): reared up and hovering, legs hanging and paddling. The beat heaves the body, and the neck and tail ride the same wave a little late.
     if (fly) { /* down hard, up easy; the outer wing comes after the inner one */ const w = 2 * PI * fly.hz, f = p => { const u = ((T * fly.hz + p) % 1 + 1) % 1; return u < .42 ? 1 - 2 * sm(u / .42) : -1 + 2 * sm((u - .42) / .58); }, m = 1 - limp, gl = cruise * sm((sn(T * 1.5) - .55) / .3), beat = m * (1 - gl), k = cruise, mx = (a, b) => a + (b - a) * k;
@@ -36,12 +37,11 @@ export class Beast {
     if (this.k === 'dragon') this.wave.forEach((b, i) => this.add(b, (b.name === 'Neck' ? .1 : .075) * sn(T * 5 - i * .55) * (1 - limp), .05 * sn(T * 2.5 - i * .4), 0));
     this.tails.forEach((b, i) => this.add(b, fly ? .2 * sn(T * 2 * PI * fly.hz - 1.2 - i * 1.1) : .06 * sn(T * 2.1 - i * .7), .16 * sn(T * 2.6 - i * .8) * (1 + rage), 0));
     const back = sm(at / .5) * (1 - sm((at - .5) / .14)), out = sm((at - .5) / .14) * (1 - sm((at - .72) / .28)), nk = this.necks, open = Math.max(back * .4, out, hurt * .9) * .62;
-    nk.forEach((b, i) => { const n = this.per > 1 ? i % this.per : i, own = this.k === 'hydra' ? .75 + .5 * sn(i * 5.1) : 1; this.add(b, ((-back * .75 + out * .95) * own - hurt * .5) / this.per, (turn + cruise * 2.2 * sm((sn(T * .9) - .2) / .6)) / this.per + sn(T * 21 + i) * hurt * .12, 0); }); if (!nk.length && this.k !== 'mammoth') { this.add('Head', -back * .5 + out * .5 - hurt * .3); this.add('Chest', -back * .35 + out * .3); }
-    this.jaws.forEach((b, i) => this.add(b, open + (rage ? .12 + .08 * sn(T * 7 + i) : 0))); if (this.B.Tongue) this.add('Tongue', 0, .3 * sn(T * 14), 0); this.add('Spine', -back * .12 + out * .14, 0, sn(T * 26) * hurt * .1);
-    if (this.k === 'mammoth') { this.add('Hips', -back * .42 + out * .1); this.hp.position.y += back * .3; this.add('LeftFrontUpLeg', -back * .9); this.add('RightFrontUpLeg', -back * .6); this.add('Head', -back * .35 + out * .35 - hurt * .3, turn, sn(T * 20) * hurt * .15); this.add('Trunk', -back * 1.5 - out * .9 + .12 * sn(T * 2.4), .15 * sn(T * 1.7), 0); }
-    if (limp) for (const b of nk) this.add(b, limp * .5 / this.per); this.mat.emissiveIntensity = hurt * .32 + (rage ? .1 + .06 * sn(T * 8) : 0);
+    if (!M) {
+      nk.forEach((b, i) => { const n = this.per > 1 ? i % this.per : i, own = this.k === 'hydra' ? .75 + .5 * sn(i * 5.1) : 1; this.add(b, ((-back * .75 + out * .95) * own - hurt * .5) / this.per, (turn + cruise * 2.2 * sm((sn(T * .9) - .2) / .6)) / this.per + sn(T * 21 + i) * hurt * .12, 0); }); if (!nk.length) { this.add('Head', -back * .5 + out * .5 - hurt * .3); this.add('Chest', -back * .35 + out * .3); }
+      this.jaws.forEach((b, i) => this.add(b, open + (rage ? .12 + .08 * sn(T * 7 + i) : 0))); if (this.B.Tongue) this.add('Tongue', 0, .3 * sn(T * 14), 0); this.add('Spine', -back * .12 + out * .14, 0, sn(T * 26) * hurt * .1);
+    } else this.add('Neck', 0, turn * .5 * (at > 0 ? 0 : 1));
+    if (limp && !M) for (const b of nk) this.add(b, limp * .5 / this.per); this.mat.emissiveIntensity = hurt * (M ? .45 : .8) + (rage ? .22 + .12 * sn(T * 8) : 0);
   }
-  // four legs, corner to corner, with the weight going from side to side
-  mammoth(rate) { const p = this.ph * 6.6, a = .1 + .32 * Math.min(1, rate * .7); this.add('LeftFrontUpLeg', sn(p) * a); this.add('RightHindUpLeg', sn(p + .5) * a); this.add('RightFrontUpLeg', sn(p + PI) * a); this.add('LeftHindUpLeg', sn(p + PI + .5) * a); this.add('Hips', .03 * sn(p * 2), 0, .045 * sn(p)); this.hp.position.y += .035 * Math.abs(sn(p + .4)); this.add('Head', .07 * sn(p * 2 + 1), .05 * sn(p), 0); }
   mouth(o) { return this.head.localToWorld(o.set(0, 0, .25)); }
 }
