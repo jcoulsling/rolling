@@ -33,6 +33,10 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Grand Prix.** Seven cups of three or four races against three of the other characters, 10, 7, 5 and 3 points a race. The cups are the list `CUPS` in `vs.js`. A computer racer that gets too far in front eases off.
 
+**Team Up.** You and a friend the computer plays go through a place's campaign stages together. A stage clears when either
+gets to the end, and whoever falls comes back beside the other. Bosses have half as many hits again and both players'
+rams count. Each place remembers which stage you are on. Not online.
+
 **Knockout** (in `vs.js`). Four racers on a race course; whoever is last through each of two gates is out, and the last two race to the finish. Against the computer only.
 
 **Racing roads.** Eight made only for racing are in `racecourses.js` (wide straights, boost strips, two with glides), in two more cups, so there are seven. Change the count in `server/server.src.js` if you add one.

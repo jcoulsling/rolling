@@ -32,8 +32,8 @@ export function makeBoss(k, root, tr, say, zoo) {
   const spot = (q, lat, up, out) => out.copy(q.p).addScaledVector(q.R, Math.max(-q.w / 2 + 1.4, Math.min(q.w / 2 - 1.4, lat))).addScaledVector(q.U, up);
   const lateral = sim => { const q = sim.sample(); return a.copy(sim.p).sub(q.p).dot(q.R); };
   const B = { laps: 1, hp: K.hp, max: K.hp, name: K.name, drops, orbs, body, get at() { return atk ? atk.t : 0; }, get cruise() { return 1 - sm(face); }, hurt() { flinch = .6; },
-    update(dt, sim, live) {
-      T += dt; flinch = Math.max(0, flinch - dt); bar.style.display = live ? '' : 'none'; bar.querySelector('u').style.width = 100 * B.hp / K.hp + '%';
+    update(dt, sim, live, others) {
+      T += dt; flinch = Math.max(0, flinch - dt); bar.style.display = live ? '' : 'none'; bar.querySelector('u').style.width = 100 * B.hp / B.max + '%';
       const L = tr.lanes[sim.lane], left = L[L.length - 1].s - L[sim.idx].s, rage = B.hp <= K.hp / 2 && B.hp > 0, sp = sim.v.length();
       // it comes in with a roar, and rears back before every throw
       if (first && T > .5) { first = 0; atk = { t: 0, len: 1.5 }; } if (atk && (atk.t += dt / atk.len) >= 1) atk = null; const w = atk ? atk.t : 0, back = sm(w / .5) * (1 - sm((w - .5) / .14)), lunge = sm((w - .5) / .14) * (1 - sm((w - .72) / .28)), hurt = Math.min(1, flinch / .6);
@@ -42,7 +42,7 @@ export function makeBoss(k, root, tr, say, zoo) {
       if (R) { const x = a.copy(body.position).sub(R.q.p).dot(R.q.R); lit = x < -3.5 ? 0 : x > 3.5 ? 2 : 1; tr.dodge = R.d < 80 ? [{ i: R.i, lat: LANES[lit] }] : null; }
       mark.visible = !!(live && R && R.d < 90 && !ramming); if (mark.visible) { mark.position.copy(R.q.p).addScaledVector(R.q.R, LANES[lit]).addScaledVector(R.q.U, 2.9); mark.quaternion.setFromUnitVectors(a.set(0, 1, 0), R.q.U); markM.color.set(sp >= NEED ? '#35ff6a' : '#ff2a1a'); mark.scale.setScalar(1 + Math.sin(T * 9) * .07); }
       // he has crossed the lip of the ramp: fast enough, and he is off into it
-      if (live && R && !ramming && !sim.dead && R.d < 2.5 && R.d > -2 && last !== R.i) { const x = a.copy(sim.p).sub(R.q.p).dot(R.q.R), k = LANES.findIndex(l => Math.abs(x - l) < 3.4); if (k >= 0 && a.copy(sim.p).sub(R.q.p).dot(R.q.U) < 4) { last = R.i; if (sp >= NEED && k === lit) strike(sim); else { say(sp < NEED ? 'slow' : 'miss'); sim.v.addScaledVector(R.q.U, 9); sim.ground = 0; sim.airT = .2; sim.noStick = .4; } } }
+      for (const s of others ? [sim, ...others] : [sim]) { const r = B.hp > 0 ? nextRam(s) : null, key = r && r.i + '.' + (s.laps || 0); if (live && r && !s.rm && !s.dead && r.d < 2.5 && r.d > -2 && s.lastRam !== key) { const x = a.copy(s.p).sub(r.q.p).dot(r.q.R), k = LANES.findIndex(l => Math.abs(x - l) < 3.4); if (k >= 0 && a.copy(s.p).sub(r.q.p).dot(r.q.U) < 4) { s.lastRam = key; if (s.v.length() >= NEED && k === lit) strike(s); else { say(s.v.length() < NEED ? 'slow' : 'miss'); s.v.addScaledVector(r.q.U, 9); s.ground = 0; s.airT = .2; s.noStick = .4; } } } }
       if (B.hp > 0 && ramming) { /* it sees him coming, and takes it */ if (an) an.pose(dt, { clip: K.clip || 'Idle', rate: .5, hurt, fly: K.fly, rage }); }
       else if (B.hp > 0) {
         const ahead = hold ? at(0, R.i, 13 + size * .2) : at(sim.lane, sim.idx, 15 + Math.min(5, size * .4) + back * 1.5 - lunge * 3.5 + hurt * 4), inn = 1 - sm(T / 1.6), sway = Math.min(K.walk ? 2.4 : 3.4, ahead.w / 2 - 1.5), lat = hold ? LANES[slot] : Math.sin(T * (rage ? 1.15 : .8)) * sway;
