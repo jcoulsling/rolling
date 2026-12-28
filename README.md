@@ -37,6 +37,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Racing roads.** Eight made only for racing are in `racecourses.js` (wide straights, boost strips, two with glides), in two more cups, so there are seven. Change the count in `server/server.src.js` if you add one.
 
+**Party games** (`games.js`). Chilli Grab: 90 seconds, most chillies wins. Target Glide: three flights onto rings on the deck. Against the computer only.
+
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.
 
 Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Races can be run on all eight levels or on three shorter race roads. In a race no part of a level needs one certain colour. If the only open lobby is for the other game, you join that one, so nobody waits alone.

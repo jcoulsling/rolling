@@ -353,3 +353,4 @@ html[data-big] .tri button{padding:0 .5rem}
 #cards.many{display:grid;grid-template-columns:repeat(6,1fr);height:auto;row-gap:.45rem}#cards.many .card{min-height:2.9rem}
 #places .tro{display:inline-flex;vertical-align:-.15rem;margin-right:.25rem}#places .tro svg{width:.95rem;height:.95rem}#places .t1{color:#d8894a}#places .t2{color:#dfe6ea}#places .t3{color:#ffd23a}#places small{opacity:1}
 #vmode{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;overflow:visible}#vmode .who{width:auto;min-width:0;font-size:.95em}
+#versus [hidden]{display:none!important}body[data-pg]:not([data-pg=""]) .vw .pos,body[data-pg]:not([data-pg=""]) .vway{display:none}body[data-pg]:not([data-pg=""]) .vw .vlap{position:absolute;right:1rem;left:auto;bottom:calc(8rem + var(--sab));top:auto;font-size:1.3rem}
