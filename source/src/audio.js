@@ -50,7 +50,7 @@ let far = 0, seam = 4, rollT = 0, drift = 1, driftT = 0;
 // surf: the road he is on, or 'board' for wheels
 export function rolling(sp, gnd, surf) {
   if (!ac) return; const L = LOOP.roll, t = ac.currentTime, dt = Math.min(.1, t - rollT), wheels = surf === 'board'; rollT = t; if (!L) return; if (t > driftT) { drift = R(.82, 1.12); driftT = t + R(.4, 1.4); }
-  L.g.gain.setTargetAtTime(gnd && sp > .4 ? Math.min(wheels ? .3 : .2, sp * (wheels ? .014 : .0065)) * drift : 0, t, gnd ? .09 : .04); L.f.frequency.setTargetAtTime((wheels ? 700 : surf === 5 ? 600 : 260) + sp * (wheels ? 95 : 42) * drift, t, .12); L.s.playbackRate.setTargetAtTime((wheels ? .85 : .6) + Math.min(.6, sp * .014) * drift, t, .15);
+  L.g.gain.setTargetAtTime(gnd && sp > .4 ? Math.min(wheels ? .16 : .075, sp * (wheels ? .008 : .003)) * drift : 0, t, gnd ? .09 : .04); L.f.frequency.setTargetAtTime(/* dull, so that it is something heavy on stone and not a rush of air */ (wheels ? 600 : surf === 5 ? 420 : 190) + Math.min(24, sp) * (wheels ? 45 : 11) * drift, t, .12); L.s.playbackRate.setTargetAtTime((wheels ? .85 : .6) + Math.min(.6, sp * .014) * drift, t, .15);
   // two axles over a joint in the concrete: clack-clack, at no set distance
   if (wheels && gnd && sp > 3) { far += sp * dt; if (far > seam) { far = 0; seam = R(5, 15); const w = Math.min(.17, .05 + sp * .004); play('wood', w, R(.7, .95)); play('wood', w * .8, R(.7, .95), Math.min(.12, 1.6 / sp)); } }
 }
@@ -64,10 +64,11 @@ export const TUNES = [['tea', 'Jasmine Flower', 'Title screen'], ['road', 'The C
 // one tune picked in the settings plays everywhere. track(null) gives every place its own again
 let own = null, due = null; export const tuneKey = k => TUNES.some(t => t[0] === k) ? k : null;
 export function track(k) { own = tuneKey(k); if (own) tuneIn({ k: own }); else if (due) tuneIn(due); }
-let turnT = 0, air = null, airK = null; const airBuf = {};
+let turnT = 0, air = null, airK = null, airOn = true; const airBuf = {};
 // the background sound of a place, under the music. It goes with the sounds slider. ambience(null) stops it
+let airWas = null; export function background(on) { if (airOn === on) return; airOn = on; ambience(airWas); } // the switch in Settings
 export function ambience(k) {
-  airK = AMB[k] ? k : null; if (!ac) return; if (air && air.k === airK) return;
+  airWas = k; airK = airOn && AMB[k] ? k : null; if (!ac) return; if (air && air.k === airK) return;
   if (air) { const { s, g } = air; g.gain.setTargetAtTime(0, ac.currentTime, .2); s.stop(ac.currentTime + 1); air = null; } if (!airK) return;
   const want = airK; (airBuf[want] ||= (async () => { let b; const u = AMB[want]; if (u.length < 200) { const r = await fetch(u); if (!r.ok) throw 0; b = await r.arrayBuffer(); } else { const t = atob(u), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); b = a.buffer; } return new Promise((ok, no) => ac.decodeAudioData(b, ok, no)); })()).then(b => { if (airK !== want || (air && air.k === want)) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = 24.25; g.gain.value = 0; g.gain.setTargetAtTime(.55, ac.currentTime, .6); s.connect(g).connect(fx); s.start(0, .25); air = { s, g, k: want }; }).catch(() => { delete airBuf[want]; });
 }
