@@ -33,6 +33,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Grand Prix.** Five cups of three or four races against three of the other characters, 10, 7, 5 and 3 points a race. The cups are the list `CUPS` in `vs.js`. A computer racer that gets too far in front eases off.
 
+**Knockout** (in `vs.js`). Four racers on a race course; whoever is last through each of two gates is out, and the last two race to the finish. Against the computer only.
+
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.
 
 Press **Online**, then **Find a game**. You go into the next open lobby. Once two people are in, press **Vote to start**: the game begins when more than half have voted. If nobody votes it starts by itself after 45 seconds, or sooner with four. Tap a map to vote for it: most votes wins, and a tie is settled by a random draw between the leaders. Races can be run on all eight levels or on three shorter race roads. In a race no part of a level needs one certain colour. If the only open lobby is for the other game, you join that one, so nobody waits alone.
