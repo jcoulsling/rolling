@@ -377,3 +377,176 @@ html[data-big] .tri button{padding:0 .5rem}
 @media (orientation:landscape) and (max-height:560px){#gago{left:auto;right:calc(1.4rem + var(--sar));width:15rem;margin:0}#gaw{left:auto;right:calc(1.4rem + var(--sar));width:19rem;margin:0;bottom:calc(7.2rem + var(--sab))}}
 #ups.alb{grid-template-columns:repeat(auto-fill,minmax(5.4rem,1fr))!important}#ups.alb>.big{grid-column:1/-1;min-height:0}#ups.alb>.big small{font-weight:500;color:var(--mute);display:block}#ups.alb h3{grid-column:1/-1;display:flex;gap:.8rem;align-items:baseline;margin:.9rem 0 .1rem;text-align:left;font:500 1rem/1 SC;color:var(--mute)}#ups.alb h3 b{font:900 1.35rem/1 var(--big);color:var(--r)}#ups.alb h3 span:last-child{margin-left:auto}.it.gh{border-color:var(--r);min-height:7rem}.it.gh b{font-size:.95rem}.it.gh.on{outline:.18rem solid var(--gold)}.it.un{justify-content:center;opacity:.55}.it.un span{font:900 2.2rem/1 var(--big);color:var(--r)}
 #shop #tabs{gap:.25rem}#shop #tabs button{min-width:0;font-size:.9rem}
+/* Neon sign theme for Chongqing Roll. Append to the end of ui.css.
+   NR is Racing Sans One drawn at 74%, which is as wide as the old font, so every --big label keeps its old fit.
+   NB is the same file at full size, for the headings and big numbers that have room. */
+@font-face{font-family:NR;font-weight:100 900;size-adjust:74%;src:url(ui/racing.woff2) format("woff2")}
+@font-face{font-family:NB;font-weight:100 900;src:url(ui/racing.woff2) format("woff2")}
+:root{--ink:#17110e;--ink2:#2d221b;--white:#fff6e2;--mute:#cdbaa0;--gold:#ffbf2e;--chil:#ff4a2a;--big:NR,ZH,"Arial Narrow",sans-serif;--neon:NB,ZH,"Arial Narrow",sans-serif;
+ --box:#2a120c;--sh:0 0 2px rgba(18,10,8,.95),0 1px 2px rgba(18,10,8,.9),0 2px 10px rgba(18,10,8,.55);
+ --red:0 0 .05em #ff6a3c,0 0 .14em rgba(255,60,24,.9),0 0 .34em rgba(255,50,20,.42);--amb:0 0 .04em #ffc24a,0 0 .12em rgba(255,157,10,.85),0 0 .36em rgba(255,150,20,.5);
+ --sign:inset 0 0 0 .16rem #d9a03a,inset 0 0 0 .3rem #6d3a0a,inset 0 0 0 .42rem #ffe2a0,inset 0 0 .9rem .3rem rgba(255,150,20,.42),0 0 0 .14rem #17110e}
+
+/* ---------- the old teal, re-tinted warm, rule by rule (made by a script from ui.css) */
+#scrim{background:linear-gradient(rgba(20,13,10,.62),rgba(20,13,10,.3) 45%,transparent)}
+#way::before,#way i{background:rgba(255,246,226,.5);box-shadow:0 0 0 1.5px rgba(20,13,10,.55)}
+#way b{border:2px solid #fff6e2}
+#hearts .i.gone{color:rgba(20,13,10,.55)}
+.ic .i{filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 1px 2px rgba(20,13,10,.8))}
+#em s,#need s,.pt s{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(20,13,10,.75),0 3px 12px rgba(18,10,8,.4)}
+#em.none s{background:rgba(20,13,10,.22);box-shadow:inset 0 0 0 2px rgba(255,246,226,.55),0 0 0 1.5px rgba(20,13,10,.4)}
+#rain i{background:rgba(20,13,10,.5);box-shadow:0 0 0 1.5px rgba(255,246,226,.5)}
+#rain i.on{box-shadow:0 0 0 1.5px rgba(20,13,10,.7)}
+#dial .face{fill:rgba(20,13,10,.74)}
+#dial .rim{stroke:rgba(20,13,10,.55)}
+.slope{background:rgba(20,13,10,.55)}
+.slope::before{background:rgba(255,246,226,.38)}
+#big b{text-shadow:0 0 3px rgba(18,10,8,.9),0 3px 0 rgba(18,10,8,.55),0 6px 26px rgba(18,10,8,.5)}
+#art::after{background:linear-gradient(rgba(20,13,10,.5),transparent 15%,transparent 36%,rgba(23,17,14,.55) 47%,var(--ink) 59%)}
+#art.run::after{background:linear-gradient(rgba(20,13,10,.35),transparent 15%,transparent 46%,var(--ink) 61%)}
+#pause,#res{background:linear-gradient(rgba(23,17,14,.25),rgba(23,17,14,.3) 18%,rgba(23,17,14,.93) 44%,var(--ink) 60%)}
+.sg small{color:#7a4a1c}
+.sign:disabled .ln{background:#4a382b}
+.stops::before{background:#7d6650}
+.who{color:#c9b69c}
+#how{color:#eadcc4}
+#load .zh{text-shadow:0 0 3px rgba(18,10,8,.7),0 4px 24px rgba(18,10,8,.55)}
+.fact{color:#eadcc4}
+#info .zh{text-shadow:0 0 3px rgba(18,10,8,.7),0 4px 24px rgba(18,10,8,.55)}
+.mark{color:#b8a48a}
+.mark .i{color:#7d6650}
+.card.no b{border-color:#7d6650;color:#b8a48a}
+.buy:disabled{background:rgba(20,13,10,.35);color:#fff6e2}
+.pw.no{--d:#2d221b}
+.mi{border-top:2px solid #4a382b}
+#credits p{color:#eadcc4}
+@media (orientation:landscape){#art::after{background:linear-gradient(90deg,var(--ink) 38%,rgba(23,17,14,.72) 47%,transparent 64%),linear-gradient(rgba(20,13,10,.4),transparent 20%)}#art.run::after{background:linear-gradient(90deg,var(--ink) 37%,rgba(23,17,14,.6) 45%,transparent 58%)}#pause,#res{background:linear-gradient(90deg,var(--ink) 34%,rgba(23,17,14,.9) 48%,rgba(23,17,14,.12) 76%)}}
+#versus{background:linear-gradient(rgba(23,17,14,.55),rgba(23,17,14,.94) 32%)}
+#versus #vhow{color:#eadcc4}
+.vc{border-bottom:.4rem solid #7d6650}
+.vdial .face{fill:rgba(20,13,10,.74)}
+.vdial .rim{stroke:rgba(20,13,10,.55)}
+.vem s{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(20,13,10,.75)}
+.vway i{background:#7d6650}
+.vbig b{text-shadow:0 0 3px rgba(18,10,8,.9),0 4px 0 rgba(18,10,8,.55),0 6px 26px rgba(18,10,8,.5)}
+.spin{background:rgba(20,13,10,.72)}
+.pipz u{background:rgba(20,13,10,.6)}
+#vpause,#vres{background:linear-gradient(rgba(23,17,14,.25),rgba(23,17,14,.3) 18%,rgba(23,17,14,.93) 44%,var(--ink) 60%)}
+#online{background:linear-gradient(rgba(23,17,14,.2),rgba(23,17,14,.5) 30%,rgba(23,17,14,.95) 55%)}
+#onote,#osub{color:#eadcc4}
+#olist div{background:rgba(45,34,27,.8);border-top:.4rem solid #7d6650}
+.sw{box-shadow:0 0 0 2px #7d6650}
+.vnote{color:#eadcc4}
+.vcs.reel .vc{border-color:#7d6650}
+@media (orientation:landscape){#online:has(#owait:not([style*=none])){background:rgba(23,17,14,.86)}}
+@media (orientation:portrait){#online:has(#owait:not([style*=none])){background:linear-gradient(rgba(23,17,14,.45),rgba(23,17,14,.95) 30%)}}
+.whos .who{background:rgba(45,34,27,.86);border-bottom:.35rem solid #7d6650}
+.whos[data-big] .who span:last-child{background:linear-gradient(transparent,rgba(20,13,10,.88) 60%)}
+.hw{background:rgba(45,34,27,.86)}
+.hw small{color:#eadcc4}
+.vc b,#omap .vc b{background:linear-gradient(transparent,rgba(20,13,10,.9) 55%)}
+.vc.duo .pv{background:rgba(20,13,10,.9)}
+.pv button{background:rgba(45,34,27,.9)}
+.pp i{border:.2rem solid #7a4a1c}
+#res,#vres{background:linear-gradient(rgba(23,17,14,0),rgba(23,17,14,0) 26%,rgba(23,17,14,.93) 47%,var(--ink) 60%)}
+@media (orientation:landscape){#res{background:linear-gradient(90deg,var(--ink) 34%,rgba(23,17,14,.88) 46%,rgba(23,17,14,0) 62%)}body[data-vs=race] #vres{background:linear-gradient(90deg,var(--ink) 34%,rgba(23,17,14,.88) 46%,rgba(23,17,14,0) 62%)}}
+.hats{background:rgba(45,34,27,.86);border-bottom:.28rem solid #7d6650}
+#lap{text-shadow:0 1px 3px rgba(18,10,8,.8)}
+.vlap{text-shadow:0 1px 3px rgba(18,10,8,.9)}
+#opskip{background:rgba(20,13,10,.72)}
+.row{border-bottom:2px solid #4a382b}
+.row input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ln) calc(var(--v)*100%),#7d6650 0)}
+.row input::-moz-range-track{background:linear-gradient(90deg,var(--ln) calc(var(--v)*100%),#7d6650 0)}
+.tg{background:#4a382b;color:#b8a48a}
+#std i{background:#7d6650}
+#stskip{background:rgba(20,13,10,.72)}
+#face{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(20,13,10,.75)}
+.mark.md2 .i{color:#fff6e2!important}
+@media (orientation:landscape) and (max-height:480px){#online.on:not(:has(#owait:not([style*=none]))){background:rgba(23,17,14,.9)}}
+#face{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px rgba(20,13,10,.75)}
+#menu{background:linear-gradient(rgba(20,13,10,.5),transparent 20%,transparent 44%,rgba(23,17,14,.7) 56%,var(--ink) 70%)}
+@media (orientation:landscape){#menu{background:linear-gradient(90deg,var(--ink) 34%,rgba(23,17,14,.78) 44%,transparent 60%)}}
+.trial button{background:rgba(45,34,27,.86)}
+#ptop button,#pwear button{background:rgba(23,17,14,.72)}
+#pspec{background:rgba(23,17,14,.7)}
+#phow{background:rgba(23,17,14,.8)}
+#pend{background:rgba(23,17,14,.92)}
+#pend dl div{border-bottom:1px solid #4a382b}
+#plhome{background:rgba(23,17,14,.72)}
+.sign2{background:#fff6e2}
+#plw{background:rgba(23,17,14,.92)}
+#tabs button{background:rgba(45,34,27,.7);border-bottom:.25rem solid #7d6650}
+.it{background:rgba(45,34,27,.7);border-bottom:.25rem solid #4a382b}
+#pmus{background:rgba(23,17,14,.92)}
+#edt .sq{background:rgba(23,17,14,.82)}
+#edn{background:rgba(23,17,14,.82)}
+#edgo:disabled{background:#7d6650}
+#edbot{background:rgba(23,17,14,.9)}
+#edth button{background:rgba(45,34,27,.8)}
+.edg button span{background:linear-gradient(transparent,rgba(23,17,14,.85))}
+.edc{background:rgba(45,34,27,.7);border-bottom:.25rem solid #4a382b}
+@media (orientation:landscape) and (max-height:560px){#edtl{background:rgba(23,17,14,.9)}#edth.on{background:rgba(23,17,14,.9)}}
+#edtr button{background:rgba(45,34,27,.8)}
+#board{background:rgba(23,17,14,.93)}
+#tbl th,#tbl td{border-bottom:1px solid #4a382b}
+#tbl td span{color:#a8937a}
+#tbl .md2{color:#fff6e2}
+#obl li{border-bottom:1px solid #4a382b}
+#vrr.gp div{background:rgba(45,34,27,.75)}
+#vrr.gp .me dt b,#vrr.gp .me small{color:#7d6650}
+.vc em{--cut:#17110e}
+#menu{background:linear-gradient(rgba(20,13,10,.45),transparent 18%,transparent 52%,rgba(23,17,14,.75) 68%,var(--ink) 80%)}
+#more #all{border:.15rem solid #7d6650}
+@media (orientation:landscape) and (max-height:560px){#menu{background:linear-gradient(90deg,rgba(20,13,10,.9),rgba(20,13,10,.72) 36%,transparent 60%)}}
+#face{box-shadow:inset 0 0 0 5px #fff,0 0 0 2px rgba(20,13,10,.75)}
+#places button{border-bottom:.25rem solid #7d6650}
+@media(orientation:portrait){#pipe #phow{background:rgba(23,17,14,.94)}}
+#trl{border-bottom:2px solid #4a382b}
+#trl button{background:#2d221b}
+#trr{border-bottom:2px solid #4a382b}
+
+/* ---------- the sign itself: lit on top, unlit underneath */
+#logo>*{display:none}
+#logo{aspect-ratio:1100/442;background:url(ui/logo.webp) 50% 50%/contain no-repeat,url(ui/logo-off.webp) 50% 50%/contain no-repeat;animation:neon 11s .5s infinite step-end both}
+@keyframes neon{0%,.8%,2.2%,3.4%,61%,62.1%,100%{background-position:50% 50%,50% 50%}.4%,1.4%,2.9%,60.6%,61.5%{background-position:50% -300vh,50% 50%}}
+body[data-calm] #logo{animation:none}@media (prefers-reduced-motion:reduce){#logo{animation:none}}
+
+@media (orientation:portrait){#menu #logo{width:min(100%,24rem)!important;max-width:none;margin:1.9rem auto auto!important}}
+@media (orientation:landscape) and (max-height:560px){#menu #logo{width:20rem!important;max-width:none;margin-bottom:auto!important}}
+
+/* ---------- headings are lit */
+.bar h2{font:400 1.8rem/1.1 var(--neon);color:#fff3dc;text-shadow:var(--red);letter-spacing:.01em}
+.ttl{font-family:var(--neon);font-size:clamp(2.5rem,11.6vw,3.5rem);line-height:1;color:#fff3dc;text-shadow:var(--red);letter-spacing:0}
+#rt{font:400 1.75rem/1.1 var(--neon);color:#fff3dc;text-shadow:var(--red)}
+#rv{font-family:var(--neon);font-size:4.3rem;line-height:.95;color:#fffbe6;text-shadow:var(--amb);letter-spacing:0;align-items:center}#rv em{font:700 1.05rem/1 SC;text-shadow:none;white-space:nowrap;flex:none;border-radius:.3rem;margin:0}
+#big b{font-family:var(--neon);font-size:clamp(3.4rem,16.5vw,6.4rem);line-height:1;color:#fff3dc;text-shadow:0 0 3px #17110e,0 0 .04em #ff6a3c,0 0 .14em rgba(255,60,24,.95),0 3px 0 rgba(18,10,8,.6),0 5px 22px rgba(18,10,8,.6);letter-spacing:0}
+#story #stt{font-family:var(--big)}
+
+/* ---------- the clock: amber tube numbers on a dark plate */
+#clock{font-family:var(--neon);font-size:2.55rem;line-height:1.12;color:#fffbe6;text-shadow:var(--amb);padding:.12rem .7rem .4rem;background:rgba(42,18,12,.9);border-radius:.5rem;box-shadow:0 0 0 .14rem #d9a03a,0 0 0 .24rem #17110e}
+#t1{letter-spacing:0}#t2{font-size:1.4rem;font-weight:400}#way{margin-top:.2rem}#lap{text-shadow:none}
+
+/* ---------- big buttons: a dark metal box with one amber tube round the edge */
+.sign,.sign2,.it.big .buy{background:var(--box);color:#fffbe6;border-radius:.6rem;box-shadow:var(--sign)}
+.sign{padding:.75rem 1.1rem .8rem;min-height:4.5rem}.sign .ln{display:none}.sign:has(.si){padding-left:4.6rem}
+.si{color:#ffbf2e;--cut:var(--box);left:1.15rem;top:50%;width:2.6rem;height:2.6rem;margin-top:-1.3rem}
+.sg small{color:#ffd58a}.sg b,.sg:has(b:empty) small{font:400 1.56rem/1.25 var(--neon);color:#fffbe6;text-shadow:var(--amb)}.sg i{color:#ffd58a}.sg:has(b:empty){min-height:2.6rem}
+.sign:active{background:#ffbf2e;color:#2a120c}.sign:active .sg b,.sign:active .sg small{color:#2a120c!important;text-shadow:none}
+.sign:disabled{background:var(--ink2);box-shadow:inset 0 0 0 .16rem #5c4836}.sign:disabled .sg b,.sign:disabled .sg small{color:var(--mute);text-shadow:none}
+#versus #vgo:not(:disabled){box-shadow:var(--sign),0 1.3rem 0 .9rem var(--ink)}
+.sign2{border:0;font:400 1.5rem/1.1 var(--neon);text-shadow:var(--amb)}.it.big .buy{font:400 1.35rem/1.1 var(--neon);text-shadow:var(--amb)}
+
+/* ---------- small labels stay plain */
+.it b,.stop,#menu .stop,#tabs button,.tri button,.chips button,.mark b,dd,.card b s,.trial button,.hats .hv,.whos .who,#places b,#trl button,.edg button span,#tbl th[scope=row],#tbl th:first-child,#obl li b,.row,.mi.half,#lap,.vc,kbd,.gpay{font-family:SC,"Helvetica Neue",Arial,sans-serif;font-weight:700}
+.sg i,.stop em{font-family:var(--big)}
+
+/* the tightest ones keep the narrow face they were laid out with */
+.stop,#menu .stop,.whos .who,.tri button,.hats .hv,.vc,.card b s,kbd,#places b{font-family:XC,ZH,"Arial Narrow",sans-serif;font-weight:900}
+
+/* ---------- what is picked gets the light */
+#tabs .sel,.tri button.sel,.chips .sel{background:var(--box);color:#fff6e2;border-color:transparent;box-shadow:inset 0 0 0 .13rem #ffbf2e,inset 0 0 .5rem rgba(255,157,10,.45)}
+.it.on{background:var(--box);border-color:transparent;box-shadow:inset 0 0 0 .13rem #ffbf2e,inset 0 0 .7rem rgba(255,157,10,.4)}
+.mi{font:400 1.5rem/1.1 var(--neon)}.mi.half{font:700 1.45rem/1 SC}
+/* the machine and the album under the sign */
+#gahome,#gatok{background:var(--box);border-radius:.5rem;box-shadow:inset 0 0 0 .13rem #d9a03a}#gatok{font-family:var(--neon);font-weight:400;color:#fffbe6;text-shadow:var(--amb)}
+#gac h2,#ups.alb h3 b{font-family:var(--neon);font-weight:400}#gac h2{color:#fff3dc;text-shadow:var(--red)}
