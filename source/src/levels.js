@@ -95,7 +95,7 @@ export const STAGES = [
     },
   },
   {
-    id: 'cable', name: 'Above the Fog', zh: '长江索道', place: 'Yangtze River Cableway', orbs: [6, 3], par: 165, theme: 'dawn',
+    id: 'cable', name: 'Above the Fog', zh: '长江索道', place: 'Yangtze River Cableway', orbs: [6, 3], par: 168, theme: 'dawn',
     fact: 'The cableway is 1,166 metres long. Locals call it the air bus, and it used to be an ordinary commute.',
     tip: 'Feather makes you light, and fog turns into floor',
     make(t) {

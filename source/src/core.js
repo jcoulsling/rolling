@@ -618,14 +618,16 @@ export class Sim {
   // the funnel, the drop and the big turn on the rope (see Track.funnel). Nothing here is on rails: he rolls on the bowl, falls, and swings, all from his own speed
   whirl(dt, inp) {
     const z = this.sl, f = z.f; z.t += dt; _d.copy(this.p); this.ground = 0; this.airT = .2; this.stuck = 0; this.carry = null; this.ball = !this.puff && z.k < 2; const sw = inp.slash || inp.flick, W = 1.1, wide = f.R - W, dep = r => { const x = cl((r - W) / wide, 0, 1); return -f.D * (1 - x) ** 2; };
-    if (z.k === 0) { // a ball in a bowl: gravity, the slope under him, a little rolling drag, and whatever he is swiped. Fast he rides high, slow he sinks to the hole
-      const auto = this.baby || !(this.v.lengthSq() > 9), r0 = Math.hypot(this.p.x - f.c.x, this.p.z - f.c.z) || .01;
-      if (sw) { const m = Math.hypot(sw.x, sw.y) || 1; _b.copy(this.F).setY(0).normalize(); _c.crossVectors(_b, Y); this.v.addScaledVector(_b, sw.y / m * Math.min(m * 5, 9)).addScaledVector(_c, sw.x / m * Math.min(m * 5, 9)); this.emit('slash'); } if (auto) this.v.addScaledVector(_c.set(-(this.p.z - f.c.z) * z.sg, 0, (this.p.x - f.c.x) * z.sg).divideScalar(-r0), 10 * dt);
-      this.v.y -= G * 5 / 7 * dt; this.v.multiplyScalar(Math.exp(-dt * (.3 + .1 * z.t))); const sp = this.v.length(); if (sp > 42) this.v.multiplyScalar(42 / sp); this.p.addScaledVector(this.v, dt);
-      let dx = this.p.x - f.c.x, dz = this.p.z - f.c.z, r = Math.hypot(dx, dz) || .01; const top = f.R - .9; dx /= r; dz /= r; if (r > top && this.p.y < f.c.y + 3.4) { const o = this.v.x * dx + this.v.z * dz; this.p.x -= dx * (r - top); this.p.z -= dz * (r - top); r = top; if (o > 0) { this.v.x -= dx * o * 1.15; this.v.z -= dz * o * 1.15; if (o > 6) this.emit('land', o / 20); } } // the fence round the rim
-      const s = r > W ? 2 * f.D * (1 - (r - W) / wide) / wide : 0, h = f.c.y + dep(r); _c.set(-dx * s, 1, -dz * s).normalize(); const gap = (this.p.y - h) * _c.y - this.rad; if (gap < 0) { this.p.addScaledVector(_c, -gap); const o = this.v.dot(_c); if (o < 0) this.v.addScaledVector(_c, -o); this.ground = .05; this.airT = 0; } this.up.lerp(_c, Math.min(1, dt * 12)).normalize();
-      this.idx = Math.max(this.idx, f.i0 + Math.round((1 - (r - W) / wide) * (f.i1 - f.i0))); const c = this.cine ||= { p: new V3(), l: new V3() }; c.p.copy(f.c).addScaledVector(f.T, -f.R - 7).addScaledVector(Y, 12); c.l.copy(f.c).lerp(this.p, .45).addScaledVector(Y, -2);
-      if (r < 1.95 || this.p.y < f.c.y - f.D + .4) { z.k = 1; z.t = 0; this.emit('drop', f); } else if (r > f.R + 3) { this.sl = this.cine = null; return; }
+    if (z.k === 0) { // a coin in a charity funnel: round and round the wall, tighter and faster to turn as he sinks, until the hole takes him
+      if (z.r === undefined) { z.r = z.r0 = cl(z.r0, 6, f.R - 1.1); z.a = Math.atan2(this.p.z - f.c.z, this.p.x - f.c.x); z.from = this.p.clone(); z.boost = 0; }
+      if (sw && sw.y > 0) { z.boost = Math.min(10, z.boost + 4); this.emit('slash'); } z.boost *= Math.exp(-dt * .8);
+      const T = 3.6, u = cl(z.t / T, 0, 1), r = 1.9 + (z.r0 - 1.9) * Math.pow(1 - u, .85); z.r = r; z.a += z.sg * (26 + z.boost) / Math.max(r, 3.2) * cl(z.t / .35, .35, 1) * dt;
+      const dx = Math.cos(z.a), dz = Math.sin(z.a), s = r > W ? 2 * f.D * (1 - (r - W) / wide) / wide : 0; _c.set(-dx * s, 1, -dz * s).normalize();
+      _a.set(f.c.x + dx * r, f.c.y + dep(r), f.c.z + dz * r).addScaledVector(_c, this.rad);
+      const k = cl(z.t / .45, 0, 1), m = k * k * (3 - 2 * k); _b.copy(z.from).addScaledVector(Y, (_a.y - z.from.y) * m); _b.lerp(_a, m); // eased on from where he came in
+      this.p.copy(_b); this.v.subVectors(this.p, _d).divideScalar(dt); if (this.v.length() > 42) this.v.setLength(42); this.ground = .05; this.airT = 0; this.up.lerp(_c, Math.min(1, dt * 12)).normalize();
+      this.idx = Math.max(this.idx, f.i0 + Math.round((1 - (r - W) / wide) * (f.i1 - f.i0))); const c = this.cine ||= { p: new V3(), l: new V3() }; c.p.copy(f.c).addScaledVector(f.T, -f.R - 6).addScaledVector(Y, 17); c.l.copy(f.c).lerp(this.p, .3).addScaledVector(Y, -3);
+      if (u >= 1) { z.k = 1; z.t = 0; this.emit('drop', f); }
     } else if (z.k === 1) { // down the pipe and out of it: he falls, and the walls keep him in the middle
       this.v.y -= G * dt; const k = Math.min(1, dt * 7); this.v.x += ((f.c.x - this.p.x) * 6 - this.v.x) * k; this.v.z += ((f.c.z - this.p.z) * 6 - this.v.z) * k; this.p.addScaledVector(this.v, dt); this.up.lerp(Y, Math.min(1, dt * 8)).normalize(); const h = f.c.y - f.D - f.A.y; this.idx = f.i1 + Math.round(cl((f.c.y - this.p.y) / (f.c.y - f.A.y), 0, 1) * 15);
       if (inp.tap || this.baby || this.puff) z.grab = true; this.view(f, .5); this.cine.p.addScaledVector(f.S, 13).addScaledVector(Y, 4); if (z.grab && !this.tet && this.p.y < f.A.y + h * .85) { this.tet = { h: f.h, L: f.rr, t: 0, d: f.T }; this.emit('tongue', f.h); }
