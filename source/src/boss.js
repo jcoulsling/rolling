@@ -25,7 +25,7 @@ export function makeBoss(k, root, tr, say, zoo) {
   const ramps = []; if (tr.rams) { const M = tr.lanes[0], m = new THREE.InstancedMesh(rampGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, flatShading: true }), tr.rams.length * 3), o = new THREE.Object3D(); tr.rams.forEach((i, n) => LANES.forEach((l, k) => { const q = M[i]; o.position.copy(q.p).addScaledVector(q.R, l).addScaledVector(q.U, .02); o.up.copy(q.U); o.lookAt(a.copy(o.position).addScaledVector(q.T, -1)); o.scale.set(2.8, 1.3, 1.5); o.updateMatrix(); m.setMatrixAt(n * 3 + k, o.matrix); })); m.frustumCulled = false; m.receiveShadow = true; root.add(m); ramps.push(m); }
   const nextRam = sim => { if (sim.lane || !tr.rams) return null; const M = tr.lanes[0], s = M[sim.idx].s; for (const i of tr.rams) if (M[i].s > s - 3) return { i, q: M[i], d: M[i].s - s }; return null; };
   const strike = sim => { ramming = 1; say('ram'); hitAt.copy(body.position).addScaledVector(down, size * (K.walk ? .5 : .3));
-    sim.ram(hitAt, .42, 1.5, () => { if (B.hp > 0) { B.hp--; flinch = .9; say(B.hp ? 'ouch' : 'down'); } const q = at(0, sim.idx, 24); sim.ram(b.copy(q.p).addScaledVector(q.U, 1.2), .8, 6 + size * .5, () => { ramming = 0; sim.v.copy(q.T).multiplyScalar(13); }); }); };
+    sim.ram(hitAt, .42, 1.5, () => { if (B.hp > 0) { B.hp--; flinch = .9; say(B.hp ? 'ouch' : 'down'); B.onHit && B.onHit(); } const q = at(0, sim.idx, 24); sim.ram(b.copy(q.p).addScaledVector(q.U, 1.2), .8, 6 + size * .5, () => { ramming = 0; sim.v.copy(q.T).multiplyScalar(13); }); }); };
   const bar = document.createElement('div'); bar.id = 'boss'; bar.innerHTML = `<b>${K.name}</b><em></em><i><u></u></i>`; document.body.append(bar);
   const drops = [], orbs = []; let T = 0, nextDrop = 3.5, flinch = 0, fall = 0;
   const at = (lane, idx, d) => { const L = tr.lanes[lane], s0 = L[idx].s; let j = idx; while (j < L.length - 1 && (L[j].s < s0 + d || L[j].air)) j++; return L[j]; };
@@ -72,6 +72,7 @@ export function makeBoss(k, root, tr, say, zoo) {
         if (d.t > 1.55) { root.remove(d.ring, d.rock); drops.splice(i, 1); } }
     },
     // once more round the same road, with nothing left over from the last time
+    hit() { if (B.hp > 0) { B.hp--; flinch = .9; say(B.hp ? 'ouch' : 'down'); } },
     lap() { B.laps++; last = -1; ramming = 0; bar.querySelector('em').textContent = 'Lap ' + B.laps; for (const d of drops) root.remove(d.ring, d.rock); drops.length = 0; nextDrop = T + 2; body.position.set(0, 0, 0); },
     dispose() { bar.remove(); root.remove(body, mark, ...ramps); tr.dodge = null; for (const d of drops) root.remove(d.ring, d.rock); drops.length = 0; },
   };

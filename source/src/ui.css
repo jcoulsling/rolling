@@ -355,3 +355,4 @@ html[data-big] .tri button{padding:0 .5rem}
 #vmode{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;overflow:visible}#vmode .who{width:auto;min-width:0;font-size:.95em}
 #versus [hidden]{display:none!important}#versus>*{flex-shrink:0}body[data-pg]:not([data-pg=""]) .vw .pos,body[data-pg]:not([data-pg=""]) .vway{display:none}body[data-pg]:not([data-pg=""]) .vw .vlap{position:absolute;right:1rem;left:auto;bottom:calc(8rem + var(--sab));top:auto;font-size:1.3rem}
 #vteam .vc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-height:0;padding:.6rem .3rem}#vteam .vc svg{width:1.3rem;height:1.3rem}#vteam .vc b{font-size:1.05rem}#vteam .vc{flex-wrap:wrap;flex-direction:row}#vteam .vc b{width:100%;text-align:center}
+#omode{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;overflow:visible}#omode .who{width:auto;min-width:0;font-size:.95em}#online>*{flex-shrink:0}

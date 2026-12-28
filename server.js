@@ -980,6 +980,10 @@ var all = (R2, m, but) => {
 };
 var live = (R2) => R2.p.filter(Boolean);
 var num = (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e5;
+var MODES = ["race", "bowl", "ko", "chili", "glide", "team"];
+var STAGES = [11, 11, 12, 12, 12, 12, 8, 10, 8, 8, 1];
+var racy = (R2) => R2.mode !== "bowl";
+var counted = (R2) => R2.mode === "chili" || R2.mode === "glide";
 var hat = (h) => Number.isInteger(h) && h >= 0 && h < 32 ? h : 0;
 var HUES = 9;
 var hue = (c) => Number.isInteger(c) && c >= 0 && c < HUES;
@@ -1048,8 +1052,8 @@ function join(w, m) {
   w.want = hue(m.col) ? m.col : 0;
   w.hat = hat(m.hat);
   w.fl = hat(m.fl);
-  const mode = m.mode === "bowl" ? "bowl" : "race", open2 = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
-  let R2 = open2.find((R3) => R3.mode === mode) || open2[0];
+  const mode = MODES.includes(m.mode) ? m.mode : "race", open2 = [...rooms].filter((R3) => R3.state === "wait" && live(R3).length < MAX);
+  let R2 = open2.find((R3) => R3.mode === mode) || (mode === "race" || mode === "bowl" ? open2.find((R3) => R3.mode === "race" || R3.mode === "bowl") : void 0);
   if (!R2) {
     R2 = { mode, state: "wait", p: [], left: 0, made: Date.now() };
     rooms.add(R2);
@@ -1104,8 +1108,8 @@ function leave(w) {
     if (t && !t.out) R2.B.lose(t, "spent");
   }
   if (R2.state === "load") ready2(R2);
-  else if (R2.mode === "race") raceOver(R2);
-  if (live(R2).length < 2 && R2.state !== "end" && R2.mode === "bowl") end(R2, [live(R2)[0] ? R2.p.indexOf(live(R2)[0]) : 0]);
+  else if (R2.mode === "race" || R2.mode === "ko") raceOver(R2);
+  if (live(R2).length < 2 && R2.state !== "end" && (R2.mode === "bowl" || counted(R2) || R2.mode === "team")) end(R2, [live(R2)[0] ? R2.p.indexOf(live(R2)[0]) : 0]);
 }
 function start(R2) {
   R2.p = live(R2);
@@ -1113,13 +1117,38 @@ function start(R2) {
   R2.wait = 25;
   R2.done = [];
   R2.seed = crypto2.randomInt(1, 1e6);
-  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto2.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl";
-  R2.course = bowl || pick < 0 ? crypto2.randomInt(0, COURSES) : pick;
+  R2.round = 0;
+  R2.n0 = R2.p.length;
+  R2.sc = R2.p.map(() => 0);
+  R2.ok = [];
+  R2.out = [];
+  R2.gate = [/* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()];
+  R2.clear = 0;
+  const { pick, tied } = ballot(R2.p.map((p) => p.map), () => crypto2.randomInt(0, 1e6) / 1e6), bowl = R2.mode === "bowl", team = R2.mode === "team";
+  R2.course = bowl || team || pick < 0 ? crypto2.randomInt(0, COURSES) : pick;
+  if (R2.mode === "ko" && R2.course === 7) R2.course = 8;
   R2.arena = !bowl ? 0 : pick < 0 ? deal() : pick;
-  R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), f: R2.p.map((q) => q.fl), seed: R2.seed, course: R2.course, arena: R2.arena };
+  R2.place = team ? pick < 0 ? crypto2.randomInt(0, 10) : pick : 0;
+  R2.start = { t: "start", mode: R2.mode, p: R2.p.map((q) => q.ch), c: R2.p.map((q) => q.col), h: R2.p.map((q) => q.hat), f: R2.p.map((q) => q.fl), seed: R2.seed, course: R2.course, arena: R2.arena, place: R2.place, stage: 0, round: 0, pts: R2.sc, out: [] };
   R2.p.forEach((p, i) => {
     p.ready = false;
     send(p, { ...R2.start, you: i, tie: tied.length > 1 ? tied : 0 });
+  });
+}
+function next(R2) {
+  R2.state = "load";
+  R2.wait = 25;
+  R2.done = [];
+  R2.ok = [];
+  R2.clear = 0;
+  R2.round++;
+  R2.start = { ...R2.start, round: R2.mode === "glide" ? R2.round : 0, stage: R2.mode === "team" ? R2.round : 0, pts: R2.sc, out: R2.p.map((p, i) => p ? -1 : i).filter((i) => i >= 0) };
+  R2.p.forEach((p, i) => {
+    if (!p) return;
+    p.ready = false;
+    p.s = null;
+    p.at = 0;
+    send(p, { ...R2.start, you: i, tie: 0 });
   });
 }
 var OPEN = [0, 17.355, 18.266, 21.078, 23.889];
@@ -1143,11 +1172,13 @@ function ready2(R2) {
 function end(R2, order, times) {
   if (R2.state === "end") return;
   R2.state = "end";
-  all(R2, { t: "end", order, times: times || null, wins: R2.B ? R2.B.wins : null });
+  all(R2, { t: "end", order, times: times || null, wins: R2.B ? R2.B.wins : null, sc: counted(R2) ? R2.sc : null });
   for (const p of live(R2)) p.room = null;
   rooms.delete(R2);
 }
 function raceOver(R2) {
+  if (R2.mode === "ko") return koOver(R2);
+  if (R2.mode !== "race") return;
   const a = live(R2).map((p) => R2.p.indexOf(p));
   if (!a.length) return;
   if (a.every((i) => R2.done.some((d) => d.i === i)) || R2.done.length && R2.t > R2.done[0].t + (R2.course < ROADS ? 40 : 20) || a.length < 2 && !R2.done.length) {
@@ -1155,6 +1186,27 @@ function raceOver(R2) {
     end(R2, [...R2.done.map((d) => d.i), ...rest], R2.p.map((_, i) => (R2.done.find((d) => d.i === i) || {}).t || 0));
   }
 }
+var inIt = (R2) => live(R2).map((p) => R2.p.indexOf(p)).filter((i) => !R2.out.includes(i));
+function koOver(R2) {
+  const a = inIt(R2), done = R2.done.filter((d) => a.includes(d.i));
+  if (!a.length) return end(R2, [...R2.out].reverse());
+  if (done.length >= Math.max(1, a.length - 1) || done.length && R2.t > done[0].t + 20) {
+    const rest = a.filter((i) => !done.some((d) => d.i === i)).sort((x, y) => (R2.p[y].at || 0) - (R2.p[x].at || 0));
+    end(R2, [...done.map((d) => d.i), ...rest, ...[...R2.out].reverse()], R2.p.map((_, i) => (done.find((d) => d.i === i) || {}).t || 0));
+  }
+}
+function gates(R2) {
+  for (; ; ) {
+    const k = R2.out.length, a = inIt(R2);
+    if (k >= Math.min(2, R2.n0 - 2) || a.length < 3) return;
+    const past = a.filter((i) => R2.gate[k].has(i));
+    if (past.length < a.length - 1) return;
+    const out = a.find((i) => !past.includes(i)) ?? past[past.length - 1];
+    R2.out.push(out);
+    all(R2, { t: "out", i: out });
+  }
+}
+var ranked = (R2) => live(R2).map((p) => R2.p.indexOf(p)).sort((x, y) => R2.sc[y] - R2.sc[x]);
 var hosts = /* @__PURE__ */ new Map();
 var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 var letters = () => {
@@ -1260,7 +1312,7 @@ wss.on("connection", (w) => {
         tell(R2);
       }
     } else if (m.t === "map" && R2.state === "wait") {
-      const n = R2.mode === "bowl" ? ARENAS2 : COURSES;
+      const n = R2.mode === "bowl" ? ARENAS2 : R2.mode === "team" ? 10 : COURSES;
       if (Number.isInteger(m.k) && m.k >= -1 && m.k < n) {
         w.map = m.k;
         tell(R2);
@@ -1280,21 +1332,34 @@ wss.on("connection", (w) => {
         R2.n = 0;
         send(w, { t: "go", cd: R2.B ? Math.max(0, R2.cd) : Math.max(0.01, R2.cd - R2.t), at: R2.t - R2.off, s: w.s || (R2.B ? null : Array(21).fill(0)), done: R2.done });
       } else ready2(R2);
-    } else if (m.t === "s" && R2.mode === "race" && R2.state === "play") {
+    } else if (m.t === "s" && racy(R2) && R2.state === "play") {
       if (!Array.isArray(m.s) || m.s.length !== 21 || !m.s.every(num)) return;
       w.at = m.s[18];
       w.s = m.s;
       all(R2, { t: "s", i, s: m.s }, w);
-    } else if (m.t === "x" && R2.mode === "race" && R2.state === "play") {
-      if (num(m.m)) all(R2, { t: "x", i, m: m.m | 0 }, w);
+    } else if (m.t === "x" && racy(R2) && R2.state === "play") {
+      if (m.h === 1 && R2.mode === "team") all(R2, { t: "x", i, h: 1 }, w);
+      else if (num(m.m)) all(R2, { t: "x", i, m: m.m | 0 }, w);
       else if (num(m.o)) all(R2, { t: "x", i, o: m.o | 0 }, w);
-    } else if (m.t === "fin" && R2.mode === "race" && R2.state === "play") {
-      if (R2.done.some((d) => d.i === i) || R2.t < 15) return;
+    } else if (m.t === "fin" && racy(R2) && R2.state === "play") {
+      if (counted(R2) || R2.out.includes(i) || R2.done.some((d) => d.i === i) || R2.t < 15) return;
       const T = Math.max(0, R2.t - R2.off), said = num(m.at) && w.gap ? Math.max(T - w.gap, Math.min(T, m.at)) : T;
       R2.done.push({ i, t: Math.round(Math.max(0, said) * 100) / 100 });
       R2.done.sort((a, b) => a.t - b.t);
       all(R2, { t: "fin", i, time: R2.done.find((d) => d.i === i).t, place: R2.done.findIndex((d) => d.i === i) + 1 });
       raceOver(R2);
+    } else if (m.t === "gate" && R2.mode === "ko" && R2.state === "play") {
+      if ((m.g === 0 || m.g === 1) && !R2.out.includes(i)) {
+        R2.gate[m.g].add(i);
+        gates(R2);
+        if (R2.done.length) koOver(R2);
+      }
+    } else if (m.t === "sc" && counted(R2) && R2.state === "play") {
+      if (Number.isInteger(m.v) && m.v >= 0 && m.v <= 999) {
+        R2.sc[i] = m.v;
+        all(R2, { t: "sc", i, v: m.v }, w);
+      }
+      if (m.done) R2.ok[i] = R2.t;
     } else if (m.t === "i" && R2.B) {
       const q = R2.in[i];
       if (num(m.x) && num(m.y)) {
@@ -1325,8 +1390,34 @@ setInterval(() => {
       if (R2.wait <= 0) ready2(R2);
     } else if (R2.state === "play") {
       R2.t += dt;
-      if (R2.mode === "race") {
-        if (R2.done.length || R2.t > 900) R2.t > 900 ? end(R2, live(R2).map((p) => R2.p.indexOf(p)), []) : raceOver(R2);
+      if (R2.t > 900 && racy(R2)) {
+        end(R2, live(R2).map((p) => R2.p.indexOf(p)), []);
+        continue;
+      }
+      if (R2.mode === "race" || R2.mode === "ko") {
+        if (R2.done.length) raceOver(R2);
+        continue;
+      }
+      if (R2.mode === "chili") {
+        if (R2.t - R2.off >= 92) end(R2, ranked(R2));
+        continue;
+      }
+      if (R2.mode === "glide") {
+        if (!R2.clear && (live(R2).every((p) => R2.ok[R2.p.indexOf(p)] !== void 0) || R2.t > 60)) R2.clear = R2.t;
+        if (R2.clear && R2.t > R2.clear + 2.6) {
+          if (R2.round < 2) next(R2);
+          else end(R2, ranked(R2));
+        }
+        continue;
+      }
+      if (R2.mode === "team") {
+        if (R2.done.length) {
+          if (!R2.clear) R2.clear = R2.t;
+          if (R2.t > R2.clear + 3.5) {
+            if (R2.round < STAGES[R2.place] - 1) next(R2);
+            else end(R2, live(R2).map((p) => R2.p.indexOf(p)), R2.p.map(() => R2.done[0].t));
+          }
+        }
         continue;
       }
       const B2 = R2.B;

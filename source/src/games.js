@@ -23,12 +23,13 @@ export function makeParty(X, G, tr, P) {
   out.step = (dt, T, tell) => {
     if (G.kind === 'chili') { for (const p of P) label(p, p.n + ' chillies · ' + Math.max(0, Math.ceil(def.secs - T)) + 's'); if (T >= def.secs) out.over = true; return; }
     for (const p of P) {
+      if (p.far) { label(p, 'Flight ' + (G.round + 1) + ' of ' + def.rounds + ' · ' + G.pts[p.i]); continue; }
       const s = p.sim; if (s.sail) p.flew = true;
       if (!p.scored && p.flew && !s.sail) { p.shot++; if (s.dead) { p.scored = true; p.last = 0; } else if (p.shot > 2) { p.scored = true; const d = Math.hypot(s.p.x - out.target.x, s.p.z - out.target.z); p.last = Math.max(0, Math.round(100 - d * 3.2)); } if (p.scored) { G.pts[p.i] += p.last; X.Au.sfx(p.last > 60 ? 'goal' : 'cp'); tell(p, p.last ? p.last + ' points' : 'Missed'); if (p.last > 60) X.burst(s.p, X.RB, 60, 12, .7, 5, 1); } }
       if (p.scored && !s.dead) { s.v.x *= 1 - dt * 5; s.v.z *= 1 - dt * 5; }
       label(p, 'Flight ' + (G.round + 1) + ' of ' + def.rounds + ' · ' + G.pts[p.i]);
     }
-    if (P.every(p => p.scored) || T > 45) out.over = true;
+    if (P.every(p => p.far || p.scored) || T > 45) out.over = true;
   };
   out.score = i => G.kind === 'chili' ? P[i].n : G.pts[i];
   return out;

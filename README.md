@@ -37,13 +37,13 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Team Up.** You and one to three friends the computer plays go through a place's campaign stages together. A stage clears when either
 gets to the end, and whoever falls comes back beside the other. Bosses have half as many hits again for each friend and everybody's
-rams count. Each place remembers which stage you are on. Not online.
+rams count. Each place remembers which stage you are on. Online too, for two to four: a stage moves on a few seconds after the first one finishes, and boss hits count for everyone.
 
-**Knockout** (in `vs.js`). Four racers on a race course; whoever is last through each of two gates is out, and the last two race to the finish. Against the computer only.
+**Knockout** (in `vs.js`). Four racers on a race course; whoever is last through each of two gates is out, and the last two race to the finish. Online it works the same, and the server calls who is out (with only two it is a straight race).
 
 **Racing roads.** Eight made only for racing are in `racecourses.js` (wide straights, boost strips, two with glides), in two more cups, so there are seven. Change the count in `server/server.src.js` if you add one.
 
-**Party games** (`games.js`). Chilli Grab: 90 seconds, most chillies wins. Target Glide: three flights onto rings on the deck. Against the computer only.
+**Party games** (`games.js`). Chilli Grab: 90 seconds, most chillies wins. Target Glide: three flights onto rings on the deck. Both play online as well.
 
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.
 
