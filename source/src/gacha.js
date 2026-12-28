@@ -1,10 +1,11 @@
-// The hat machine: one token, one hat. The machine is Kenney's capsule toy machine (machine-data.js); the hats are in gacha-list.js.
+// The hat machine: three tokens, one hat. The machine is Kenney's capsule toy machine (machine-data.js); the hats are in gacha-list.js.
 // The chances go by the odds for one booster pack of a trading card game (Scarlet and Violet), with one step above that: one in two thousand.
 import * as THREE from 'three';
 import MD from './machine-data.js';
 import { HATS, BASE, hatMesh } from './hats.js';
 import { icon, sign } from './ui.js';
 // name, chance, colour, and what one you already have is worth in chillies
+const COST = 3; // tokens for one turn
 export const RARE = { C: ['Common', 0, '#b9c6c4', 5], U: ['Uncommon', 1 / 5, '#57d17f', 10], R: ['Rare', 1 / 6, '#4aa8ff', 20], D: ['Double Rare', 1 / 7, '#8f7bff', 35], S: ['Super Rare', 1 / 13, '#ff6fb5', 60], A: ['Ultra Rare', 1 / 15, '#ff8a2e', 100], X: ['Special Rare', 1 / 87, '#ff4438', 250], H: ['Hyper Rare', 1 / 188, '#ffd23e', 500], K: ['Crown Rare', 1 / 2000, '#ffffff', 2000] };
 RARE.C[1] = 1 - Object.values(RARE).reduce((a, r) => a + r[1], 0); export const ORDER = Object.keys(RARE), oddsOf = k => '1 in ' + Math.round(1 / RARE[k][1]).toLocaleString('en-CA');
 export function pull(rnd = Math.random) { let x = rnd(), k = 'C'; for (const r of [...ORDER].reverse()) { if (x < RARE[r][1]) { k = r; break; } x -= RARE[r][1]; } const L = HATS.map((h, i) => i).filter(i => HATS[i].r === k); return L[Math.min(L.length - 1, rnd() * L.length | 0)]; }
@@ -20,7 +21,7 @@ export function makeGacha(X) {
     addEventListener('keydown', e => { if (!G.on) return; if (e.code === 'Escape') G.quit(); if (e.code === 'Space' && !e.repeat) { e.preventDefault(); if (st === 'idle' || st === 'won') go(); else t = 9; } });
   }
   function draw() {
-    const s = X.save(), n = s.gt || 0; $('#gatok').innerHTML = icon('chip') + `<b>${n.toLocaleString('en-CA')}</b>`; $('#gatok').setAttribute('aria-label', n + ' tokens'); const g = $('#gago'); g.style.display = st === 'idle' || st === 'won' ? '' : 'none'; g.innerHTML = n ? sign(st === 'won' ? 'One more' : 'One token', 'Turn it', '', 'chip') : sign('No tokens left', 'Daily drop', '', 'gift');
+    const s = X.save(), n = s.gt || 0; $('#gatok').innerHTML = icon('chip') + `<b>${n.toLocaleString('en-CA')}</b>`; $('#gatok').setAttribute('aria-label', n + ' tokens'); const g = $('#gago'); g.style.display = st === 'idle' || st === 'won' ? '' : 'none'; g.innerHTML = n >= COST ? sign(st === 'won' ? 'One more' : COST + ' tokens', 'Turn it', '', 'chip') : sign(`A hat takes ${COST} tokens`, 'Daily drop', '', 'gift');
     const w = $('#gaw'); if (st !== 'won') { w.className = ''; return; } const h = HATS[got], R = RARE[h.r]; w.style.setProperty('--r', R[2]); w.className = 'on r' + h.r; w.innerHTML = `<div><small>${R[0]}, ${oddsOf(h.r)}</small><b>${h.n}</b><small>${fresh ? 'New' : `You have this one. ${icon('chil')}+${R[3].toLocaleString('en-CA')}`}</small></div><button id="gawear">${icon('hat')}${X.worn() === got ? 'On' : 'Wear it'}</button>`; $('#gawear').onclick = () => { X.Au.sfx('pop'); X.wear(got); hero.hat.set(got); hopT = 0; look = 1; prize.visible = false; draw(); };
   }
   G.start = () => {
@@ -33,9 +34,9 @@ export function makeGacha(X) {
   };
   G.quit = () => { if (!G.on) return; X.scene().remove(root); root.traverse(o => { if (o.geometry && o.parent && !prize.children.includes(o)) { /* shared ones stay */ } }); G.on = false; el.classList.remove('on'); X.shop(); };
   function go() {
-    if (st !== 'idle' && st !== 'won') return; const s = X.save(); if (!(s.gt > 0)) { G.quit(); X.drop(); return; }
+    if (st !== 'idle' && st !== 'won') return; const s = X.save(); if (!(s.gt >= COST)) { G.quit(); X.drop(); return; }
     // decided and saved at once: closing the page in the middle costs nothing
-    s.gt--; got = pull(); const k = HATS[got].k; fresh = !s.gh[k]; s.gh[k] = (s.gh[k] || 0) + 1; if (!fresh) X.pay(RARE[HATS[got].r][3]); X.store(); st = 'turn'; t = 0; look = 0; cap.visible = prize.visible = false; X.Au.sfx('ui'); X.buzz(15); draw();
+    s.gt -= COST; got = pull(); const k = HATS[got].k; fresh = !s.gh[k]; s.gh[k] = (s.gh[k] || 0) + 1; if (!fresh) X.pay(RARE[HATS[got].r][3]); X.store(); st = 'turn'; t = 0; look = 0; cap.visible = prize.visible = false; X.Au.sfx('ui'); X.buzz(15); draw();
   }
   function reveal() {
     const R = RARE[HATS[got].r], n = ORDER.indexOf(HATS[got].r); prize.clear(); const m = hatMesh(got); if (m) { m.geometry.computeBoundingBox(); const bx = m.geometry.boundingBox, c = bx.getCenter(a), s = bx.getSize(b), k = 2.2 / Math.max(s.x, s.y, s.z); m.scale.setScalar(k); m.position.copy(c).multiplyScalar(-k); m.castShadow = true; prize.add(m); } prize.visible = true; st = 'won'; t = 0; spark = 0;
