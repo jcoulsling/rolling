@@ -14,7 +14,7 @@ export const SETS3 = [
     ['Rapids', t => { t.camel([7, 8], 24); t.go(10).cp(); t.go(8); t.jump(9, -2); t.go(16).chil(4); t.turn(80, 28, { slope: -5 }); t.camel([8, 9, 7], 24).chil(12); t.go(10).cp(); t.turn(-110, 28, { slope: -5 }).chil(8); t.drop(14, 30); t.launch(34, 4, 2); t.go(16); lan(t, 4); t.go(20); }],
     ['The Gorge Dragon', bossRoad(12, 50, (t, w, k) => t.camel(k % 2 ? [4, 3] : [5], 22, { w }))],
   ] },
-  { k: 'g', tune: 'dawson', name: 'Yukon Winter', theme: 'snow', pic: 5, lvl: .3, gap: 52, L: [
+  { k: 'g', tune: 'jig', name: 'Yukon Winter', theme: 'snow', pic: 5, lvl: .3, gap: 52, L: [
     ['First Snow', t => { t.rise(-10, 28).chil(5); t.go(16); t.turn(80, 28); t.camel([6, 6], 24); t.go(8).cp(); t.go(14); t.jump(8, -2); t.go(20).chil(5); lan(t, 6); t.drop(14, 34, { turn: -60 }); t.go(24); }],
     ['Sled Run', t => { t.go(6); t.drop(30, 40, { ...P, turn: 140, q: 1.6 }).chil(10, { step: 5, wave: 2 }); lan(t, 20, 0, 1.4); t.go(8, P); t.go(12).cp(); t.drop(24, 40, { ...P, turn: -160, q: 1.6 }).chil(10, { step: 5, wave: 2 }); t.go(8, P); t.go(24); }],
     ['Ice Bridge', t => { t.go(12); t.go(34, { w: 6, rail: false }).chil(7); t.turn(60, 30, { w: 7.5 }); t.go(16).cp(); t.go(28, { w: 5.5, rail: false }).chil(6); lan(t, 10); t.turn(-90, 28, { w: 8 }); t.go(10).cp(); t.go(30, { w: 5, rail: false }); t.rise(6, 24); t.go(22); }],

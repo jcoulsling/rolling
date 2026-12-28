@@ -51,12 +51,15 @@ def tuned(B): return {k:{l:F for l,F in v.items()} for k,v in B.items()}
 MID={'gtr':66,'erhu':73,'arco':57,'pno':74};PAN={'gtr':.44,'erhu':.54,'arco':.5,'pno':.55,'comp':.45,'bass':.5}
 def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp='pno',top=10500,quiet=(),end=2):
     """plan: who plays the tune each time round, e.g. [('gtr',{}),('erhu',{})]. drum: a file, or None"""
-    r=np.random.default_rng(seed);beat=60/bpm;mel=[[p+tr,a*scale,d*scale] for p,a,d in mel];key=first+tr;T=max(a+d for _,a,d in mel);bars=int(np.ceil(T/4-1e-6));H=harm(mel,key,bars);P=[3,2,1,6][-intro:] if intro else [];o=[];x=intro*4;starts=[]
+    r=np.random.default_rng(seed);beat=60/bpm;mel=[[p+tr,a*scale,d*scale] for p,a,d in mel];key=first+tr;T=max(a+d for _,a,d in mel);bars=int(np.ceil(T/4-1e-6));parts=[]
+    for ins,opt in plan:
+        M_=[[p+tr,a*scale,d*scale] for p,a,d in opt['mel']] if 'mel' in opt else mel;t_=max(a+d for _,a,d in M_);b_=int(np.ceil(t_/4-1e-6));parts.append((M_,t_,b_,harm(M_,key,b_)))
+    H=parts[0][3];P=[3,2,1,6][-intro:] if intro else [];o=[];x=intro*4;starts=[]
     for i,(ins,opt) in enumerate(plan):
         if i and gap:P+=[3,6] if gap==2 else [6];x+=gap*4
-        P+=H;med=np.median([q[0] for q in mel]);oc=12*round((MID[ins]-med)/12)+opt.get('oct',0);starts.append((x,ins,oc));x+=bars*4
+        mel,T,bars,H=parts[i];P+=H;med=np.median([q[0] for q in (parts[0][0] if 'mel' in opt else mel)]);oc=12*round((MID[ins]-med)/12)+opt.get('oct',0);starts.append((x,ins,oc,mel,T,bars,opt));x+=bars*4
     P+=[3,0][:end];x+=end*4;B=len(P);Lb=B*4;N=int(round(Lb*beat*SR));tail=int(4*SR);buf=lambda:np.zeros((N+tail,2));st={};late=lambda b:b*beat+(.025*beat if abs(b*2%2-1)<.02 or abs(b*4%2-1)<.02 else 0)
-    for (x0,ins,oc) in starts: # the tune
+    for (x0,ins,oc,mel,T,bars,opt) in starts: # the tune
         L=[]
         for j,(p,a,d) in enumerate(mel):
             nx=mel[j+1][1] if j+1<len(mel) else T;g=min(d,nx-a);tt=late(x0+a)+r.normal(0,.006)+.008;stress=.62+.12*(a%2==0)+.08*(d>=1)-.1*(a%1>0)+r.normal(0,.04)+.1*np.sin(np.pi*(a%16)/16);L.append([tt,p+oc,late(x0+a+g)-late(x0+a),float(np.clip(stress,.2,.95))])
@@ -65,13 +68,18 @@ def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp
         elif ins=='pno':plucked(Y,PNO,[(t,p,d*1.3+.1,v*.75) for t,p,d,v in L],.3)
         else:
             K=[]
+            if opt.get('fiddle'): # dance bowing: two notes to a bow, the first a little stronger, hardly any slide
+                for j,q in enumerate(L):
+                    q[3]=float(np.clip(q[3]+(.1 if mel[j][1]%1==0 else -.06),.2,.98));q[2]*=1. if mel[j][1]%1==0 and q[2]<.6*beat else .9
+                    K.append(tuple(q))
+                bowed(Y,ERS if ins=='erhu' else ARC,K,.035,.16,r);continue
             for j,q in enumerate(L): # breathe: lift the bow before a long note is followed by a new line
                 if j+1<len(L) and abs(q[0]+q[2]-L[j+1][0])<.04 and not (q[2]>1.1 and r.random()<.8):q[2]=L[j+1][0]-q[0]
                 elif q[2]>.5:q[2]-=.09
                 K.append(tuple(q))
             bowed(Y,ERS if ins=='erhu' else ARC,K,.1 if ins=='erhu' else .07,.26 if ins=='erhu' else .16,r)
     # the hand on the piano: each chord led in from the last, opened a little, not always the same way
-    Y=st.setdefault('comp',buf());prev=[57,60,64,67];lead=lambda b:next((i for s,i,_ in starts if s<=b*4<s+bars*4),None);G2=[];Bs=[]
+    Y=st.setdefault('comp',buf());prev=[57,60,64,67];lead=lambda b:next((q[1] for q in starts if q[0]<=b*4<q[0]+q[5]*4),None);G2=[];Bs=[]
     for b,c in enumerate(P):
         ro,q=CH[c];root=key+ro;pc=[(root+z)%12 for z in Q[q]];best=None
         for inv in range(4):
@@ -113,9 +121,16 @@ def make(name,bpm,mel,tr,plan,drum,seed,first=0,intro=4,gap=2,scale=1,lvl=1,comp
     o=np.concatenate([o[-SR:],o]);o=filt(filt(o,top,'low'),38,'high')[SR:];o/=np.sqrt((o**2).mean())/.14;o=np.tanh(o*1.1)*.9
     cr=np.zeros((N,2));k=r.integers(0,N,int(L*4));cr[k,r.integers(0,2,len(k))]=r.exponential(.06,len(k))*r.choice([-1,1],len(k));o+=filt(filt(cr,6000,'low'),900,'high')*.4
     e=int(.25*SR);z=np.concatenate([o[-e:],o,o[:e]]);subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-b:a','72k','-ar','32000',name+'.mp3'],input=np.clip(z,-1,1).astype('<f4').tobytes(),check=True)
-    print(name,'len',round(N/SR,4),'bars',B,'tune',bars,'x',len(plan),'peak',round(float(abs(o).max()),2),'chords',H,'ranges',[(i,min(q[0] for q in mel)+oc,max(q[0] for q in mel)+oc) for _,i,oc in starts],flush=True)
+    print(name,'len',round(N/SR,4),'bars',B,'tune',bars,'x',len(plan),'peak',round(float(abs(o).max()),2),'chords',H,'ranges',[(i,min(q[0] for q in mel)+oc,max(q[0] for q in mel)+oc) for _,i,oc,mel,*_ in starts],flush=True)
 g,e,a,p=('gtr',{}),('erhu',{}),('arco',{}),('pno',{})
 CLEM='-:3 F4:.5 F4:.5 F4:1 C4:2 A4:.5 A4:.5 A4:1 F4:2 F4:.5 A4:.5 C5:1.5 C5:.5 B-4:1 A4:1 G4:3 G4:.5 A4:.5 B-4:1 B-4:2 A4:.5 G4:.5 A4:1 F4:2 F4:.5 A4:.5 G4:1.5 C4:.5 E4:1 G4:1 F4:4'
+def essen_like(b):
+    r=[]
+    for n in m.converter.parse('X:1\nT:x\nM:3/2\nL:1/8\nK:D\n'+b+'\n',format='abc').flatten().notes: r.append([n.pitch.midi,float(n.offset),float(n.quarterLength)])
+    return r
+# Red River Jig, as set down on thesession.org (tune 7194). Its phrases are six beats long, and stay so
+JIGA='dfed ceAc eAce|dfed cAdA BAFA|dfed ceAc eAce|defg afdB A2FA|dfed ceAc eAce|dfed cAdA BAFA|dfed ceAc eAce|dff2 gece dfec|defg afdf gece|defg afdB A2FE|'
+JIGB='D3E FDED EGFE|D3E FDFB A2FE|D3E FDED EGFE|D3E FDFB A2FE|D3E FDED EGFE|D3E FDFB A2FE|D3E FDED EGFE|D3E FDFB A2FA|'
 T={ # the place, and the song
 'tea':lambda:make('tea',66,essen('C0328',range(0,5)),3,[g,e],'fall',1,62),          # Jasmine Flower, Yangzhou
 'road':lambda:make('road',72,essen('C0234'),0,[g,e,a,g],'nod',2,62,quiet=(17,)),     # The Carrying Pole, Xiushan, Chongqing
@@ -127,6 +142,7 @@ T={ # the place, and the song
 'marble':lambda:make('marble',70,essen('C1503'),5,[g,p,g],'fall',8,60),               # Yellow Flower Grass, Xiushan, Chongqing
 'dawson':lambda:make('dawson',70,typed(CLEM),0,[g,a,p],'two',9,65),                   # Clementine, 1884
 'bowl':lambda:make('bowl',78,essen('C1505'),0,[e,g],'push',10,65,comp='gtr'),          # A wedding song from Wushan, Chongqing
+'jig':lambda:make('jig',80,essen_like(JIGA),0,[('erhu',dict(fiddle=1)),('erhu',dict(fiddle=1,mel=essen_like(JIGB))),('gtr',dict(oct=12))],'two',12,62,gap=0),  # Red River Jig, Métis and First Nations
 'win':lambda:make('win',76,essen('C0260'),0,[g],'fall',11,62,intro=0,end=1)}            # The Sun Comes Out, eastern Sichuan
 if __name__=='__main__':
     # keep each erhu recording in tune
