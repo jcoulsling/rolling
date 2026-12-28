@@ -1,0 +1,148 @@
+{
+"fireman": {
+"w": 1.75
+},
+"ricehat": {
+"w": 1.6
+},
+"elfgreen": {
+"w": 1.7
+},
+"jester": {
+"w": 2.0
+},
+"naval": {
+"w": 1.45
+},
+"gnome": {
+"w": 1.6
+},
+"sombrero": {
+"w": 1.8,
+"cut": 0.12
+},
+"lacquer": {
+"w": 1.6
+},
+"plume": {
+"w": 1.4
+},
+"curtain": {
+"w": 1.6
+},
+"diver": {
+"w": 1.45
+},
+"general": {
+"w": 1.6
+},
+"bell": {
+"w": 1.2
+},
+"widebrim": {
+"w": 1.35
+},
+"vendor": {
+"w": 1.3
+},
+"witch": {
+"w": 1.15
+},
+"witchbrown": {
+"w": 1.15
+},
+"crownnile": {
+"w": 1.5
+},
+"captan": {
+"w": 1.12
+},
+"gascap": {
+"w": 1.15
+},
+"bobplain": {
+"w": 1.15
+},
+"farmhat": {
+"w": 1.1
+},
+"tradesman": {
+"w": 1.15
+},
+"onigiri": {
+"s": 0.72
+},
+"showgirl": {
+"worn": 0,
+"s": 1.25
+},
+"antlers": {
+"w": 0.5
+},
+"turtle": {
+"s": 1.3,
+"belly": 0.6
+},
+"crab": {
+"s": 1.4,
+"belly": 0.5
+},
+"dragon": {
+"s": 1.7,
+"belly": 0.5
+},
+"capy": {
+"s": 1.25
+},
+"cat": {
+"s": 1.25
+},
+"calico": {
+"s": 1.4
+},
+"parrot": {
+"s": 1.35
+},
+"raccoon": {
+"s": 1.35
+},
+"corgi": {
+"s": 1.25
+},
+"windmill": {
+"s": 1.2
+},
+"cone99": {
+"s": 1.2,
+"sink": 0.12
+},
+"ruby": {
+"sink": 0.15
+},
+"strawberry": {
+"sink": 0.14
+},
+"octopus": {
+"belly": 0.4
+},
+"spider": {
+"belly": 0.4
+},
+"halo": {
+"w": 1.1
+},
+"catrina": {
+"w": 1.45
+},
+"scrub": {
+"worn": 0,
+"s": 0.95,
+"sink": 0.12
+},
+"leatherhelm": {
+"w": 1.2
+},
+"flying": {
+"w": 1.12
+}
+}

@@ -34,7 +34,7 @@ const live = R => R.p.filter(Boolean), num = v => typeof v === 'number' && Numbe
 
 // knockout, the two party games and Team Up are races too: everybody rolls his own player, and the server keeps the count
 const MODES = ['race', 'bowl', 'ko', 'chili', 'glide', 'team'], STAGES = [11, 11, 12, 12, 12, 12, 8, 10, 8, 8, 1] /* stages in each place of campaign.js */, racy = R => R.mode !== 'bowl', counted = R => R.mode === 'chili' || R.mode === 'glide';
-const hat = h => Number.isInteger(h) && h >= 0 && h < 32 ? h : 0; // which hat; everybody may wear the same one
+const hat = h => Number.isInteger(h) && h >= 0 && h < 1000 ? h : 0; // which hat; everybody may wear the same one
 const HUES = 9, hue = c => Number.isInteger(c) && c >= 0 && c < HUES, paint = (R, w, c) => { const used = live(R).filter(p => p !== w).map(p => p.col); if (used.includes(c)) { if (hue(w.col) && !used.includes(w.col)) return; c = 0; while (used.includes(c)) c++; } w.col = c; }; // nobody in a lobby shares a colour
 let bag = []; const ARENAS = 5, deal = () => { if (!bag.length) { bag = Array.from({ length: ARENAS }, (_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); }; // arenas come from a shuffled deck
 // ---------- lobbies: no codes. You go into one that is waiting for your game, or for the other game, or you open a new one.

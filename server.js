@@ -984,7 +984,7 @@ var MODES = ["race", "bowl", "ko", "chili", "glide", "team"];
 var STAGES = [11, 11, 12, 12, 12, 12, 8, 10, 8, 8, 1];
 var racy = (R2) => R2.mode !== "bowl";
 var counted = (R2) => R2.mode === "chili" || R2.mode === "glide";
-var hat = (h) => Number.isInteger(h) && h >= 0 && h < 32 ? h : 0;
+var hat = (h) => Number.isInteger(h) && h >= 0 && h < 1e3 ? h : 0;
 var HUES = 9;
 var hue = (c) => Number.isInteger(c) && c >= 0 && c < HUES;
 var paint = (R2, w, c) => {

@@ -1,0 +1,233 @@
+C capnavy Navy cap|aircraft-maintenance-engineer
+C capblue Blue ball cap|los-angeles-man-in-a-blue
+C capred Red ball cap|taquero-in-apron
+C capwhite White ball cap|s-o-paulo-market
+C caporange Orange beach cap|mate-tea-beach
+C capcoral Coral cap|manila-taho
+C capsage Sage hiking cap|hiker-3d1a41
+C capkhaki Khaki cap|hanga-roa
+C captan Tourist cap|tourist-with-a-backpack
+C capcream Market cap|santiago-market
+C capbrown Brown cap|school-caretaker
+C capback Backwards cap|bmx-rider
+C capcourier Courier cap|delivery-courier
+C capcanvas Canvas cap|camera-operator-7fa9e9
+C capvendor Street stall cap|street-vendor-base
+C capyard Yard cap|yard-shunter
+C capride Fairground cap|ride-operator
+C flatgrey Grandpa's flat cap|plaza-elder
+C flattaupe Old flat cap|older-person
+C flatdark Paperboy cap|camera-operator-base
+C flatworker Worker's cap|parisian-man-with-bowler-9f63dd~cap
+C fisher Fisherman's cap|net-mending
+C fireman Stoker's cap|fireman-96bf23
+C director Director's cap|film-director
+C beanie Lighthouse beanie|lighthouse-keeper
+C beanieski Ski beanie|skier-e7ad44~garment-hat
+C beaniewader Navy beanie|fisherman-in-waders
+C beret Beret|caroler
+C bucket Bucket hat|teen-in-streetwear-base~garment-hat
+C angler Angler's hat|lake-angler
+C sunhat Sun hat|elderly-woman
+C widebrim Camera tourist's sun hat|visitor-with-a-camera
+C farmhat Farm hat|farmer-304a43
+C trader Trader's hat|cove-trader
+C hikerhat Trail hat|hiker-visitor
+C tradesman Tradesman's straw hat|tradesman
+C whitelid Site helmet|crane-banksman
+C whitecap Lunchbox cap|mumbai-dabbawala
+C scrub Scrub cap|surgeon-in-scrubs
+C diner Diner cap|diner-waitress
+C bread Loaf of bread|bread-loaf
+C baguette Baguette|baguette
+C onigiri Onigiri|onigiri
+C banana Banana|banana
+C taco Taco|taco
+C cheese Cheese|cheese-wedge
+C croissant Croissant|croissant
+C egg Fried egg|fried-egg
+C cream Whipped cream|whipped-cream
+C cone Traffic cone|traffic-cone
+C strawberry Strawberry|strawberry
+C pretzel Pretzel|pretzel
+C melon Slice of watermelon|watermelon-slice
+C hotdog Hot dog|hotdog
+C gyoza Dumpling|gyoza
+C tyre Spare tyre|tire-ccf
+U conical Rickshaw hat|kyoto-rickshaw
+U ricehat Rice farmer's hat|farmer-363820
+U ashigaru Foot soldier's hat|ashigaru
+U bowler Bowler hat|parisian-man-with-bowler-9f63dd~bowler
+U boater Boater|parisian-man-with-bowler-9f63dd~straw
+U boatred Balloon seller's boater|balloon-seller
+U huaso Huaso hat|huaso
+U preacher Preacher's hat|preacher
+U outlaw Outlaw hat|outlaw
+U vendor Flower seller's hat|flower-vendor-bc708b~garment-hat
+U ranger Ranger hat P|park-ranger
+U crossbow Crossbowman's hat|crossbowman
+U elfred Snowflake hat|elf-carrying
+U elfgreen Toymaker's elf hat|elf-toymaker
+U tree Green snowflake hat|parent-carrying
+U pompom Snowy bobble hat|kid-in-a-puffy-coat-base~garment-hat
+U match Match day bobble hat|spectator
+U trapper Lift operator's trapper|lift-operator
+U pilotcap Airline captain's cap|airline-pilot
+U station Station master's cap|station-attendant
+U crossing Crossing patrol cap|school-crossing
+U gascap Gas station cap|gas-station
+U police Police cap|police-officer-base
+U guardcap Studio guard's cap|studio-guard
+U chef Chef's hat|carving-chef
+U bellhop Bellhop's pillbox|bellhop
+U bike Bicycle helmet|cyclist
+U scooter Scooter helmet|commuter-on
+U delivery Delivery helmet|food-delivery
+U ski Ski patrol helmet|piste-patroller-cef4c2~garment-helmet
+U kid Yellow helmet|beginner-kid
+U steel Steel erector's helmet|steel-erector
+U oldpot Night watch helmet|village-guard
+U helmgreen Steel helmet|steel-helmet
+U fire Fire helmet|firefighter
+U witchbrown Scarecrow's witch hat|halloween-yard-scarecrow-cb0ffb~witch
+U straw2 Scarecrow hat|scarecrow-334079
+U goblincap Goblin cap|goblin-2461c8
+U aviator Dragon rider's cap|dragon-rider-apprentice-dee2cd~garment-cap
+U burger Burger|hamburger
+U donut Donut|donut-a
+U cupcake Cupcake|cupcake
+U pie Cherry pie|pie-c
+U pineapple Pineapple|pineapple
+U pumpkin Pumpkin|pumpkin-5f
+U cone99 Ice cream, upside down U|ice-cream
+U cactus Potted cactus|potted-cactus
+U steamer Bamboo steamers|bamboo-steamer
+U takeout Takeout noodles|chinese-takeout
+U ball Football|match-ball
+U beach Beach ball|beach-ball
+U trash Trash can|metal-trash
+U nest Bird's nest|empty-bird
+U mushred Toadstool|mushroom-679
+R duck Rubber duck|rubber-duck
+R grad Graduation cap|graduate-in-gown-c72050~garment-hat
+R jester Jester's hat|court-jester
+R flying Leather flying cap|aircrew-pilot-e6b732~garment-cap
+R engineer Tinkerer's leather cap|village-engineer-a44949~garment-hat
+R naval Admiral's hat|naval-officer
+R gnome Gnome mage's hat|gnome-mage
+R witch Purple witch hat P|kid-witch
+R catrin Top hat with marigolds|el-catr-n-be48ea~garment-hat+el-catr-n-be48ea~garment-hat-flowers
+R catrina Feathered red hat P|la-catrina-b427ca~flowers
+R sombrero Mariachi hat P|skeleton-mariachi
+R pumpcap Pumpkin stalk|kid-in-a-pumpkin
+R gridblue Blue football helmet|equipment-rack
+R gridred Gridiron helmet|gridiron-player
+R riot Riot helmet|civic-security
+R longboard Downhill helmet|longboarder
+R furcap Fur trimmed cap|wuhuan
+R feltcap Felt cap with ear flaps|cav~cap-fur-felt
+R leatherhelm Archer's leather helmet|female-horse
+R lacquer Lacquered leather helmet|lacquered-leather
+R gnomewar Gnome warrior's helmet|gnome-warrior
+R spearhelm Spearman's helmet|spear-soldier
+R skelhelm Skeleton's helmet|skeleton-warrior
+R bobplain Bell helmet|standard-bearer
+R udon Bowl of udon|udon
+R dango Dango|dango
+R steakcloche Dinner under a cloche|silver-cloche
+R jack Jack-o'-lantern|jack-o
+R candelabra Candelabra|brass-candelabra
+R hive Beehive|beehive
+R boom Boombox|boombox
+R globe Globe|classroom-globe
+R boat Little red sailboat|sailboat
+R wreath Christmas wreath|christmas-pine
+R can Watering can|watering-can
+R toilet Toilet|toilet
+R snowman Snowman|snowman-18
+R topiary Clipped tree|castle-garden
+R lantern Paper lantern|andon
+R present Christmas present|big-wrapped
+R pigeon Pigeon|pigeon-base
+R chicken Chicken|chicken-base
+D plume Red plumed helmet|cav~helmet-conical-plume
+D horseplume Black plumed helmet|horse-archer
+D tiered Tiered lamellar helmet|cav~helmet-tiered
+D lamellar Studded lamellar helmet|conical-lamellar
+D curtain Neck curtain helmet|helmet-with-lamellar
+D feathers Officer's plumed helmet|plumed-officer
+D closed Bucket helm|broad-knight
+D slim Tournament helm|slim-knight
+D human Knight's visor|human-knight
+D hero Knight's helmet|armoured-knight
+D goblinhelm Goblin war helmet|goblin-berserker
+D samurai Blue samurai helmet|japanese-samurai
+D nemes Striped headcloth of the Nile|spear-guard
+D prince Princess tiara|fairy-tale-princess
+D king Fairy tale crown|fairy-tale-king
+D laurel Laurel wreath|apollo
+D flight Fighter pilot helmet|flight-helmet
+D robot Robot head|service-robot
+D cake Layer cake|layer-cake
+D ginger Gingerbread house|gingerbread-house
+D rocket Toy rocket|toy-rocket
+D sandcastle Sandcastle|sandcastle
+D chest Treasure chest|treasure-chest-c2
+D xmas Little Christmas tree|snowy-decorated
+D duckling Duck|duck-base
+D frog Frog|frog-base
+D crab Crab|shore-crab
+D snail Snail|snail-base
+D star Starfish|starfish
+D cage Birdcage|domed-birdcage
+S viking Horned helmet|dwarf-knight
+S spartan Bronze hoplite helmet|bronze-armoured
+S athena Athena's helmet|athena
+S diver Diving helmet|hardsuit-explorer
+S astro Astronaut helmet|astronaut-engineer
+S astrogold Explorer's space helmet|astronaut-explorer
+S general General's helmet|general-base
+S pirateghost Ghost pirate's hat|undead-pirate
+S showgirl Showgirl plumes|showgirl
+S coral Pearl and coral tiara|pearl-coral
+S jukebox Jukebox|jukebox
+S roulette Roulette wheel|roulette
+S d20 Twenty-sided die|d20
+S inn Whole tavern|medieval-fantasy-inn
+S cat Black cat|arched-black
+S calico Calico cat|lounging-cat
+S owl Owl|owl-base
+S parrot Parrot|parrot-base
+S penguin Penguin|penguin-base
+S rabbit Rabbit|rabbit-base
+A kabuto Golden horned kabuto|samurai-warrior
+A pharaoh Pharaoh's nemes|egyptian-pharaoh
+A crownnile Double crown of the Nile|pharaoh-base
+A barbarian Lava barbarian's helmet|volcano-barbarian
+A bone Dragon skull helmet|bone-warrior
+A sunken Sunken diver's helmet|sunken-diver
+A poseidon Poseidon's coral crown|poseidon
+A antlers Antlers|wendigo-hunter-base~garment-antlers
+A mimic Mimic|mimic-chest
+A trophy Champion's trophy|trophy
+A windmill Working farm windmill|low-poly-farm-windmill
+A octopus Octopus|octopus-base
+A corgi Corgi|corgi-base
+A raccoon Raccoon|raccoon-base
+X dark Dark knight's helm|dark-knight
+X bell Bell warden's bell|bell-warden
+X vulture Queen's vulture crown|queen-base
+X castle Whole castle|medieval-castle
+X embereg Ember dragon egg|ember-dragon
+X crystals Crystal cluster|crystal-cluster
+X orb Fortune teller's orb|divination
+X jelly Jellyfish|moon-jelly
+X turtle Sea turtle|sea-turtle
+H jewel Jewelled crown|crown-a294ce
+H cathedral Cathedral crown|aurelian-base~garment-crown
+H legend Legendary chest|legendary-chest
+H ruby Giant ruby|cut-ruby
+H halo Broken halo|cathedral-angel
+K dragon Chongqing dragon|eastern-dragon
+K capy Capybara|capybara
+K stars Starkeeper's crown|starkeeper-6c3760~garment-crown

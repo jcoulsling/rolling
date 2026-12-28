@@ -2,7 +2,7 @@
 export function makeNav(X) {
   const $ = s => document.querySelector(s), was = []; let last = 0, rep = 0, dir = '', pulse = 0, edge = 0, tilt = 0;
   const cl = (v, a, b) => v < a ? a : v > b ? b : v, shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && r.height > 4 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  const where = () => { const s = X.state(); if (s.plinko) return $('#plk'); if (s.pipe) return $('#pend').classList.contains('on') ? $('#pend') : null; if (s.editor) return $('.edp.on') || $('#edt'); return $('.scr.on'); };
+  const where = () => { const s = X.state(); if (s.plinko) return $('#plk'); if (s.gacha) return $('#gac'); if (s.pipe) return $('#pend').classList.contains('on') ? $('#pend') : null; if (s.editor) return $('.edp.on') || $('#edt'); return $('.scr.on'); };
   const list = () => { const c = where(); return c ? [...c.querySelectorAll('button,input[type=range]')].filter(e => !e.disabled && shown(e)) : []; };
   function mark(e) { document.body.dataset.pad = 1; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   const first = L => L.find(e => e.matches('.sign')) || L.find(e => !e.matches('.back,.opt,.ic')) || L[0];
@@ -11,7 +11,7 @@ export function makeNav(X) {
     const a = f.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let b = null, bd = 1e9; for (const e of L) { if (e === f) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; const gx = Math.max(0, r.left - a.right, a.left - r.right), gy = Math.max(0, r.top - a.bottom, a.top - r.bottom); let p, q; if (d === 'l' || d === 'r') { p = (x - ax) * (d === 'r' ? 1 : -1); if (p < 6 || gx === 0 && Math.abs(x - ax) < 12) continue; q = gy * 3 + Math.abs(y - ay) * .4; } else { p = (y - ay) * (d === 'd' ? 1 : -1); if (p < 6 || gy === 0 && gx > 0) continue; q = gx * 2 + Math.abs(x - ax) * .4; } if (p + q < bd) { bd = p + q; b = e; } } if (b) { mark(b); X.sfx('flick'); }
   }
   const press = () => { const L = list(), f = document.activeElement; if (!L.length) return; if (!L.includes(f)) { mark(first(L)); return; } f.click(); setTimeout(() => { const M = list(); if (M.length && !M.includes(document.activeElement)) mark(first(M)); }, 60); };
-  const back = () => { const s = X.state(), c = where(); if (s.paused) { X.pause(false); return; } if (s.plinko) { $('#plhome').click(); return; } if (s.pipe) { $('#phome').click(); return; } if (s.editor) { X.edBack(); return; } const b = c && c.querySelector('.back'); if (b) b.click(); };
+  const back = () => { const s = X.state(), c = where(); if (s.paused) { X.pause(false); return; } if (s.plinko) { $('#plhome').click(); return; } if (s.gacha) { $('#gahome').click(); return; } if (s.pipe) { $('#phome').click(); return; } if (s.editor) { X.edBack(); return; } const b = c && c.querySelector('.back'); if (b) b.click(); };
   // on the road. mag: how far the stick is over, 0 to 1
   function steer(x, y, dt) { const m = Math.hypot(x, y); if (m < .22) { pulse = 0; edge = 0; return; } edge = Math.max(0, edge - dt); const fresh = m > .6 && edge === 0; /* flat, the pufferfish hops once for each flick; held, the stick flicks again and again */ if ((pulse -= dt) > 0) return; pulse = .16; if (fresh) edge = .42; X.push(x / m, y / m, cl((m - .15) / .8, 0, 1), fresh); }
   const N = { move, press, back, steer, tap: () => X.tap(), get playing() { const s = X.state(); return s.play && !s.paused; } };
