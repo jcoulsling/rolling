@@ -9,5 +9,5 @@ export function roadOf(day) { // day: '2026-12-27'
   return { n: "Today's road", look: LOOKS[n % 6][0], light: LIGHTS[(n * 5 + 2) % 6][0], tr: 1 + n % 2, p, o, daily: day };
 }
 export function board(c) { // c: { rows: [[name, [{ v, m } | null, ...]]], pics: [html, html, html] }
-  return `<table><thead><tr><th scope="col">Level</th>${c.pics.map(q => `<th scope="col">${q}</th>`).join('')}</tr></thead><tbody>${c.rows.map(([n, v]) => `<tr><th scope="row">${n}</th>${v.map(q => `<td>${q ? `${q.m ? `<i class="md${q.m}">${c.medal}</i>` : ''}${q.v}` : '<span>none</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th scope="col">Level</th>${c.pics.map(q => `<th scope="col">${q}</th>`).join('')}</tr></thead><tbody>${c.rows.map(([n, v]) => `<tr><th scope="row">${n}</th>${v.map(q => `<td>${q ? `${q.m ? `<i class="md${q.m}">${c.medal}</i>` : ''}${q.v}` : '<span aria-label="no time yet">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
