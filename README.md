@@ -98,6 +98,8 @@ Buildings, pagoda, gate, taxi, train, cable car, trees, and the buildings, wagon
 ## Three later places, glides and earned things
 - Yangtze Gorge, Yukon Winter and Under the River: eight stages each (`src/shorts3.js`, scenery in `src/nature.js`, models in `src/nature-data.js` from `naturepack.py`, Polyfork, CC BY 4.0).
 - The mammoth is from github.com/nevinera/monster-models (CC0), packed by `mammoth.py`; it uses its own clips (Stomp, Hit, Death).
+- Flying (`soar()` in `core.js`): held drag is the stick; pull up trades speed for height, down gains it, and left alone he follows the slope to the deck. City levels have hot air balloons in the way, the others rock.
+- Caribou bolt together (`rush()`) and the drive (`herd()`) waits for the player, then runs beside him. Hats and the rest are for whole places and medal counts (`got()` in `game.js`).
 - What stands between the camera and the ball thins out: `see()` in `gfx.js` marks a material, `FOGU.uHO` says where the ball is.
 - The "Unlock all" switch is for testing: tap the More heading five times, or open the page with `?test`.
 - Android app: `source/android/build.sh` packs `deploy/` into an APK (needs apktool.jar and uber-apk-signer as signer.jar beside it, and key.jks and key.txt, which are not in this repo). The app carries all the files; only `/api` and `/ws` go to the server. Raise versionCode in `app/apktool.yml` for each release.

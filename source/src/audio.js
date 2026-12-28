@@ -28,6 +28,7 @@ function play(n, v = 1, r = 1, d = 0) {
 }
 // what each thing sounds like: layers of [sound, loudness, pitch, delay]. GAP = the shortest time before it may sound again
 const KIT = {
+  hoof: [['step', .3, .62], ['soft', .3, .7]],
   chil: [['snap', .5, 1.05], ['leaf', .16, 1.1]], nugget: [['coin', .4], ['tap', .15]], lantern: [['latch', .3, .9], ['cloth', .4], ['shake', .16, .9, .05]], color: [['air', .26, 1.25], ['cloth', .5, .9], ['soft', .4]],
   jump: [['step', .45, .9], ['cloth', .24, 1.25]], mega: [['punch', .5, .8], ['air', .5, .9]], boing: [['skin', .3, .75], ['punch', .4, .75], ['cloth', .25]], dash: [['air', .4, 1.1]], boost: [['air', .48, .85], ['leaf', .12]], air: [['air', .34, .95]], float: [['gust', .28, .85]],
   bub: [['bub', .5]], blink: [['air', .22, 1.5], ['cloth', .45, 1.2]], tongue: [['whip', .3], ['wet', .3, 1.2]], howl: [['howl', .5], ['howl', .3, 1.1, .9]], slap: [['slap', .7], ['splash', .4, 1, .05]], flap: [['flap', .3, 1.2], ['flap', .24, 1.2, .13], ['flap', .17, 1.15, .27]],
@@ -36,13 +37,13 @@ const KIT = {
   cp: [['cloth', .45, 1.1], ['latch', .2], ['block', .25, 1.1, .03]], ui: [['tap', .24]], chute: [['cloth', .7, .7], ['flap', .6, .7, .06]], rainbow: [['air', .45, .8], ['shake', .24], ['shake', .16, 1, .16]], goal: [['punch', .4, .8], ['crowd', .5]], cheer: [['clap', .34]],
   // on the board
   ollie: [['wood', .55, 1.15], ['step', .5, 1.1], ['swish', .1]], landed: [['plank', .42, 1.1], ['wood', .34, .9, .035], ['step', .4, .8, .06]], flip: [['swish', .16, 1.15], ['wood', .1, 1.4]], push: [['step', .5, .85], ['swish', .12, .6]], grindon: [['metal', .16, .8], ['tin', .4, .8], ['wood', .25]] };
-const GAP = { chil: .06, thud: .07, tile: .05, clang: .09, smash: .12, flick: .11, cp: .15, launch: .15, goal: .8, cheer: .8, pop: .06, flop: .09, bad: .2, air: .12, boost: .2, ui: .04, wham: .15 }, last = {}, tired = {};
+const GAP = { hoof: .05, chil: .06, thud: .07, tile: .05, clang: .09, smash: .12, flick: .11, cp: .15, launch: .15, goal: .8, cheer: .8, pop: .06, flop: .09, bad: .2, air: .12, boost: .2, ui: .04, wham: .15 }, last = {}, tired = {};
 export function sfx(k, v = 1) {
   if (!ac || !lvS) return; const t = ac.currentTime, gone = t - (last[k] ?? -9); if (gone < (GAP[k] || .03)) return; last[k] = t;
   // the same thing over and over sinks into the background, and comes back up after a rest
   const n = tired[k] = (tired[k] || 0) * Math.exp(-gone / 1.3) + 1, q = k === 'drum' ? 1 : Math.max(.32, .84 ** (n - 1));
   if (k === 'thud') { const h = Math.min(1, .2 + v * .022) * q; play(v > 14 ? 'punch' : 'thud', h * .7, v > 30 ? .8 : 1); play('soft', h * .5); if (v > 28) play('slam', .5 * q, .85); return; }
-  const m = k === 'flick' ? .6 + v * .5 : 1, L = KIT[k]; if (!L) return; for (const [s, w, r = 1, d = 0] of L) { if (n > 2.5 && w < .2 && Math.random() < .5) continue; play(s, w * m * q, r, d * R(.8, 1.3)); }
+  const m = k === 'flick' ? .6 + v * .5 : k === 'hoof' ? v : 1, L = KIT[k]; if (!L) return; for (const [s, w, r = 1, d = 0] of L) { if (n > 2.5 && w < .2 && Math.random() < .5) continue; play(s, w * m * q, r, d * R(.8, 1.3)); }
 }
 // ---------- what goes on for as long as it lasts: the roll and the grind, both loops of recordings that follow the speed
 const LOOP = {}; function loop(k, b) { if (LOOP[k]) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .27; s.loopEnd = b.duration - .27; f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0; s.connect(f).connect(g).connect(fx); s.start(0, .3 + Math.random() * 2); LOOP[k] = { s, f, g }; }
