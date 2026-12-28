@@ -33,6 +33,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Grand Prix.** Seven cups of three or four races against three of the other characters, 10, 7, 5 and 3 points a race. The cups are the list `CUPS` in `vs.js`. A computer racer that gets too far in front eases off.
 
+**Short cuts.** Every racing road has at least one detour with a narrow strip straight across it (`across` in `racecourses.js`). No glass floor is ever laid where a short cut would skip the power for it.
+
 **Team Up.** You and a friend the computer plays go through a place's campaign stages together. A stage clears when either
 gets to the end, and whoever falls comes back beside the other. Bosses have half as many hits again and both players'
 rams count. Each place remembers which stage you are on. Not online.
