@@ -1,10 +1,10 @@
-// The effects are recordings (see sfxpack.py). The tunes are slow lo-fi loops (lofi.py), decoded once.
+// The effects are recordings (see sfxpack.py). The tunes are slow lo-fi loops of folk songs on recorded instruments (tunes.py), decoded once.
 import road from './music/road.mp3'; import night from './music/night.mp3'; import bowl from './music/bowl.mp3'; import tea from './music/tea.mp3';
 import dawson from './music/dawson.mp3'; import train from './music/train.mp3'; import stairs from './music/stairs.mp3'; import fog from './music/fog.mp3'; import neon from './music/neon.mp3'; import marble from './music/marble.mp3'; import win from './music/win.mp3';
 // the sound of each place (ambpack.sh), by theme
 import am1 from './music/amb-mist.mp3'; import am2 from './music/amb-gold.mp3'; import am3 from './music/amb-green.mp3'; import am4 from './music/amb-dusk.mp3'; import am5 from './music/amb-dawn.mp3'; import am6 from './music/amb-neon.mp3'; import am7 from './music/amb-gorge.mp3'; import am8 from './music/amb-klondike.mp3'; import am9 from './music/amb-deep.mp3'; import am10 from './music/amb-snow.mp3'; import am11 from './music/amb-toy.mp3';
 const AMB = { mist: am1, gold: am2, green: am3, dusk: am4, dawn: am5, neon: am6, gorge: am7, klondike: am8, deep: am9, snow: am10, toy: am11 };
-const TUNE = { fog: [fog, 80.0], neon: [neon, 82.2857], marble: [marble, 71.6418], dawson: [dawson, 73.8462], bowl: [bowl, 64.8649], road: [road, 84.7059], tea: [tea, 75.0], night: [night, 77.4194], train: [train, 80.0], stairs: [stairs, 72.7273], win: [win, 30.4762] }, buf = {}; let cur = null, curK = null;
+const TUNE = { tea: [tea, 94.5455], road: [road, 120], night: [night, 85.1613], train: [train, 97.2973], stairs: [stairs, 130.5882], fog: [fog, 107.5862], neon: [neon, 96], marble: [marble, 126.8571], dawson: [dawson, 126.8571], bowl: [bowl, 92.3077], win: [win, 18.9474] }, buf = {}; let cur = null, curK = null;
 let ac, master, fx, lvM = 1, lvS = 1, mus, song = null;
 export function initAudio() {
   if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; }
