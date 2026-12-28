@@ -31,9 +31,11 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Chillies.** Prices are in `price` in `game.js`. The gecko gets one for every two he picks up. The daily drop is three balls a day: 25 or 13 chillies, or a token for a hat, float, dance or board. Three tokens alike turn into a new one of that kind (`give`). At 30 minutes a day everything takes about a week for one character and about six weeks for all six (an estimate from test runs).
 
-**Grand Prix.** Five cups of three or four races against three of the other characters, 10, 7, 5 and 3 points a race. The cups are the list `CUPS` in `vs.js`. A computer racer that gets too far in front eases off.
+**Grand Prix.** Seven cups of three or four races against three of the other characters, 10, 7, 5 and 3 points a race. The cups are the list `CUPS` in `vs.js`. A computer racer that gets too far in front eases off.
 
 **Knockout** (in `vs.js`). Four racers on a race course; whoever is last through each of two gates is out, and the last two race to the finish. Against the computer only.
+
+**Racing roads.** Eight made only for racing are in `racecourses.js` (wide straights, boost strips, two with glides), in two more cups, so there are seven. Change the count in `server/server.src.js` if you add one.
 
 **The gecko is the easy one, for very young players.** Any swipe in any direction keeps him going for about two seconds and he does all the steering, jumping and fighting himself. He cannot fall off. Without swipes he rolls to a stop.
 

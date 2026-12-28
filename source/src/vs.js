@@ -34,7 +34,7 @@ export class SplitPass extends RenderPass {
 }
 // Grand Prix: four racers, five cups. A number is one of the races, a word is a short stage. Points for each place, most points takes the cup
 const SPRINT = {}, sprint = id => SPRINT[id] ||= (() => { const s = SHORTS.find(q => q.id === id); return { id, name: s.n, zh: '', theme: s.theme, seed: 40 + s.k, stage: SETS[s.set].pic - 1, make: () => layRace(s.k) }; })();
-export const CUPS = [{ id: 'roof', n: 'Rooftop Cup', pic: 0, r: [0, 8, 3] }, { id: 'lamp', n: 'Lantern Cup', pic: 1, r: [1, 9, 4] }, { id: 'line', n: 'Express Cup', pic: 2, r: [2, 10, 5] }, { id: 'sprint', n: 'Sprint Cup', pic: 4, r: ['a8', 'c5', 'd5', 'e8'] }, { id: 'big', n: 'Klondike Cup', pic: 6, r: [6, 10, 7] }], POINTS = [10, 7, 5, 3];
+export const CUPS = [{ id: 'sky', n: 'Cloud Cup', pic: 3, r: [11, 12, 13, 14] }, { id: 'trail', n: 'Trail Cup', pic: 7, r: [15, 16, 17, 18] }, { id: 'roof', n: 'Rooftop Cup', pic: 0, r: [0, 8, 3] }, { id: 'lamp', n: 'Lantern Cup', pic: 1, r: [1, 9, 4] }, { id: 'line', n: 'Express Cup', pic: 2, r: [2, 10, 5] }, { id: 'sprint', n: 'Sprint Cup', pic: 4, r: ['a8', 'c5', 'd5', 'e8'] }, { id: 'big', n: 'Klondike Cup', pic: 6, r: [6, 10, 7] }], POINTS = [10, 7, 5, 3];
 const WHO = { c: 'Chameleon', p: 'Pufferfish', g: 'Gecko', f: 'Frog', h: 'Hamster', w: 'Goldfish' }, ALLCH = ['c', 'p', 'g', 'f', 'h', 'w'], whole = c => c !== 'c' && c !== 'g';
 export function makeVersus(X) {
   let GP = null; let KO = null; const crs = () => GP ? (typeof GP.cup.r[GP.at] === 'string' ? sprint(GP.cup.r[GP.at]) : COURSES[GP.cup.r[GP.at]]) : COURSES[S.course], SK = [0, .87, .81, .76];

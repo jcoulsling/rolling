@@ -884,7 +884,7 @@ async function api(q, r, url, ip) {
 var PORT = process.env.PORT || 3e3;
 var MAX = 4;
 var WAIT = +(process.env.LOBBY_SECONDS || 45);
-var COURSES = 11;
+var COURSES = 19;
 var ROADS = 8;
 var dir = path.dirname(fileURLToPath(import.meta.url));
 var html = fs.readFileSync(path.join(dir, "index.html"), "utf8");

@@ -13,7 +13,7 @@ import padPage from '../src/pad.html';
 import { api } from './api.js';
 import { open, flush, ready as boards } from './store.js';
 
-const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 11, ROADS = 8; /* courses 0 to 7 are the eight levels, then the short race roads */
+const PORT = process.env.PORT || 3000, MAX = 4, WAIT = +(process.env.LOBBY_SECONDS || 45), COURSES = 19, ROADS = 8; /* courses 0 to 7 are the eight levels, then the short race roads */
 const dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 // everything else that is handed out: a/ never changes (each name holds a hash), text in there is stored packed
 const KIND = { js: 'text/javascript', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', webmanifest: 'application/manifest+json' }, files = new Map(), offer = (url, f, keep) => { try { const zip = f.endsWith('.gz'), u = zip ? url.slice(0, -3) : url; files.set(u, { f, zip, keep, type: KIND[u.split('.').pop()] || 'application/octet-stream', size: fs.statSync(f).size }); } catch { } };

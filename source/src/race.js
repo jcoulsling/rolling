@@ -1,6 +1,7 @@
 // Two-player roads: wide, no lifts, no locked doors. Everything on them is a choice, so nobody can be stuck behind anybody.
 import { STAGES, raceStage } from './levels.js';
 import { dress } from './street.js';
+import { RACERS } from './racecourses.js';
 import { Track, METAL, GIANT, RED, INDIGO, rng } from './core.js';
 Track.prototype.half = function (back, side) { // a brick wall across most of the road: smash it if you are metal, or go round
   const s = this.tail(back), w = s.w * .56; this.mover({ kind: 'brick', brick: true, half: s.p.clone().set(w / 2, 2.7, .55), pos: s.p.clone().addScaledVector(s.U, 2.7).addScaledVector(s.R, side * (s.w - w) / 2), quat: this.quatOf(s) }); (this.dodge ||= []).push({ i: this.L.length - 1 - back, lat: -side * (s.w / 2 - 3) }); return this;
@@ -23,4 +24,5 @@ export const COURSES = [
     t.sg = '++++++++++++++++'; t.P.set(0, 116, 0); t.start(); t.go(12).cp(); t.go(24); t.drop(20, 38); t.go(12); t.cork(62, { w: 10 }); t.rise(9, 26); t.go(26).shrine(GIANT, 1, 9).shrine(METAL, -1, 9).cp();
     { const a = t.L.length; t.turn(300, 32, { slope: -7, bank: 6 }); t.go(8); t.taxis(a, 4, -9); } t.go(6).cp(); t.rise(9, 26); t.go(18).half(4, 1); t.drop(11, 32); t.go(8).cp();
     t.rise(7, 24, { turn: -90 }); t.go(26).shrine(RED, -1, 9).cp(); t.go(4); t.drop(26, 44); t.immel(6.5, 1); t.bowl(b => { b.drop(12, 32, { turn: -70, q: 1.7 }); b.go(4); }, 16); t.go(12).cp(); t.go(8); t.jump(10, -3); t.go(16).spinner(5, 1.4); t.camel([9, 7, 5], 28); t.go(16); t.finish(); }) },
+  ...RACERS,
 ];
