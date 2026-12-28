@@ -35,8 +35,8 @@ A free Render server goes to sleep when nobody has used it for 15 minutes. The n
 
 **Short cuts.** Every racing road has at least one detour with a narrow strip straight across it (`across` in `racecourses.js`). No glass floor is ever laid where a short cut would skip the power for it.
 
-**Team Up.** You and a friend the computer plays go through a place's campaign stages together. A stage clears when either
-gets to the end, and whoever falls comes back beside the other. Bosses have half as many hits again and both players'
+**Team Up.** You and one to three friends the computer plays go through a place's campaign stages together. A stage clears when either
+gets to the end, and whoever falls comes back beside the other. Bosses have half as many hits again for each friend and everybody's
 rams count. Each place remembers which stage you are on. Not online.
 
 **Knockout** (in `vs.js`). Four racers on a race course; whoever is last through each of two gates is out, and the last two race to the finish. Against the computer only.
