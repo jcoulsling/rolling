@@ -9,6 +9,6 @@ export class Wind {
       fragmentShader: `uniform vec3 col; varying float a; varying vec2 q; void main(){ gl_FragColor=vec4(col,a*smoothstep(0.,.7,q.x)*smoothstep(1.,.9,q.x)*(1.-q.y*q.y)); }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7;
   }
   update(dt, sim, cam, night) {
-    const u = this.u, sp = sim.dead ? 0 : sim.v.length(), t = Math.min(1, Math.max(0, (sp - 14) / 26)); u.k.value += (t * t * (3 - 2 * t) - u.k.value) * Math.min(1, dt * 5); u.sp.value = sp; if (sp > 3) u.v.value.copy(sim.v).divideScalar(sp); u.hero.value.copy(sim.p); u.asp.value = cam.aspect; u.col.value.setScalar(night ? 1.3 : 3); this.mesh.visible = u.k.value > .02;
+    const u = this.u, sp = sim.dead ? 0 : sim.v.length(), t = Math.min(1, Math.max(0, (sp - 24) / 20)); u.k.value += (t * t * (3 - 2 * t) - u.k.value) * Math.min(1, dt * 5); u.sp.value = sp; if (sp > 3) u.v.value.copy(sim.v).divideScalar(sp); u.hero.value.copy(sim.p); u.asp.value = cam.aspect; u.col.value.setScalar(night ? 1.3 : 3); this.mesh.visible = u.k.value > .02;
   }
 }
