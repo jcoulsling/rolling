@@ -1,8 +1,18 @@
 // When the road does something you should see from the side (the funnel, the drop, the big turn on the rope), the camera steps back for it and then returns.
 import * as THREE from 'three';
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+// A loop is watched from outside it, a little behind, so the whole ring is in the picture and nothing is in the way.
+const spots = new WeakMap();
+function loopView(sim, cam) {
+  const L = sim.tr && sim.tr.lanes[sim.lane || 0]; if (!L || sim.sl || sim.tet) return null; let i = Math.min(L.length - 1, sim.idx + 3); if (!L[i].loop) i = sim.idx; if (!L[i] || !L[i].loop) return null;
+  while (i > 0 && L[i - 1].loop) i--; let v = spots.get(L[i]);
+  if (!v) { let j = i; const c = new THREE.Vector3(); while (j < L.length - 1 && L[j].loop) c.add(L[j++].p); c.divideScalar(j - i); const q = L[i], r = q.loop, side = Math.sign(L[j].p.clone().sub(q.p).dot(q.R)) || 1; v = { c, r, d: q.R.clone().multiplyScalar(side).addScaledVector(q.T, -.22).setY(0).normalize() }; spots.set(q, v); }
+  const far = v.r * 2.95 / Math.max(.6, Math.min(1, cam.aspect * .85));
+  return { cut: true, p: v.c.clone().addScaledVector(v.d, far).addScaledVector(Y, v.r * .5), l: v.c.clone().lerp(sim.p, .3) };
+}
 export function cine(st, sim, cam, dt) {
-  const c = sim.cine && !sim.dead ? sim.cine : null; st.k = Math.max(0, Math.min(1, (st.k || 0) + (c ? dt * 2.4 : -dt * 1.7))); if (c) { if (!st.p) { st.p = c.p.clone(); st.l = c.l.clone(); } else { const e = 1 - Math.exp(-dt * 4.5), g = 1 - Math.exp(-dt * 9); st.p.lerp(c.p, e); st.l.lerp(c.l, g); } } else if (st.k > 0 && st.p) st.l.lerp(sim.p, 1 - Math.exp(-dt * 6)); else st.p = null;
+  const c = sim.dead ? null : sim.cine || loopView(sim, cam); // the loop is a straight cut both ways: swinging there would carry the camera through the track
+  if (c && c.cut) { if (!st.cut) { st.cut = true; st.p = c.p.clone(); st.l = c.l.clone(); } st.k = 1; } else if (st.cut) { st.cut = false; st.k = 0; st.p = null; } st.k = Math.max(0, Math.min(1, (st.k || 0) + (c ? dt * 2.4 : -dt * 1.7))); if (c) { if (!st.p) { st.p = c.p.clone(); st.l = c.l.clone(); } else { const e = 1 - Math.exp(-dt * 4.5), g = 1 - Math.exp(-dt * 9); st.p.lerp(c.p, e); st.l.lerp(c.l, g); } } else if (st.k > 0 && st.p) st.l.lerp(sim.p, 1 - Math.exp(-dt * 6)); else st.p = null;
   if (!st.p || st.k <= 0) return; const k = st.k * st.k * (3 - 2 * st.k); cam.position.lerp(st.p, k); M.lookAt(cam.position, st.l, Y); cam.quaternion.slerp(Q.setFromRotationMatrix(M), k);
 }
 // the funnel itself, the hoops down the drop, and the mast that carries the ring
