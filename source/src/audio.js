@@ -59,6 +59,11 @@ function decode(k) { return buf[k] ||= (async () => { let b; const u = TUNE[k][0
 function hush(t = .5) { if (!cur) return; const { s, g } = cur, n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, t / 3); s.stop(n + t * 1.6); cur = null; curK = null; }
 function tune(k) { if (k === curK && cur) return; hush(); curK = k; decode(k).then(b => { if (curK !== k || cur) return; song = null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + TUNE[k][1]; g.gain.value = 0; g.gain.setTargetAtTime(1, ac.currentTime, k === 'win' ? .02 : .5); s.connect(g).connect(mus); s.start(0, .25 + (ac.outputLatency ? 0 : .01)); if (k !== 'win') decode('win').catch(() => { }); cur = { s, g }; }).catch(() => { curK = null; }); }
 export const playing = () => cur ? curK : null;
+// every tune, its song and the place it belongs to
+export const TUNES = [['tea', 'Jasmine Flower', 'Title screen'], ['road', 'The Carrying Pole', 'Rooftops'], ['night', 'Embroidering a Purse', 'Lantern Night'], ['train', 'Mountains Facing Mountains', 'Loop Line'], ['stairs', 'Yangtze Boatmen', 'Hillside'], ['fog', 'When Will the Locust Tree Bloom', 'Above the Fog'], ['neon', 'Gathering Flowers', 'Night Shift'], ['dawson', 'Clementine', 'Dawson City'], ['marble', 'Yellow Flower Grass', 'Marble Run'], ['bowl', 'Wedding Song', 'Spin Battle'], ['win', 'The Sun Comes Out', 'Winning']];
+// one tune picked in the settings plays everywhere. track(null) gives every place its own again
+let own = null, due = null; export const tuneKey = k => TUNES.some(t => t[0] === k) ? k : null;
+export function track(k) { own = tuneKey(k); if (own) tuneIn({ k: own }); else if (due) tuneIn(due); }
 let turnT = 0, air = null, airK = null; const airBuf = {};
 // the background sound of a place, under the music. It goes with the sounds slider. ambience(null) stops it
 export function ambience(k) {
@@ -67,5 +72,5 @@ export function ambience(k) {
   const want = airK; (airBuf[want] ||= (async () => { let b; const u = AMB[want]; if (u.length < 200) { const r = await fetch(u); if (!r.ok) throw 0; b = await r.arrayBuffer(); } else { const t = atob(u), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); b = a.buffer; } return new Promise((ok, no) => ac.decodeAudioData(b, ok, no)); })()).then(b => { if (airK !== want || (air && air.k === want)) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = 24.25; g.gain.value = 0; g.gain.setTargetAtTime(.55, ac.currentTime, .6); s.connect(g).connect(fx); s.start(0, .25); air = { s, g, k: want }; }).catch(() => { delete airBuf[want]; });
 }
 // then: what to play after two rounds of this one, for a road that never ends
-export function music(s, then) { clearInterval(turnT); if (then) turnT = setInterval(() => { if (ac && ac.state === 'running' && !document.hidden) { const n = then(); if (n) tuneIn(n); } }, 112000); tuneIn(s); }
+export function music(s, then, here) { clearInterval(turnT); if (!here) due = s; if (own && !here) { tuneIn({ k: own }); return; } if (then) turnT = setInterval(() => { if (ac && ac.state === 'running' && !document.hidden) { const n = then(); if (n && !own) { due = n; tuneIn(n); } } }, 112000); tuneIn(s); }
 function tuneIn(s) { song = s; if (!ac) return; if (s && s.k) tune(s.k); else { hush(); song = null; } }
