@@ -3,6 +3,7 @@ import { Vector3 as V3, Quaternion as Q, Matrix4 as M4 } from 'three';
 
 export const RED = 1, ORANGE = 2, YELLOW = 3, GREEN = 4, BLUE = 5, INDIGO = 6, VIOLET = 7, RAINBOW = 8, METAL = 3, GIANT = 9;
 export const BOOST = 20, CONVEY = 21;
+const LOOPV = 40; // how fast a loop is taken
 const _d3 = new V3(), _c1 = new V3(), _c2 = new V3(), _f1 = new V3(), _f2 = new V3(), _f3 = new V3(), _f4 = new V3(), _f5 = new V3(), _f6 = new V3();
 const Y = new V3(0, 1, 0), D = Math.PI / 180, CELL = 6;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -454,6 +455,13 @@ export class Sim {
   }
   step(dt, inp) {
     if (this.baby) { if (this.fly) { this.t += dt; if (inp.slash || inp.flick) this.go = 2.2; this.glide(dt); return; } inp = this.nanny(dt, inp); }
+    { // a loop takes him: a run-up boost before it, then round on its own with nothing to press
+      const L = this.tr.lanes[this.lane]; let near = -1; for (let k = 0; k < 36; k++) if (L[this.idx + k]?.loop) { near = k; break; }
+      if (near >= 0 && !this.tet && !this.sl && !this.sail && !this.fly && !this.done && !(this.dead > 0)) { const q = L[this.idx], vt = this.v.dot(q.T);
+        if (this.airT < .2) { if (vt < LOOPV) this.v.addScaledVector(q.T, Math.min(LOOPV - vt, 100 * dt)); if (!(this.lpt > this.t)) this.emit('boost'); this.lpt = this.t + 1; this.bst = this.t; }
+        if (near < 14) { inp = { ...inp, x: 0, y: 0, slash: null, flick: null, tap: false }; const lat = _a.subVectors(this.p, q.p).dot(q.R); this.v.addScaledVector(q.R, -(this.v.dot(q.R) + lat * 3) * Math.min(1, dt * 5)); } }
+      else if (near < 0 && !this.tet && !this.sl && !this.sail && !this.fly && this.airT < .25) { let out = -1; for (let k = 1; k < 30; k++) if (L[this.idx - k]?.loop) { out = k; break; }
+        if (out > 0) { const q = L[this.idx], vt = this.v.dot(q.T), lat = _a.subVectors(this.p, q.p).dot(q.R); if (vt > 27) this.v.addScaledVector(q.T, -Math.min(vt - 27, 45 * dt)); this.v.addScaledVector(q.R, -(this.v.dot(q.R) + lat * 2) * Math.min(1, dt * 4)); } } }
     if (this.color === RAINBOW && !this.puff) this.rainbow = Math.max(this.rainbow, .4); this.t += dt; const tr = this.tr, rb = this.rainbow > 0; if (rb) { this.rainbow -= dt; if (this.rainbow <= 0) this.emit('rainbowEnd'); }
     if (this.dead) { this.v.y -= G * dt; _d3.copy(this.p); this.p.addScaledVector(this.v, dt * .6); if (this.why !== 'spicy') { this.dead = 0; this.floor(_d3); this.dead = 1; } /* even then the road stays solid */ return; }
     if (!this.sail && !this.lane) { const L = this.tr.lanes[0]; let j = this.idx; if (!L[j].sail && L[j + 2] && L[j + 2].sail) j += 2; if (L[j].sail) { let a = j, b = j; while (L[a - 1] && L[a - 1].sail) a--; while (L[b + 1] && L[b + 1].sail) b++; if (b - this.idx > 12) { const d = L[this.idx].s, q = L[a], vf = Math.max(17, this.v.dot(q.T)); this.sail = { d, d0: d, d1: L[b].s + 1, deck: L[b].p.y, y: this.p.y, y0: this.p.y, vf, vy: 6, lat: Math.max(-6, Math.min(6, _d.subVectors(this.p, L[this.idx].p).dot(q.R))), lv: 0, pitch: 0, bank: 0, push: 0, hit: 0 }; this.emit('sail'); } } }
