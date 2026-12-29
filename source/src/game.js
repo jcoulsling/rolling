@@ -365,7 +365,7 @@ function simulate(dt) {
   if (run.meter >= 1 && sim.rainbow <= 0 && !sim.dead && !run.over) rainbow();
   run.t += dt; if (run.rec) run.rec.put(run.t, sim); inp.sy = 0;
   if (sim.sail) { /* flying: the finger is the stick, held and dragged from where it went down */ let x = 0, y = 0; if (joy) { x = cl(joy.dx / 46, -1, 1); y = cl(-joy.dy / 46, -1, 1); if (Math.abs(x) < .12) x = 0; if (Math.abs(y) < .2) y = 0; inp.slash = inp.flick = null; } for (const k in KD) if (keys[k]) { x += KD[k][0]; y += KD[k][1]; inp.slash = inp.flick = null; } if (x) inp.x = cl(x, -1, 1); inp.sy = cl(y || inp.y || 0, -1, 1); }
-  sim.step(dt, inp); inp.tap = false; inp.flick = null; inp.slash = null;
+  inp.held = !!joy || !!keys.Space; sim.step(dt, inp); inp.tap = false; inp.flick = null; inp.slash = null;
 }
 // A toppled pile: every box goes its own way, bounces on the road, knocks into the others and comes to rest on a flat side.
 const tA = new V(), tB = new V(), tQ = new THREE.Quaternion(), tR = new THREE.Quaternion();
